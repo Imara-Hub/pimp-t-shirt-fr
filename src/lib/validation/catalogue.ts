@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { nameSchema } from './name';
 import { wholeNumber } from './number';
-import type { PrintSize, ProductType, Size } from '@/gql/graphql';
+import type { ProductType, Size } from '@/gql/graphql';
 
 export const PRODUCT_TYPES = ['ROUND_NECK', 'POLO', 'V_NECK'] as const satisfies readonly ProductType[];
 
@@ -16,24 +16,6 @@ export const PRODUCT_TYPE_OPTIONS = PRODUCT_TYPES.map((type) => ({ value: type, 
 /** Shirt sizes, smallest first. */
 export const SIZES = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'] as const satisfies readonly Size[];
 
-export const PRINT_SIZES = ['A6', 'A5', 'A4', 'A3'] as const satisfies readonly PrintSize[];
-
-/** A print goes on one side, or on the front and the back. */
-export const PRINT_SIDES = [1, 2] as const;
-
-export function sidesLabel(sides: number): string {
-  return sides === 1 ? '1 side' : 'Front and back';
-}
-
-/** The saved price for one print size and number of sides, if there is one. */
-export function findPrintPrice<P extends { printSize: PrintSize; sides: number }>(
-  prices: readonly P[] | undefined,
-  printSize: PrintSize,
-  sides: number,
-): P | undefined {
-  return prices?.find((price) => price.printSize === printSize && price.sides === sides);
-}
-
 export const productSchema = z.object({
   name: nameSchema('Enter a name'),
   type: z.enum(PRODUCT_TYPES),
@@ -44,10 +26,6 @@ export const productSchema = z.object({
 
 export type ProductValues = z.input<typeof productSchema>;
 
-export const printPriceSchema = z.object({
-  price: wholeNumber('Enter the price'),
-  cost: wholeNumber('Enter the cost'),
-});
 
 export const feesSchema = z.object({
   designFee: wholeNumber('Enter the design fee'),

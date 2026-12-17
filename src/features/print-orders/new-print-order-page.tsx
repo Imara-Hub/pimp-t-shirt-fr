@@ -28,6 +28,8 @@ import { useRequestId } from '@/lib/use-request-id';
 import { SIZES } from '@/lib/validation/catalogue';
 import {
   DEFAULT_DEPOSIT_PERCENT,
+  DTF_SHEET_PRICE,
+  DTF_SHEET_SIZE,
   dueDateTime,
   POSITION_LABELS,
   PRINT_POSITIONS,
@@ -47,6 +49,7 @@ const EMPTY: PrintOrderValues = {
   colour: '',
   quantities: {},
   placements: { FRONT: '', BACK: '', SLEEVE: '' },
+  sheets: '1',
   designUrl: '',
   notes: '',
   dueDate: '',
@@ -60,6 +63,7 @@ const FIELDS = [
   'colour',
   'sizes',
   'placements',
+  'sheets',
   'designUrl',
   'notes',
   'dueDate',
@@ -162,6 +166,13 @@ export function NewPrintOrderPage() {
               ))}
               <FieldError message={errors.fieldErrors.placements} />
             </Stack>
+            <CountField
+              label="DTF sheets"
+              helper={`Whole sheets of ${DTF_SHEET_SIZE}, ${formatMoney(DTF_SHEET_PRICE)} each`}
+              value={values.sheets}
+              onChange={(sheets) => set({ sheets })}
+              error={errors.fieldErrors.sheets}
+            />
             <TextField
               label="Design link (optional)"
               name="designUrl"

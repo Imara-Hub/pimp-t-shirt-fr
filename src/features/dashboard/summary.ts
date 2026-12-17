@@ -1,5 +1,4 @@
 import { SHOP_TIME_ZONE } from '@/lib/time';
-import { PRINT_SIDES, PRINT_SIZES } from '@/lib/validation/catalogue';
 
 const hourFormat = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: SHOP_TIME_ZONE });
 
@@ -10,9 +9,6 @@ export function greeting(now: Date): string {
   if (hour < 17) return 'Good afternoon';
   return 'Good evening';
 }
-
-/** Every print price there can be: each size, one side and front-and-back. */
-export const PRINT_SLOT_COUNT = PRINT_SIZES.length * PRINT_SIDES.length;
 
 /** Profit on one sale as a share of the price, rounded: 15,000 sold, 9,000 cost → 40. */
 export function marginPercent(price: number, cost: number): number | null {

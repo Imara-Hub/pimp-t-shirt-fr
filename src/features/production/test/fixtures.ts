@@ -22,6 +22,7 @@ export function printJob(overrides: Partial<PrintJobFieldsFragment> = {}): Print
     sizes: [SIZE('M', 2), SIZE('L', 1)],
     shirtCount: 3,
     placements: [PLACEMENT],
+    sheets: 2,
     designUrl: 'https://example.com/design.png',
     notes: null,
     dueDate: '2026-12-24T20:59:00.000Z',

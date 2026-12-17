@@ -38,32 +38,11 @@ export const UpdateProductDocument = graphql(`
   }
 `);
 
-export const PrintPriceFieldsFragment = graphql(`
-  fragment PrintPriceFields on PrintPrice {
-    id
-    printSize
-    sides
-    price
-    cost
-  }
-`);
-
 export const PricingDocument = graphql(`
   query Pricing {
-    printPrices {
-      ...PrintPriceFields
-    }
     pricingSettings {
       designFee
       rushFee
-    }
-  }
-`);
-
-export const SetPrintPriceDocument = graphql(`
-  mutation SetPrintPrice($input: SetPrintPriceInput!) {
-    setPrintPrice(input: $input) {
-      ...PrintPriceFields
     }
   }
 `);

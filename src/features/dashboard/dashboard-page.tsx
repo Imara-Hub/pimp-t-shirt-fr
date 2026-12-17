@@ -40,18 +40,14 @@ import type {
 import { canOpen, isManager } from "@/lib/access";
 import { readGraphQLError } from "@/lib/graphql/errors";
 import { formatMoney } from "@/lib/money";
-import {
-  findPrintPrice,
-  PRINT_SIDES,
-  PRINT_SIZES,
-  PRODUCT_TYPE_LABELS,
-  sidesLabel,
-} from "@/lib/validation/catalogue";
+import { PRODUCT_TYPE_LABELS } from "@/lib/validation/catalogue";
+import { DTF_SHEET_PRICE, DTF_SHEET_SIZE } from "@/lib/validation/print-order";
+import { AmountRow } from "@/components/amount-row";
 import { ReportDocument } from "@/features/reports/documents";
 import { addDays, marginPercent as profitPercent } from "@/features/reports/ranges";
 import { shopToday } from "@/lib/time";
 import { DailyMoneyChart, PaymentMethodBars } from "./charts";
-import { greeting, marginPercent, PRINT_SLOT_COUNT } from "./summary";
+import { greeting, marginPercent } from "./summary";
 
 /** What each role needs at a glance: prices for everyone; the week's money in charts for the people who run the shop. Low stock is the bell in the top bar. */
 export function DashboardPage() {
@@ -149,11 +145,9 @@ export function DashboardPage() {
           />
           <StatTile
             icon={Printer}
-            label="Print prices set"
-            value={
-              prices && `${prices.printPrices.length} of ${PRINT_SLOT_COUNT}`
-            }
-            hint="Sizes A6 to A3"
+            label="DTF sheet"
+            value={formatMoney(DTF_SHEET_PRICE)}
+            hint={`Per sheet of ${DTF_SHEET_SIZE}`}
           />
           <StatTile
             icon={Palette}
@@ -194,7 +188,7 @@ export function DashboardPage() {
         alignItems="start"
       >
         <PriceList role={role} products={productList} />
-        <PrintPriceTable pricing={prices} />
+        <PrintPrices pricing={prices} />
       </Grid>
     </Stack>
   );
@@ -341,49 +335,18 @@ function PriceList({
   );
 }
 
-/** The DTF print prices as a small table: one row per size. */
-function PrintPriceTable({ pricing }: { pricing: PricingQuery | undefined }) {
+/** What printing costs the customer: the DTF sheet and the order fees. */
+function PrintPrices({ pricing }: { pricing: PricingQuery | undefined }) {
   return (
-    <Panel title="DTF print prices">
+    <Panel title="Print prices">
       {!pricing ? (
         <Skeleton height="24" />
       ) : (
-        <Table.Root size="sm" variant="line">
-          <Table.Header>
-            <Table.Row>
-              <Table.ColumnHeader>Size</Table.ColumnHeader>
-              {PRINT_SIDES.map((sides) => (
-                <Table.ColumnHeader key={sides} textAlign="end">
-                  {sidesLabel(sides)}
-                </Table.ColumnHeader>
-              ))}
-            </Table.Row>
-          </Table.Header>
-          <Table.Body>
-            {PRINT_SIZES.map((size) => (
-              <Table.Row key={size}>
-                <Table.Cell fontWeight="semibold">{size}</Table.Cell>
-                {PRINT_SIDES.map((sides) => {
-                  const price = findPrintPrice(
-                    pricing.printPrices,
-                    size,
-                    sides,
-                  )?.price;
-                  return (
-                    <Table.Cell
-                      key={sides}
-                      textAlign="end"
-                      whiteSpace="nowrap"
-                      color={price === undefined ? "fg.subtle" : "fg"}
-                    >
-                      {price === undefined ? "Not set" : formatMoney(price)}
-                    </Table.Cell>
-                  );
-                })}
-              </Table.Row>
-            ))}
-          </Table.Body>
-        </Table.Root>
+        <Stack gap="2" data-testid="print-prices">
+          <AmountRow left={`DTF sheet (${DTF_SHEET_SIZE})`} right={formatMoney(DTF_SHEET_PRICE)} />
+          <AmountRow left="Design fee, per order" right={formatMoney(pricing.pricingSettings.designFee)} />
+          <AmountRow left="Rush fee, rush orders" right={formatMoney(pricing.pricingSettings.rushFee)} />
+        </Stack>
       )}
     </Panel>
   );

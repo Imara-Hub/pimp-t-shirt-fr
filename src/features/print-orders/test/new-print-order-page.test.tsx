@@ -35,10 +35,11 @@ function mocks(created: CreatePrintOrderMutationVariables[]): MockLink.MockedRes
         data: {
           quotePrintOrder: {
             __typename: 'PrintOrderQuote',
-            total: 71_000,
-            depositDue: 35_500,
+            total: 65_000,
+            depositDue: 32_500,
             lines: [
-              { ...QUOTE_LINE, kind: 'SHIRT', size: 'M', quantity: 2, unitPrice: 33_000, lineTotal: 66_000 },
+              { ...QUOTE_LINE, kind: 'SHIRT', size: 'M', quantity: 2, unitPrice: 15_000, lineTotal: 30_000 },
+              { ...QUOTE_LINE, kind: 'DTF_SHEETS', quantity: 2, unitPrice: 15_000, lineTotal: 30_000 },
               { ...QUOTE_LINE, kind: 'DESIGN_FEE', quantity: 1, unitPrice: 5_000, lineTotal: 5_000 },
             ],
           },
@@ -54,7 +55,7 @@ function mocks(created: CreatePrintOrderMutationVariables[]): MockLink.MockedRes
           return true;
         },
       },
-      result: { data: { createPrintOrder: printOrder({ paid: 35_500, balance: 35_500 }) } },
+      result: { data: { createPrintOrder: printOrder({ paid: 32_500, balance: 32_500 }) } },
     },
   ];
 }
@@ -70,10 +71,13 @@ it('takes a print order: customer, shirts, print, due date, the deposit, then th
   await u.selectOptions(screen.getByLabelText('Colour'), 'Black');
   await u.type(screen.getByLabelText('M'), '2');
   await u.click(within(screen.getByRole('radiogroup', { name: 'Front print size' })).getByRole('radio', { name: 'A4' }));
+  await u.clear(screen.getByLabelText('DTF sheets'));
+  await u.type(screen.getByLabelText('DTF sheets'), '2');
   fireEvent.change(screen.getByLabelText('Due on'), { target: { value: '2027-01-10' } });
 
-  expect((await screen.findByTestId('print-order-total')).textContent).toBe('TZS 71,000');
-  expect(screen.getByTestId('deposit-due').textContent).toBe('TZS 35,500');
+  expect((await screen.findByTestId('print-order-total')).textContent).toBe('TZS 65,000');
+  expect(screen.getByText('2 DTF sheets (57 × 100 cm)')).toBeDefined();
+  expect(screen.getByTestId('deposit-due').textContent).toBe('TZS 32,500');
   expect(screen.getByRole('button', { name: /Take order/ })).toHaveProperty('disabled', true);
   await u.click(screen.getByRole('button', { name: 'Deposit' }));
   await u.click(screen.getByRole('button', { name: /Take order/ }));
@@ -87,11 +91,12 @@ it('takes a print order: customer, shirts, print, due date, the deposit, then th
     colour: 'Black',
     sizes: [{ size: 'M', quantity: 2 }],
     placements: [{ position: 'FRONT', printSize: 'A4' }],
+    sheets: 2,
     dueDate: '2027-01-10T20:59:00.000Z',
     rush: false,
     depositPercent: 50,
     designUrl: null,
-    payments: [{ method: 'CASH', amount: 35_500, reference: null }],
+    payments: [{ method: 'CASH', amount: 32_500, reference: null }],
   });
 });
 

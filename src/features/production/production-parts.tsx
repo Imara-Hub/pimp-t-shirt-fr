@@ -8,7 +8,7 @@ import { ViewDialog } from '@/components/dialog-shell';
 import { ErrorAlert } from '@/components/error-alert';
 import { FormDialog } from '@/components/form-dialog';
 import { CountField, SelectField, TextField } from '@/components/form/fields';
-import { placementsLabel } from '@/features/print-orders/print-order';
+import { placementsLabel, sheetsLabel } from '@/features/print-orders/print-order';
 import { DesignAndNotes } from '@/features/print-orders/print-order-parts';
 import type { PrintJobFieldsFragment, PrintStage } from '@/gql/graphql';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
@@ -65,7 +65,10 @@ function JobSummary({ job }: { job: PrintJob }) {
         {job.productName} · {job.colour}
       </Text>
       <Text>{sizesLabel(job.sizes)}</Text>
-      <Text>{placementsLabel(job.placements)}</Text>
+      <Text>
+        {placementsLabel(job.placements)}
+        {job.sheets > 0 && ` · ${sheetsLabel(job.sheets)}`}
+      </Text>
       <Text color={job.overdue ? 'red.fg' : 'fg.muted'}>Due {formatDate(job.dueDate)}</Text>
     </Stack>
   );

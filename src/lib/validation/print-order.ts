@@ -8,6 +8,11 @@ export const POSITION_LABELS: Record<PrintPosition, string> = { FRONT: 'Front', 
 
 export const PRINT_SIZES = ['A6', 'A5', 'A4', 'A3'] as const satisfies readonly PrintSize[];
 
+/** DTF printing is sold by the sheet: whole sheets of film, a fixed price each (the server prices them too). */
+export const DTF_SHEET_PRICE = 15_000;
+export const DTF_SHEET_SIZE = '57 × 100 cm';
+export const MAX_DTF_SHEETS = 100;
+
 /** Below this share up front, only the Owner or a Manager may take the order (the server checks too). */
 export const DEFAULT_DEPOSIT_PERCENT = 50;
 
@@ -18,6 +23,8 @@ export interface PrintOrderValues {
   colour: string;
   quantities: Partial<Record<(typeof SIZES)[number], string>>;
   placements: Record<PrintPosition, PrintSize | ''>;
+  /** Whole DTF sheets the designs fill, as typed. */
+  sheets: string;
   designUrl: string;
   notes: string;
   /** yyyy-mm-dd from the date picker. */
@@ -41,11 +48,13 @@ export function priceSpec(values: PrintOrderValues) {
     const printSize = values.placements[position];
     return printSize ? [{ position, printSize }] : [];
   });
-  if (!values.productId || sizes.length === 0 || placements.length === 0) return null;
+  const sheets = Number(values.sheets || 0);
+  if (!values.productId || sizes.length === 0 || placements.length === 0 || sheets < 1 || sheets > MAX_DTF_SHEETS) return null;
   return {
     productId: values.productId,
     sizes,
     placements,
+    sheets,
     rush: values.rush,
     depositPercent: Math.min(Number(values.depositPercent || 0), 100),
   };
@@ -59,6 +68,11 @@ export const printOrderSchema = z
     colour: z.string().min(1, 'Pick a colour'),
     quantities: z.record(z.string(), z.string()),
     placements: z.record(z.string(), z.string()),
+    sheets: z
+      .string()
+      .min(1, 'Enter how many sheets')
+      .refine((value) => Number(value) >= 1, 'At least 1 sheet')
+      .refine((value) => Number(value) <= MAX_DTF_SHEETS, `At most ${MAX_DTF_SHEETS} sheets`),
     designUrl: z.union([z.literal(''), z.url({ protocol: /^https?$/, message: 'Paste a web link (http or https)' })]),
     notes: z.string().trim().max(200, 'Notes must be at most 200 characters'),
     dueDate: z.string().min(1, 'Pick the day it is due'),

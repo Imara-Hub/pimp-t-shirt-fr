@@ -9,6 +9,7 @@ const values = (overrides: Partial<PrintOrderValues> = {}): PrintOrderValues => 
   colour: 'Black',
   quantities: { M: '2', L: '', S: '0' },
   placements: { FRONT: 'A4', BACK: '', SLEEVE: 'A6' },
+  sheets: '3',
   designUrl: '',
   notes: '',
   dueDate: '2026-12-24',
@@ -26,19 +27,22 @@ describe('print order form', () => {
         { position: 'FRONT', printSize: 'A4' },
         { position: 'SLEEVE', printSize: 'A6' },
       ],
+      sheets: 3,
       rush: true,
       depositPercent: 30,
     });
     expect(priceSpec(values({ placements: { FRONT: '', BACK: '', SLEEVE: '' } }))).toBeNull();
     expect(priceSpec(values({ quantities: {} }))).toBeNull();
+    expect(priceSpec(values({ sheets: '0' }))).toBeNull();
+    expect(priceSpec(values({ sheets: '101' }))).toBeNull();
   });
 
-  it('asks for sizes, a print position and a web link', () => {
+  it('asks for sizes, a print position, whole sheets and a web link', () => {
     const result = printOrderSchema.safeParse(
-      values({ quantities: {}, placements: { FRONT: '', BACK: '', SLEEVE: '' }, designUrl: 'ftp://x' }),
+      values({ quantities: {}, placements: { FRONT: '', BACK: '', SLEEVE: '' }, sheets: '0', designUrl: 'ftp://x' }),
     );
     expect(result.success).toBe(false);
-    expect(result.error?.issues.map((issue) => issue.path[0])).toEqual(['designUrl', 'sizes', 'placements']);
+    expect(result.error?.issues.map((issue) => issue.path[0])).toEqual(['sheets', 'designUrl', 'sizes', 'placements']);
   });
 
   it('makes the due date the end of that day in Tanzania', () => {
@@ -51,6 +55,8 @@ describe('print order labels and payments', () => {
   it('labels lines and prints', () => {
     expect(lineLabel({ kind: 'SHIRT', size: 'M', quantity: 2 })).toBe('2 × M');
     expect(lineLabel({ kind: 'RUSH_FEE', size: null, quantity: 1 })).toBe('Rush fee');
+    expect(lineLabel({ kind: 'DTF_SHEETS', size: null, quantity: 1 })).toBe('1 DTF sheet (57 × 100 cm)');
+    expect(lineLabel({ kind: 'DTF_SHEETS', size: null, quantity: 3 })).toBe('3 DTF sheets (57 × 100 cm)');
     expect(placementsLabel([{ position: 'FRONT', printSize: 'A4' }, { position: 'SLEEVE', printSize: 'A6' }])).toBe(
       'Front A4 · Sleeve A6',
     );

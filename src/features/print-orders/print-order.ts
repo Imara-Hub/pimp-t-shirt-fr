@@ -1,12 +1,18 @@
 import type { PaymentInput, PrintLineKind, PrintOrderFieldsFragment, PrintPosition, PrintSize, Size } from '@/gql/graphql';
 import { formatMoney } from '@/lib/money';
 import { sumPayments } from '@/lib/payments';
-import { POSITION_LABELS } from '@/lib/validation/print-order';
+import { DTF_SHEET_SIZE, POSITION_LABELS } from '@/lib/validation/print-order';
 
 export type PrintOrder = PrintOrderFieldsFragment;
 
-/** "2 × M", "Design fee", "Rush fee". */
+/** "1 DTF sheet", "3 DTF sheets". */
+export function sheetsLabel(sheets: number): string {
+  return `${sheets} DTF ${sheets === 1 ? 'sheet' : 'sheets'}`;
+}
+
+/** "2 × M", "3 DTF sheets (57 × 100 cm)", "Design fee", "Rush fee". */
 export function lineLabel(line: { kind: PrintLineKind; size?: Size | null; quantity: number }): string {
+  if (line.kind === 'DTF_SHEETS') return `${sheetsLabel(line.quantity)} (${DTF_SHEET_SIZE})`;
   if (line.kind === 'DESIGN_FEE') return 'Design fee';
   if (line.kind === 'RUSH_FEE') return 'Rush fee';
   return `${line.quantity} × ${line.size ?? ''}`;

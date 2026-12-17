@@ -24,9 +24,7 @@ type Documents = {
     "\n  query Products($search: String, $type: ProductType, $includeInactive: Boolean) {\n    products(search: $search, type: $type, includeInactive: $includeInactive) {\n      ...ProductFields\n    }\n  }\n": typeof types.ProductsDocument,
     "\n  mutation CreateProduct($input: CreateProductInput!) {\n    createProduct(input: $input) {\n      ...ProductFields\n    }\n  }\n": typeof types.CreateProductDocument,
     "\n  mutation UpdateProduct($id: ID!, $input: UpdateProductInput!) {\n    updateProduct(id: $id, input: $input) {\n      ...ProductFields\n    }\n  }\n": typeof types.UpdateProductDocument,
-    "\n  fragment PrintPriceFields on PrintPrice {\n    id\n    printSize\n    sides\n    price\n    cost\n  }\n": typeof types.PrintPriceFieldsFragmentDoc,
-    "\n  query Pricing {\n    printPrices {\n      ...PrintPriceFields\n    }\n    pricingSettings {\n      designFee\n      rushFee\n    }\n  }\n": typeof types.PricingDocument,
-    "\n  mutation SetPrintPrice($input: SetPrintPriceInput!) {\n    setPrintPrice(input: $input) {\n      ...PrintPriceFields\n    }\n  }\n": typeof types.SetPrintPriceDocument,
+    "\n  query Pricing {\n    pricingSettings {\n      designFee\n      rushFee\n    }\n  }\n": typeof types.PricingDocument,
     "\n  mutation UpdateFees($input: UpdatePricingSettingsInput!) {\n    updatePricingSettings(input: $input) {\n      designFee\n      rushFee\n    }\n  }\n": typeof types.UpdateFeesDocument,
     "\n  fragment CustomerFields on Customer {\n    id\n    name\n    phone\n    note\n  }\n": typeof types.CustomerFieldsFragmentDoc,
     "\n  query Customers($search: String, $first: Int!, $after: ID) {\n    customers(search: $search, first: $first, after: $after) {\n      items {\n        ...CustomerFields\n      }\n      nextCursor\n    }\n  }\n": typeof types.CustomersDocument,
@@ -41,7 +39,7 @@ type Documents = {
     "\n  mutation AddPrintOrderPayment($id: ID!, $input: AddPrintOrderPaymentInput!) {\n    addPrintOrderPayment(id: $id, input: $input) {\n      ...PrintOrderFields\n    }\n  }\n": typeof types.AddPrintOrderPaymentDocument,
     "\n  mutation CancelPrintOrder($id: ID!, $input: CancelPrintOrderInput!) {\n    cancelPrintOrder(id: $id, input: $input) {\n      ...PrintOrderFields\n    }\n  }\n": typeof types.CancelPrintOrderDocument,
     "\n  mutation CollectPrintOrder($id: ID!, $input: CollectPrintOrderInput) {\n    collectPrintOrder(id: $id, input: $input) {\n      ...PrintOrderFields\n    }\n  }\n": typeof types.CollectPrintOrderDocument,
-    "\n  fragment PrintJobFields on PrintJob {\n    id\n    number\n    customerName\n    productName\n    colour\n    sizes {\n      size\n      quantity\n    }\n    shirtCount\n    placements {\n      position\n      printSize\n    }\n    designUrl\n    notes\n    dueDate\n    rush\n    stage\n    overdue\n    history {\n      stage\n      note\n      actorName\n      at\n    }\n    misprints {\n      size\n      quantity\n      reason\n      wasteCost\n      actorName\n      at\n    }\n  }\n": typeof types.PrintJobFieldsFragmentDoc,
+    "\n  fragment PrintJobFields on PrintJob {\n    id\n    number\n    customerName\n    productName\n    colour\n    sizes {\n      size\n      quantity\n    }\n    shirtCount\n    placements {\n      position\n      printSize\n    }\n    sheets\n    designUrl\n    notes\n    dueDate\n    rush\n    stage\n    overdue\n    history {\n      stage\n      note\n      actorName\n      at\n    }\n    misprints {\n      size\n      quantity\n      reason\n      wasteCost\n      actorName\n      at\n    }\n  }\n": typeof types.PrintJobFieldsFragmentDoc,
     "\n  query PrintJobs($filter: PrintJobFilter) {\n    printJobs(filter: $filter) {\n      ...PrintJobFields\n    }\n  }\n": typeof types.PrintJobsDocument,
     "\n  mutation MovePrintJob($id: ID!, $input: MovePrintJobInput!) {\n    movePrintJob(id: $id, input: $input) {\n      ...PrintJobFields\n    }\n  }\n": typeof types.MovePrintJobDocument,
     "\n  mutation LogSpoilage($id: ID!, $input: LogSpoilageInput!) {\n    logSpoilage(id: $id, input: $input) {\n      ...PrintJobFields\n    }\n  }\n": typeof types.LogSpoilageDocument,
@@ -78,9 +76,7 @@ const documents: Documents = {
     "\n  query Products($search: String, $type: ProductType, $includeInactive: Boolean) {\n    products(search: $search, type: $type, includeInactive: $includeInactive) {\n      ...ProductFields\n    }\n  }\n": types.ProductsDocument,
     "\n  mutation CreateProduct($input: CreateProductInput!) {\n    createProduct(input: $input) {\n      ...ProductFields\n    }\n  }\n": types.CreateProductDocument,
     "\n  mutation UpdateProduct($id: ID!, $input: UpdateProductInput!) {\n    updateProduct(id: $id, input: $input) {\n      ...ProductFields\n    }\n  }\n": types.UpdateProductDocument,
-    "\n  fragment PrintPriceFields on PrintPrice {\n    id\n    printSize\n    sides\n    price\n    cost\n  }\n": types.PrintPriceFieldsFragmentDoc,
-    "\n  query Pricing {\n    printPrices {\n      ...PrintPriceFields\n    }\n    pricingSettings {\n      designFee\n      rushFee\n    }\n  }\n": types.PricingDocument,
-    "\n  mutation SetPrintPrice($input: SetPrintPriceInput!) {\n    setPrintPrice(input: $input) {\n      ...PrintPriceFields\n    }\n  }\n": types.SetPrintPriceDocument,
+    "\n  query Pricing {\n    pricingSettings {\n      designFee\n      rushFee\n    }\n  }\n": types.PricingDocument,
     "\n  mutation UpdateFees($input: UpdatePricingSettingsInput!) {\n    updatePricingSettings(input: $input) {\n      designFee\n      rushFee\n    }\n  }\n": types.UpdateFeesDocument,
     "\n  fragment CustomerFields on Customer {\n    id\n    name\n    phone\n    note\n  }\n": types.CustomerFieldsFragmentDoc,
     "\n  query Customers($search: String, $first: Int!, $after: ID) {\n    customers(search: $search, first: $first, after: $after) {\n      items {\n        ...CustomerFields\n      }\n      nextCursor\n    }\n  }\n": types.CustomersDocument,
@@ -95,7 +91,7 @@ const documents: Documents = {
     "\n  mutation AddPrintOrderPayment($id: ID!, $input: AddPrintOrderPaymentInput!) {\n    addPrintOrderPayment(id: $id, input: $input) {\n      ...PrintOrderFields\n    }\n  }\n": types.AddPrintOrderPaymentDocument,
     "\n  mutation CancelPrintOrder($id: ID!, $input: CancelPrintOrderInput!) {\n    cancelPrintOrder(id: $id, input: $input) {\n      ...PrintOrderFields\n    }\n  }\n": types.CancelPrintOrderDocument,
     "\n  mutation CollectPrintOrder($id: ID!, $input: CollectPrintOrderInput) {\n    collectPrintOrder(id: $id, input: $input) {\n      ...PrintOrderFields\n    }\n  }\n": types.CollectPrintOrderDocument,
-    "\n  fragment PrintJobFields on PrintJob {\n    id\n    number\n    customerName\n    productName\n    colour\n    sizes {\n      size\n      quantity\n    }\n    shirtCount\n    placements {\n      position\n      printSize\n    }\n    designUrl\n    notes\n    dueDate\n    rush\n    stage\n    overdue\n    history {\n      stage\n      note\n      actorName\n      at\n    }\n    misprints {\n      size\n      quantity\n      reason\n      wasteCost\n      actorName\n      at\n    }\n  }\n": types.PrintJobFieldsFragmentDoc,
+    "\n  fragment PrintJobFields on PrintJob {\n    id\n    number\n    customerName\n    productName\n    colour\n    sizes {\n      size\n      quantity\n    }\n    shirtCount\n    placements {\n      position\n      printSize\n    }\n    sheets\n    designUrl\n    notes\n    dueDate\n    rush\n    stage\n    overdue\n    history {\n      stage\n      note\n      actorName\n      at\n    }\n    misprints {\n      size\n      quantity\n      reason\n      wasteCost\n      actorName\n      at\n    }\n  }\n": types.PrintJobFieldsFragmentDoc,
     "\n  query PrintJobs($filter: PrintJobFilter) {\n    printJobs(filter: $filter) {\n      ...PrintJobFields\n    }\n  }\n": types.PrintJobsDocument,
     "\n  mutation MovePrintJob($id: ID!, $input: MovePrintJobInput!) {\n    movePrintJob(id: $id, input: $input) {\n      ...PrintJobFields\n    }\n  }\n": types.MovePrintJobDocument,
     "\n  mutation LogSpoilage($id: ID!, $input: LogSpoilageInput!) {\n    logSpoilage(id: $id, input: $input) {\n      ...PrintJobFields\n    }\n  }\n": types.LogSpoilageDocument,
@@ -179,15 +175,7 @@ export function graphql(source: "\n  mutation UpdateProduct($id: ID!, $input: Up
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment PrintPriceFields on PrintPrice {\n    id\n    printSize\n    sides\n    price\n    cost\n  }\n"): (typeof documents)["\n  fragment PrintPriceFields on PrintPrice {\n    id\n    printSize\n    sides\n    price\n    cost\n  }\n"];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(source: "\n  query Pricing {\n    printPrices {\n      ...PrintPriceFields\n    }\n    pricingSettings {\n      designFee\n      rushFee\n    }\n  }\n"): (typeof documents)["\n  query Pricing {\n    printPrices {\n      ...PrintPriceFields\n    }\n    pricingSettings {\n      designFee\n      rushFee\n    }\n  }\n"];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(source: "\n  mutation SetPrintPrice($input: SetPrintPriceInput!) {\n    setPrintPrice(input: $input) {\n      ...PrintPriceFields\n    }\n  }\n"): (typeof documents)["\n  mutation SetPrintPrice($input: SetPrintPriceInput!) {\n    setPrintPrice(input: $input) {\n      ...PrintPriceFields\n    }\n  }\n"];
+export function graphql(source: "\n  query Pricing {\n    pricingSettings {\n      designFee\n      rushFee\n    }\n  }\n"): (typeof documents)["\n  query Pricing {\n    pricingSettings {\n      designFee\n      rushFee\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -247,7 +235,7 @@ export function graphql(source: "\n  mutation CollectPrintOrder($id: ID!, $input
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment PrintJobFields on PrintJob {\n    id\n    number\n    customerName\n    productName\n    colour\n    sizes {\n      size\n      quantity\n    }\n    shirtCount\n    placements {\n      position\n      printSize\n    }\n    designUrl\n    notes\n    dueDate\n    rush\n    stage\n    overdue\n    history {\n      stage\n      note\n      actorName\n      at\n    }\n    misprints {\n      size\n      quantity\n      reason\n      wasteCost\n      actorName\n      at\n    }\n  }\n"): (typeof documents)["\n  fragment PrintJobFields on PrintJob {\n    id\n    number\n    customerName\n    productName\n    colour\n    sizes {\n      size\n      quantity\n    }\n    shirtCount\n    placements {\n      position\n      printSize\n    }\n    designUrl\n    notes\n    dueDate\n    rush\n    stage\n    overdue\n    history {\n      stage\n      note\n      actorName\n      at\n    }\n    misprints {\n      size\n      quantity\n      reason\n      wasteCost\n      actorName\n      at\n    }\n  }\n"];
+export function graphql(source: "\n  fragment PrintJobFields on PrintJob {\n    id\n    number\n    customerName\n    productName\n    colour\n    sizes {\n      size\n      quantity\n    }\n    shirtCount\n    placements {\n      position\n      printSize\n    }\n    sheets\n    designUrl\n    notes\n    dueDate\n    rush\n    stage\n    overdue\n    history {\n      stage\n      note\n      actorName\n      at\n    }\n    misprints {\n      size\n      quantity\n      reason\n      wasteCost\n      actorName\n      at\n    }\n  }\n"): (typeof documents)["\n  fragment PrintJobFields on PrintJob {\n    id\n    number\n    customerName\n    productName\n    colour\n    sizes {\n      size\n      quantity\n    }\n    shirtCount\n    placements {\n      position\n      printSize\n    }\n    sheets\n    designUrl\n    notes\n    dueDate\n    rush\n    stage\n    overdue\n    history {\n      stage\n      note\n      actorName\n      at\n    }\n    misprints {\n      size\n      quantity\n      reason\n      wasteCost\n      actorName\n      at\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
