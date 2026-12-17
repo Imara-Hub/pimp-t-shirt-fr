@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { variant } from '@/features/stock/test/fixtures';
-import { addToCart, cartTotal, changeDue, paymentsFor, saleProblem, setQuantity, type PaymentRow } from '../cart';
+import type { PaymentRow } from '@/lib/payments';
+import { addToCart, cartTotal, changeDue, paymentsFor, saleProblem, setQuantity } from '../cart';
 
 const blackM = variant({ available: 2 });
 const whiteL = variant({ id: 'v-white-l', colour: 'White', size: 'L', sku: 'RN1-WHITE-L', available: 5 });

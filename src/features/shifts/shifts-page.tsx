@@ -4,7 +4,7 @@ import { useQuery } from '@apollo/client/react';
 import { Badge, Box, Button, Card, Flex, HStack, Stack, Text } from '@chakra-ui/react';
 import { CalendarClock, LockKeyhole } from 'lucide-react';
 import { useState } from 'react';
-import { CursorPages, LoadMore, PagePending, type PageSlot } from '@/components/cursor-pages';
+import { CursorPages, PageItems, type PageSlot } from '@/components/cursor-pages';
 import { EmptyNotice } from '@/components/empty-notice';
 import { FilterSelect } from '@/components/filter-select';
 import { ListRow } from '@/components/list-row';
@@ -48,23 +48,14 @@ function ShiftsChunk({ status, slot, onClose }: { status: ShiftStatus | ''; slot
     variables: { filter: { status: status || null }, first: PAGE_SIZE, after: slot.after },
     fetchPolicy: 'network-only',
   });
-  if (!data) return <PagePending error={error} />;
-  const { items, nextCursor } = data.shifts;
-  if (items.length === 0 && slot.after === null) {
-    return (
-      <EmptyNotice
-        icon={CalendarClock}
-        title='No shifts yet'
-      />
-    );
-  }
   return (
-    <>
-      {items.map((shift) => (
-        <ShiftRow key={shift.id} shift={shift} onClose={() => onClose(shift)} />
-      ))}
-      <LoadMore slot={slot} nextCursor={nextCursor} />
-    </>
+    <PageItems
+      page={data?.shifts}
+      error={error}
+      slot={slot}
+      empty={<EmptyNotice icon={CalendarClock} title="No shifts yet" />}
+      renderItem={(shift) => <ShiftRow shift={shift} onClose={() => onClose(shift)} />}
+    />
   );
 }
 

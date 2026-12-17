@@ -1,0 +1,89 @@
+import type { MockLink } from '@apollo/client/testing';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import type { Role } from '@/gql/graphql';
+import { meMock } from '@/test/mocks';
+import { renderWithProviders } from '@/test/render';
+import { AddPrintOrderPaymentDocument, CancelPrintOrderDocument, PrintOrdersDocument } from '../documents';
+import { PrintOrdersPage } from '../print-orders-page';
+import { printOrder } from './fixtures';
+
+const listMock = (filter: Record<string, unknown>, items = [printOrder()]): MockLink.MockedResponse => ({
+  request: { query: PrintOrdersDocument, variables: { filter, first: 50, after: null } },
+  result: { data: { printOrders: { __typename: 'PrintOrderPage', items, nextCursor: null } } },
+});
+const OPEN_LIST = listMock({ status: 'OPEN', unpaidOnly: null });
+
+const render = (role: Role, mocks: MockLink.MockedResponse[] = []) =>
+  renderWithProviders(<PrintOrdersPage />, [meMock(role), OPEN_LIST, ...mocks]);
+
+const user = () => userEvent.setup();
+const CANCELLATION = {
+  __typename: 'PrintOrderCancellation' as const,
+  reason: 'Changed mind',
+  actorName: 'Baraka',
+  refunds: [],
+  cancelledAt: '2026-12-17T09:00:00.000Z',
+};
+
+describe('PrintOrdersPage', () => {
+  it('lists open orders with what is left to pay, and filters to those with a balance', async () => {
+    render('CASHIER', [listMock({ status: 'OPEN', unpaidOnly: true })]);
+    const row = await screen.findByTestId('print-order-row');
+    expect(row.textContent).toContain('Juma Ally · 2 shirts · Due 24 Dec 2026');
+    expect(row.textContent).toContain('TZS 19,000 to pay');
+    await user().click(screen.getByLabelText('With a balance only'));
+    expect(await screen.findByTestId('print-order-row')).toBeDefined();
+  });
+
+  it('opens an order and takes the balance; a Cashier cannot cancel', async () => {
+    const paid = vi.fn(() => ({ data: { addPrintOrderPayment: printOrder({ paid: 71_000, balance: 0 }) } }));
+    render('CASHIER', [
+      {
+        request: {
+          query: AddPrintOrderPaymentDocument,
+          variables: { id: 'po-1', input: { payments: [{ method: 'CASH', amount: 19_000, reference: null }] } },
+        },
+        result: paid,
+      },
+    ]);
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: 'Open P-000001' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Front A4 · Back A4')).toBeDefined();
+    expect(within(dialog).queryByRole('button', { name: 'Cancel order' })).toBeNull();
+    await u.click(within(dialog).getByRole('button', { name: 'Add payment' }));
+    const payDialog = await screen.findByRole('dialog', { name: 'Payment for P-000001' });
+    await u.click(within(payDialog).getByRole('button', { name: 'Take payment' }));
+    await waitFor(() => expect(paid).toHaveBeenCalled());
+    expect(await screen.findByText('Paid in full')).toBeDefined();
+  });
+
+  it('lets a Manager cancel with a reason', async () => {
+    const cancelled = vi.fn(() => ({
+      data: {
+        cancelPrintOrder: printOrder({
+          status: 'CANCELLED',
+          cancellation: CANCELLATION,
+        }),
+      },
+    }));
+    render('MANAGER', [
+      {
+        request: { query: CancelPrintOrderDocument, variables: { id: 'po-1', input: { reason: 'Changed mind' } } },
+        result: cancelled,
+      },
+    ]);
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: 'Open P-000001' }));
+    await u.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel order' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Cancel P-000001?' });
+    expect(within(confirm).getByText(/TZS 52,000 is paid back out of your shift/)).toBeDefined();
+    await u.type(within(confirm).getByLabelText('Why'), 'Changed mind');
+    await u.click(within(confirm).getByRole('button', { name: 'Cancel order' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(cancelled).toHaveBeenCalled();
+    expect(within(screen.getByTestId('print-order-row')).getByText('Cancelled')).toBeDefined();
+  });
+});

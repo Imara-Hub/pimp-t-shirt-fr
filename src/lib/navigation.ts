@@ -5,6 +5,7 @@ import {
   Contact,
   History,
   LayoutDashboard,
+  Printer,
   Receipt,
   Shirt,
   ShoppingCart,
@@ -37,6 +38,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { path: '/sell', label: 'Sell', icon: ShoppingCart },
       { path: '/sales', label: 'Sales', icon: Receipt },
+      { path: '/print-orders', label: 'Print orders', icon: Printer },
       { path: '/shift', label: 'My shift', icon: Clock },
       { path: '/shifts', label: 'Shifts', icon: CalendarClock },
       { path: '/customers', label: 'Customers', icon: Contact },

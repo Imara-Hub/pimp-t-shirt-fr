@@ -1,5 +1,6 @@
-import type { PaymentInput, PaymentMethod, SaleFieldsFragment } from '@/gql/graphql';
+import type { PaymentInput, SaleFieldsFragment } from '@/gql/graphql';
 import { formatMoney } from '@/lib/money';
+import { sumPayments, toPayments, type PaymentRow } from '@/lib/payments';
 import type { Variant } from '@/features/stock/stock';
 
 export type Sale = SaleFieldsFragment;
@@ -29,29 +30,13 @@ export function cartTotal(cart: readonly CartLine[]): number {
   return cart.reduce((sum, line) => sum + line.variant.product.price * line.quantity, 0);
 }
 
-/** A payment as typed: `amount` holds digits only. */
-export interface PaymentRow {
-  method: PaymentMethod;
-  amount: string;
-  reference: string;
-}
-
-/** Mobile money and bank payments have a transaction id; cash does not. */
-export function hasReference(method: PaymentMethod): boolean {
-  return method !== 'CASH';
-}
-
 /**
- * The payments to send. With one row it pays the whole total, so the cashier only types amounts when the customer
- * splits. `remaining` is what is still unpaid (negative when too much was entered).
+ * The payments to send: one row pays the whole total. `remaining` is what is still unpaid (negative when too much
+ * was entered).
  */
 export function paymentsFor(total: number, rows: readonly PaymentRow[]): { payments: PaymentInput[]; remaining: number } {
-  const payments = rows.map((row) => ({
-    method: row.method,
-    amount: rows.length === 1 ? total : Number(row.amount || 0),
-    reference: hasReference(row.method) ? row.reference.trim() || null : null,
-  }));
-  return { payments, remaining: total - payments.reduce((sum, payment) => sum + payment.amount, 0) };
+  const payments = toPayments(rows, total);
+  return { payments, remaining: total - sumPayments(payments) };
 }
 
 /** Why the sale cannot be completed yet, or null when it can. */

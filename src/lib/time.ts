@@ -11,3 +11,15 @@ const timeFormat = new Intl.DateTimeFormat('en-GB', {
 export function formatTime(iso: string): string {
   return timeFormat.format(new Date(iso));
 }
+
+const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: SHOP_TIME_ZONE });
+
+/** Shop date (Tanzania), e.g. "16 Dec 2026". */
+export function formatDate(iso: string): string {
+  return dateFormat.format(new Date(iso));
+}
+
+/** Today in the shop as yyyy-mm-dd, for date pickers. */
+export function shopToday(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: SHOP_TIME_ZONE }).format(now);
+}

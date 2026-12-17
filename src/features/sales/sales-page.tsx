@@ -4,7 +4,7 @@ import { useQuery } from '@apollo/client/react';
 import { Box, Card, Flex, HStack, Stack, Text } from '@chakra-ui/react';
 import { Receipt } from 'lucide-react';
 import { useState } from 'react';
-import { CursorPages, LoadMore, PagePending, type PageSlot } from '@/components/cursor-pages';
+import { CursorPages, PageItems, type PageSlot } from '@/components/cursor-pages';
 import { EmptyNotice } from '@/components/empty-notice';
 import { FilterSelect } from '@/components/filter-select';
 import { ListRow } from '@/components/list-row';
@@ -55,23 +55,14 @@ function SalesChunk({ status, slot, onOpen }: { status: SaleStatus | ''; slot: P
     variables: { filter: { status: status || null }, first: PAGE_SIZE, after: slot.after },
     fetchPolicy: 'network-only',
   });
-  if (!data) return <PagePending error={error} />;
-  const { items, nextCursor } = data.sales;
-  if (items.length === 0 && slot.after === null) {
-    return (
-      <EmptyNotice
-        icon={Receipt}
-        title='No sales yet'
-      />
-    );
-  }
   return (
-    <>
-      {items.map((sale) => (
-        <SaleRow key={sale.id} sale={sale} onOpen={() => onOpen(sale)} />
-      ))}
-      <LoadMore slot={slot} nextCursor={nextCursor} />
-    </>
+    <PageItems
+      page={data?.sales}
+      error={error}
+      slot={slot}
+      empty={<EmptyNotice icon={Receipt} title="No sales yet" />}
+      renderItem={(sale) => <SaleRow sale={sale} onOpen={() => onOpen(sale)} />}
+    />
   );
 }
 

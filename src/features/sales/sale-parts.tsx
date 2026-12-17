@@ -1,9 +1,10 @@
 'use client';
 
 import { useMutation } from '@apollo/client/react';
-import { Badge, Box, Button, Flex, Separator, Stack, Text } from '@chakra-ui/react';
+import { Badge, Box, Button, Separator, Stack, Text } from '@chakra-ui/react';
 import { Undo2 } from 'lucide-react';
 import { useState } from 'react';
+import { AmountRow } from '@/components/amount-row';
 import { ViewDialog } from '@/components/dialog-shell';
 import { FormDialog } from '@/components/form-dialog';
 import { TextField } from '@/components/form/fields';
@@ -30,15 +31,6 @@ export function SaleStatusBadge({ sale }: { sale: Sale }) {
   );
 }
 
-function Row({ left, right, strong = false }: { left: string; right: string; strong?: boolean }) {
-  return (
-    <Flex justifyContent="space-between" gap="4" fontWeight={strong ? 'bold' : 'normal'}>
-      <Text>{left}</Text>
-      <Text flexShrink={0}>{right}</Text>
-    </Flex>
-  );
-}
-
 /** What was sold and how it was paid: the body of the receipt and of the sale details. */
 export function SaleDetails({ sale, change }: { sale: Sale; change?: number | null }) {
   return (
@@ -50,7 +42,7 @@ export function SaleDetails({ sale, change }: { sale: Sale; change?: number | nu
       <Stack gap="2">
         {sale.lines.map((line) => (
           <Box key={line.sku}>
-            <Row left={`${line.quantity} × ${line.productName} · ${line.colour} · ${line.size}`} right={formatMoney(line.lineTotal)} />
+            <AmountRow left={`${line.quantity} × ${line.productName} · ${line.colour} · ${line.size}`} right={formatMoney(line.lineTotal)} />
             {line.quantity > 1 && (
               <Text fontSize="xs" color="fg.muted">
                 {formatMoney(line.unitPrice)} each
@@ -60,15 +52,15 @@ export function SaleDetails({ sale, change }: { sale: Sale; change?: number | nu
         ))}
       </Stack>
       <Separator />
-      <Row left="Total" right={formatMoney(sale.total)} strong />
+      <AmountRow left="Total" right={formatMoney(sale.total)} strong />
       {sale.payments.map((payment, index) => (
-        <Row
+        <AmountRow
           key={index}
           left={`${PAYMENT_LABELS[payment.method]}${payment.reference ? ` (${payment.reference})` : ''}`}
           right={formatMoney(payment.amount)}
         />
       ))}
-      {change != null && change > 0 && <Row left="Change given" right={formatMoney(change)} strong />}
+      {change != null && change > 0 && <AmountRow left="Change given" right={formatMoney(change)} strong />}
       {sale.refund && (
         <Box background="red.subtle" color="red.fg" borderRadius="xl" padding="3" fontSize="sm">
           Refunded by {sale.refund.actorName} on {formatTime(sale.refund.refundedAt)}: {sale.refund.reason}

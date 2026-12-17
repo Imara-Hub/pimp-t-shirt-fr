@@ -16,6 +16,7 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
   STOCK_ADJUSTED: 'Corrected stock',
   STOCK_SPOILED: 'Wrote off spoiled stock',
   SALE_REFUNDED: 'Refunded sale',
+  PRINT_ORDER_CANCELLED: 'Cancelled print order',
 };
 
 export const ENTITY_LABELS: Record<AuditEntityType, string> = {
@@ -25,6 +26,7 @@ export const ENTITY_LABELS: Record<AuditEntityType, string> = {
   PRICING: 'Fees',
   VARIANT: 'Stock corrections',
   SALE: 'Refunds',
+  PRINT_ORDER: 'Print orders',
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -40,11 +42,12 @@ const FIELD_LABELS: Record<string, string> = {
   lowStockLevel: 'Low-stock level',
   designFee: 'Design fee',
   rushFee: 'Rush fee',
-  number: 'Sale',
+  number: 'Number',
   total: 'Total',
+  refunded: 'Paid back',
 };
 
-const MONEY_FIELDS = new Set(['price', 'cost', 'designFee', 'rushFee', 'total']);
+const MONEY_FIELDS = new Set(['price', 'cost', 'designFee', 'rushFee', 'total', 'refunded']);
 
 export function fieldLabel(field: string): string {
   return FIELD_LABELS[field] ?? field;

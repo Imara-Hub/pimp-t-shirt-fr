@@ -140,6 +140,15 @@ export function MoneyField({ label, value, onChange, error, helper }: FieldProps
   );
 }
 
+/** A day from a calendar picker; `value` is yyyy-mm-dd. */
+export function DateField({ label, value, onChange, error, min }: FieldProps & { min?: string }) {
+  return (
+    <FieldShell label={label} error={error}>
+      <Input {...INPUT_PROPS} type="date" min={min} value={value} onChange={(event) => onChange(event.target.value)} />
+    </FieldShell>
+  );
+}
+
 /** A whole number such as a stock level; `value` holds the digits only. */
 export function CountField({ label, value, onChange, error, helper }: FieldProps & { helper?: string }) {
   return (

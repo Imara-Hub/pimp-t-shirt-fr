@@ -23,6 +23,7 @@ export const PAGE_ROLES = {
   '/': ROLES,
   '/sell': TAKES_PAYMENT,
   '/sales': TAKES_PAYMENT,
+  '/print-orders': TAKES_PAYMENT,
   '/shift': TAKES_PAYMENT,
   '/shifts': MANAGERS,
   '/customers': SERVES_CUSTOMERS,

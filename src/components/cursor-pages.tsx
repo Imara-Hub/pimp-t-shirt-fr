@@ -53,3 +53,32 @@ export function PagePending({ error }: { error: unknown }) {
     </Box>
   );
 }
+
+/**
+ * One page of a list: the placeholder until it arrives, `empty` when the very first page has nothing, otherwise
+ * its rows and, under the last page, Load more.
+ */
+export function PageItems<T extends { id: string }>({
+  page,
+  error,
+  slot,
+  empty,
+  renderItem,
+}: {
+  page: { items: readonly T[]; nextCursor?: string | null } | undefined;
+  error: unknown;
+  slot: PageSlot;
+  empty: ReactNode;
+  renderItem: (item: T) => ReactNode;
+}) {
+  if (!page) return <PagePending error={error} />;
+  if (page.items.length === 0 && slot.after === null) return empty;
+  return (
+    <>
+      {page.items.map((item) => (
+        <Fragment key={item.id}>{renderItem(item)}</Fragment>
+      ))}
+      <LoadMore slot={slot} nextCursor={page.nextCursor} />
+    </>
+  );
+}
