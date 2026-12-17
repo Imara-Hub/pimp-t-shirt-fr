@@ -13,7 +13,8 @@ import type { ShiftStatus } from '@/gql/graphql';
 import { formatMoney } from '@/lib/money';
 import { formatTime } from '@/lib/time';
 import { ShiftsDocument } from './documents';
-import { differenceLabel, differencePalette, type Shift } from './shift';
+import { DifferenceBadge } from './difference-badge';
+import type { Shift } from './shift';
 import { CloseShiftDialog } from './shift-parts';
 
 const PAGE_SIZE = 50;
@@ -73,9 +74,7 @@ function ShiftRow({ shift, onClose }: { shift: Shift; onClose: () => void }) {
               </Badge>
             ) : (
               shift.cashDifference !== null && (
-                <Badge colorPalette={differencePalette(shift.cashDifference)} variant="subtle">
-                  {differenceLabel(shift.cashDifference)}
-                </Badge>
+                <DifferenceBadge difference={shift.cashDifference} />
               )
             )}
           </HStack>

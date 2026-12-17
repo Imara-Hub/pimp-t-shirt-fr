@@ -1,4 +1,5 @@
 import {
+  ChartColumn,
   CalendarClock,
   ClipboardList,
   Clock,
@@ -32,7 +33,10 @@ export interface NavGroup {
 const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Overview',
-    items: [{ path: '/', label: 'Dashboard', icon: LayoutDashboard }],
+    items: [
+      { path: '/', label: 'Dashboard', icon: LayoutDashboard },
+      { path: '/reports', label: 'Reports', icon: ChartColumn },
+    ],
   },
   {
     label: 'Sales',

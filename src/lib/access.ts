@@ -24,6 +24,7 @@ export const PRODUCES = ['OWNER', 'MANAGER', 'PRINT_OPERATOR'] as const satisfie
  */
 export const PAGE_ROLES = {
   '/': ROLES,
+  '/reports': MANAGERS,
   '/sell': TAKES_PAYMENT,
   '/sales': TAKES_PAYMENT,
   '/print-orders': TAKES_PAYMENT,

@@ -14,7 +14,8 @@ import { PAYMENT_LABELS } from '@/lib/payments';
 import { formatTime } from '@/lib/time';
 import { closeShiftSchema, openShiftSchema, type CloseShiftValues } from '@/lib/validation/shift';
 import { CloseShiftDocument, MyShiftDocument, OpenShiftDocument } from './documents';
-import { differenceLabel, differencePalette, usedTakings, type Shift } from './shift';
+import { DifferenceBadge } from './difference-badge';
+import { differenceLabel, usedTakings, type Shift } from './shift';
 
 const OPEN_FIELDS = ['openingFloat'] as const;
 
@@ -113,9 +114,7 @@ export function ShiftSummary({ shift }: { shift: Shift }) {
       {shift.countedCash !== null && shift.cashDifference !== null && (
         <Flex gap="3" alignItems="center" flexWrap="wrap">
           <Text>Counted {formatMoney(shift.countedCash)}</Text>
-          <Badge colorPalette={differencePalette(shift.cashDifference)} variant="subtle">
-            {differenceLabel(shift.cashDifference)}
-          </Badge>
+          <DifferenceBadge difference={shift.cashDifference} />
         </Flex>
       )}
     </Stack>

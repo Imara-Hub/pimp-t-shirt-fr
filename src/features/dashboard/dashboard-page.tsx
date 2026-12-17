@@ -4,7 +4,6 @@ import { useQuery } from "@apollo/client/react";
 import {
   Badge,
   Box,
-  Card,
   Flex,
   Grid,
   Heading,
@@ -24,11 +23,11 @@ import {
   Printer,
   Shirt,
   Zap,
-  type LucideIcon,
 } from "lucide-react";
 import NextLink from "next/link";
-import type { ReactNode } from "react";
 import { ErrorAlert } from "@/components/error-alert";
+import { Panel } from "@/components/panel";
+import { StatTile } from "@/components/stat-tile";
 import { MeDocument } from "@/features/auth/documents";
 import { AuditLogDocument } from "@/features/audit/documents";
 import { ACTION_LABELS, actorLabel } from "@/features/audit/labels";
@@ -192,31 +191,6 @@ export function DashboardPage() {
   );
 }
 
-function Panel({
-  title,
-  action,
-  children,
-}: {
-  title: string;
-  action?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <Card.Root borderRadius="2xl" borderColor="border.muted" boxShadow="xs">
-      <Card.Header
-        flexDirection="row"
-        alignItems="center"
-        justifyContent="space-between"
-        paddingBottom="3"
-      >
-        <Heading size="md">{title}</Heading>
-        {action}
-      </Card.Header>
-      <Card.Body paddingTop="0">{children}</Card.Body>
-    </Card.Root>
-  );
-}
-
 function ViewAll({
   href,
   children,
@@ -237,62 +211,6 @@ function ViewAll({
         <ArrowRight size={14} />
       </HStack>
     </NextLink>
-  );
-}
-
-function StatTile({
-  icon: Icon,
-  label,
-  value,
-  hint,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string | undefined | false;
-  hint: string;
-}) {
-  return (
-    <Stack
-      gap="3"
-      padding={{ base: "4", md: "5" }}
-      borderRadius="2xl"
-      background="bg"
-      borderWidth="1px"
-      borderColor="border.muted"
-      boxShadow="xs"
-    >
-      <Flex
-        width="9"
-        height="9"
-        alignItems="center"
-        justifyContent="center"
-        borderRadius="lg"
-        background="brand.subtle"
-        color="brand.solid"
-      >
-        <Icon size={18} />
-      </Flex>
-      <Stack gap="0.5">
-        <Text fontSize="sm" color="fg.muted">
-          {label}
-        </Text>
-        {value ? (
-          <Text
-            fontSize={{ base: "xl", md: "2xl" }}
-            fontWeight="bold"
-            letterSpacing="tight"
-            data-testid={`stat-${label}`}
-          >
-            {value}
-          </Text>
-        ) : (
-          <Skeleton height="8" width="24" />
-        )}
-        <Text fontSize="xs" color="fg.subtle">
-          {hint}
-        </Text>
-      </Stack>
-    </Stack>
   );
 }
 

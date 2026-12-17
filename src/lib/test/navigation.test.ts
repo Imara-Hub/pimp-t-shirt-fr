@@ -7,7 +7,7 @@ const labels = (role: Parameters<typeof navGroupsFor>[0]) =>
 describe('navGroupsFor', () => {
   it('gives the Owner every group', () => {
     expect(labels('OWNER')).toEqual([
-      'Overview: Dashboard',
+      'Overview: Dashboard, Reports',
       'Sales: Sell, Sales, Print orders, My shift, Shifts, Customers',
       'Workshop: Production',
       'Catalogue: Products, Print prices & fees',
@@ -18,7 +18,7 @@ describe('navGroupsFor', () => {
 
   it('drops groups a role has no pages in', () => {
     expect(labels('MANAGER')).toEqual([
-      'Overview: Dashboard',
+      'Overview: Dashboard, Reports',
       'Sales: Sell, Sales, Print orders, My shift, Shifts, Customers',
       'Workshop: Production',
       'Catalogue: Products, Print prices & fees',
