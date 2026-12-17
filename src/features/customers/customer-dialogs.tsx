@@ -17,8 +17,8 @@ const FIELDS = ['name', 'phone', 'note'] as const;
 interface CustomerDialogProps {
   /** Missing when adding a new customer. */
   customer?: Customer;
-  /** Called after a new customer is saved (not after an edit). */
-  onAdded: () => void;
+  /** Called with a newly added customer (not after an edit). */
+  onAdded: (customer: Customer) => void;
   onClose: () => void;
 }
 
@@ -37,17 +37,18 @@ export function CustomerDialog({ customer, onAdded, onClose }: CustomerDialogPro
     const parsed = customerSchema.safeParse(values);
     if (!parsed.success) return errors.showInvalid(parsed.error);
     const input = parsed.data;
-    const saved = await errors.attempt(() =>
-      customer ? update({ variables: { id: customer.id, input } }) : create({ variables: { input } }),
-    );
+    let added: Customer | undefined;
+    const saved = await errors.attempt(async () => {
+      if (customer) await update({ variables: { id: customer.id, input } });
+      else added = (await create({ variables: { input } })).data?.createCustomer;
+    });
     if (!saved) return;
-    if (!customer) onAdded();
+    if (!customer && added) onAdded(added);
     onClose();
   }
 
   return (
     <FormDialog
-      open
       onClose={onClose}
       title={customer ? `Edit ${customer.name}` : 'Add customer'}
       {...(customer ? {} : { description: 'The phone number is how the shop reaches them when an order is ready.' })}

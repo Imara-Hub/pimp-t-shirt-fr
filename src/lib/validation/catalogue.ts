@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { nameSchema } from './name';
+import { wholeNumber } from './number';
 import type { PrintSize, ProductType, Size } from '@/gql/graphql';
 
 export const PRODUCT_TYPES = ['ROUND_NECK', 'POLO', 'V_NECK'] as const satisfies readonly ProductType[];
@@ -31,15 +32,6 @@ export function findPrintPrice<P extends { printSize: PrintSize; sides: number }
   sides: number,
 ): P | undefined {
   return prices?.find((price) => price.printSize === printSize && price.sides === sides);
-}
-
-/** Digits typed in a money or count box (thousands separators already removed) → a whole number. */
-export function wholeNumber(missing: string) {
-  return z
-    .string()
-    .min(1, missing)
-    .transform(Number)
-    .refine((value) => Number.isSafeInteger(value), 'That number is too large');
 }
 
 export const productSchema = z.object({

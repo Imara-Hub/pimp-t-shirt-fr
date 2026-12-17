@@ -5,7 +5,6 @@ import {
   Box,
   Button,
   Card,
-  EmptyState,
   Flex,
   HStack,
   Skeleton,
@@ -16,6 +15,7 @@ import {
 } from '@chakra-ui/react';
 import { PackagePlus, Warehouse } from 'lucide-react';
 import { useState } from 'react';
+import { EmptyNotice } from '@/components/empty-notice';
 import { ErrorAlert } from '@/components/error-alert';
 import { PageHeader } from '@/components/page-header';
 import { SearchBox } from '@/components/search-box';
@@ -85,23 +85,19 @@ export function StockPage() {
         !error && <Skeleton height="40" borderRadius="2xl" />
       ) : groups.length === 0 ? (
         <Card.Root borderRadius="2xl" borderWidth="0">
-          <EmptyState.Root>
-            <EmptyState.Content>
-              <EmptyState.Indicator>
-                <Warehouse />
-              </EmptyState.Indicator>
-              <EmptyState.Title>{filtered ? 'Nothing matches' : 'No stock yet'}</EmptyState.Title>
-              <EmptyState.Description>
-                {filtered
-                  ? lowOnly && !settledSearch
-                    ? 'Every size and colour is above its low-stock level.'
-                    : 'Try another search.'
-                  : canChange
-                    ? 'Receive your first delivery to see it here.'
-                    : 'Stock appears here once a delivery is received.'}
-              </EmptyState.Description>
-            </EmptyState.Content>
-          </EmptyState.Root>
+          <EmptyNotice
+            icon={Warehouse}
+            title={filtered ? 'Nothing matches' : 'No stock yet'}
+            description={
+              filtered
+                ? lowOnly && !settledSearch
+                  ? 'Every size and colour is above its low-stock level.'
+                  : 'Try another search.'
+                : canChange
+                  ? 'Receive your first delivery to see it here.'
+                  : 'Stock appears here once a delivery is received.'
+            }
+          />
         </Card.Root>
       ) : (
         <Stack gap="5">

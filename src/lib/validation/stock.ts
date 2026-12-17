@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { Size, StockAdjustReason } from '@/gql/graphql';
 import { formatAmount } from '../money';
-import { SIZES, wholeNumber } from './catalogue';
+import { SIZES } from './catalogue';
+import { wholeNumber } from './number';
 
 /** Same limit as the backend: guards against typos like 10000 for 100. */
 export const MAX_STOCK_QUANTITY = 10_000;

@@ -1,7 +1,6 @@
 import type { AuditAction, AuditEntityType } from '@/gql/graphql';
 import { formatMoney } from '@/lib/money';
 import { ROLE_LABELS, ROLES } from '@/lib/roles';
-import { SHOP_TIME_ZONE } from '@/lib/time';
 import { PRODUCT_TYPE_LABELS, PRODUCT_TYPES } from '@/lib/validation/catalogue';
 
 export const ACTION_LABELS: Record<AuditAction, string> = {
@@ -16,6 +15,7 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
   STOCK_RECEIVED: 'Received stock',
   STOCK_ADJUSTED: 'Corrected stock',
   STOCK_SPOILED: 'Wrote off spoiled stock',
+  SALE_REFUNDED: 'Refunded sale',
 };
 
 export const ENTITY_LABELS: Record<AuditEntityType, string> = {
@@ -24,6 +24,7 @@ export const ENTITY_LABELS: Record<AuditEntityType, string> = {
   PRINT_PRICE: 'Print prices',
   PRICING: 'Fees',
   VARIANT: 'Stock corrections',
+  SALE: 'Refunds',
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -39,9 +40,11 @@ const FIELD_LABELS: Record<string, string> = {
   lowStockLevel: 'Low-stock level',
   designFee: 'Design fee',
   rushFee: 'Rush fee',
+  number: 'Sale',
+  total: 'Total',
 };
 
-const MONEY_FIELDS = new Set(['price', 'cost', 'designFee', 'rushFee']);
+const MONEY_FIELDS = new Set(['price', 'cost', 'designFee', 'rushFee', 'total']);
 
 export function fieldLabel(field: string): string {
   return FIELD_LABELS[field] ?? field;
@@ -58,17 +61,6 @@ export function displayValue(field: string, value: string | null | undefined): s
   if (value === 'true') return 'Yes';
   if (value === 'false') return 'No';
   return value;
-}
-
-const timeFormat = new Intl.DateTimeFormat('en-GB', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: SHOP_TIME_ZONE,
-});
-
-/** Shop time (Tanzania), e.g. "16 Dec 2026, 21:15". */
-export function formatTime(iso: string): string {
-  return timeFormat.format(new Date(iso));
 }
 
 /** Who made a change: the backend writes SYSTEM for changes no one made (like a lock after wrong PINs). */

@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { renderWithProviders } from '@/test/render';
 import { AuditPage } from '../audit-page';
 import { AuditLogDocument, AuditNamesDocument } from '../documents';
-import { displayValue, formatTime } from '../labels';
+import { formatTime } from '@/lib/time';
+import { displayValue } from '../labels';
 
 function entry(id: string, overrides: Record<string, unknown> = {}) {
   return {

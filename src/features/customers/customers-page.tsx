@@ -1,10 +1,11 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
-import { Avatar, Box, Button, Card, EmptyState, Flex, HStack, Link, Stack, Text } from '@chakra-ui/react';
+import { Avatar, Box, Button, Card, Flex, HStack, Link, Stack, Text } from '@chakra-ui/react';
 import { Contact, Pencil, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { CursorPages, LoadMore, PagePending, type PageSlot } from '@/components/cursor-pages';
+import { EmptyNotice } from '@/components/empty-notice';
 import { ListRow } from '@/components/list-row';
 import { PageHeader } from '@/components/page-header';
 import { SearchBox } from '@/components/search-box';
@@ -75,17 +76,13 @@ function CustomersChunk({ search, slot, onEdit }: { search: string; slot: PageSl
   const { items, nextCursor } = data.customers;
   if (items.length === 0 && slot.after === null) {
     return (
-      <EmptyState.Root>
-        <EmptyState.Content>
-          <EmptyState.Indicator>
-            <Contact />
-          </EmptyState.Indicator>
-          <EmptyState.Title>{search ? 'Nobody matches' : 'No customers yet'}</EmptyState.Title>
-          <EmptyState.Description>
-            {search ? 'Try part of the name, or the phone number.' : 'Add a customer to keep their number for later orders.'}
-          </EmptyState.Description>
-        </EmptyState.Content>
-      </EmptyState.Root>
+      <EmptyNotice
+        icon={Contact}
+        title={search ? 'Nobody matches' : 'No customers yet'}
+        description={
+          search ? 'Try part of the name, or the phone number.' : 'Add a customer to keep their number for later orders.'
+        }
+      />
     );
   }
 

@@ -49,7 +49,6 @@ export function ReceiveStockDialog({ productId, onClose }: { productId?: string;
 
   return (
     <FormDialog
-      open
       onClose={onClose}
       title="Receive stock"
       description="One colour at a time. Leave a size empty if none arrived."
@@ -141,7 +140,6 @@ export function AdjustStockDialog({ variant, onClose }: { variant: Variant; onCl
 
   return (
     <FormDialog
-      open
       onClose={onClose}
       title={`Correct ${variant.sku}`}
       description={variantLabel(variant)}

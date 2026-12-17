@@ -98,7 +98,6 @@ export function AddStaffDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <FormDialog
-      open
       onClose={onClose}
       title="Add staff"
       description="They log in with this phone number and PIN. Tell them the PIN in person."
@@ -128,7 +127,6 @@ export function EditStaffDialog({ member, onClose }: { member: StaffMember; onCl
 
   return (
     <FormDialog
-      open
       onClose={onClose}
       title={`Edit ${member.name}`}
       submitLabel="Save changes"
@@ -157,7 +155,6 @@ export function ResetPinDialog({ member, onClose }: { member: StaffMember; onClo
 
   return (
     <FormDialog
-      open
       onClose={onClose}
       title={`New PIN for ${member.name}`}
       description="This also unlocks the account and logs them out of every device."
@@ -183,7 +180,6 @@ export function DeactivateStaffDialog({ member, onClose }: { member: StaffMember
 
   return (
     <FormDialog
-      open
       onClose={onClose}
       title={`Deactivate ${member.name}?`}
       submitLabel="Deactivate"

@@ -12,6 +12,9 @@ describe('page access', () => {
     expect(canOpen('CASHIER', '/stock')).toBe(true);
     expect(canOpen('CASHIER', '/customers')).toBe(true);
     expect(canOpen('PRINT_OPERATOR', '/customers')).toBe(false);
+    expect(canOpen('CASHIER', '/sell')).toBe(true);
+    expect(canOpen('CASHIER', '/shifts')).toBe(false);
+    expect(canOpen('PRINT_OPERATOR', '/sell')).toBe(false);
     expect(canOpen('CASHIER', '/stock-history')).toBe(false);
     expect(canOpen('MANAGER', '/stock-history')).toBe(true);
   });

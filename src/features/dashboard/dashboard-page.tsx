@@ -31,7 +31,8 @@ import type { ReactNode } from "react";
 import { ErrorAlert } from "@/components/error-alert";
 import { MeDocument } from "@/features/auth/documents";
 import { AuditLogDocument } from "@/features/audit/documents";
-import { ACTION_LABELS, actorLabel, formatTime } from "@/features/audit/labels";
+import { ACTION_LABELS, actorLabel } from "@/features/audit/labels";
+import { formatTime } from "@/lib/time";
 import {
   PricingDocument,
   ProductsDocument,

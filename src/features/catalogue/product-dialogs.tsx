@@ -44,7 +44,6 @@ export function ProductDialog({ product, onClose }: { product?: Product; onClose
 
   return (
     <FormDialog
-      open
       onClose={onClose}
       title={product ? `Edit ${product.name}` : 'Add product'}
       description="One price for every size and colour. Colours are added when stock arrives."
@@ -109,7 +108,6 @@ export function DeactivateProductDialog({ product, onClose }: { product: Product
 
   return (
     <FormDialog
-      open
       onClose={onClose}
       title={`Stop selling ${product.name}?`}
       submitLabel="Deactivate"

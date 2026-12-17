@@ -1,0 +1,140 @@
+import type { MockLink } from '@apollo/client/testing';
+import { GraphQLError } from 'graphql';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { MyShiftDocument } from '@/features/shifts/documents';
+import { LowStockDocument, StockDocument } from '@/features/stock/documents';
+import { variant } from '@/features/stock/test/fixtures';
+import type { CreateSaleMutationVariables } from '@/gql/graphql';
+import { meMock } from '@/test/mocks';
+import { renderWithProviders } from '@/test/render';
+import { CreateSaleDocument } from '../documents';
+import { SellPage } from '../sell-page';
+import { openShift, sale } from './fixtures';
+
+const BLACK_M = variant({ available: 2 });
+const many = Number.POSITIVE_INFINITY;
+
+const shiftMock = (shift: ReturnType<typeof openShift> | null): MockLink.MockedResponse => ({
+  request: { query: MyShiftDocument },
+  result: { data: { myShift: shift } },
+  maxUsageCount: many,
+});
+const stockMock: MockLink.MockedResponse = {
+  request: { query: StockDocument, variables: { productId: null, search: null } },
+  result: { data: { stock: [BLACK_M] } },
+  maxUsageCount: many,
+};
+const lowStockMock: MockLink.MockedResponse = { request: { query: LowStockDocument }, result: { data: { lowStock: [] } }, maxUsageCount: many };
+
+/** A createSale mock matching any request id, recording the variables it saw. */
+function saleMock(seen: CreateSaleMutationVariables[], result: MockLink.MockedResponse['result']): MockLink.MockedResponse {
+  return {
+    request: {
+      query: CreateSaleDocument,
+      variables: (variables: CreateSaleMutationVariables) => {
+        seen.push(variables);
+        return true;
+      },
+    },
+    result,
+  };
+}
+
+const user = () => userEvent.setup();
+
+describe('SellPage', () => {
+  it('asks to open a shift first', async () => {
+    renderWithProviders(<SellPage />, [meMock('CASHIER'), shiftMock(null)]);
+    expect(await screen.findByText('Open your shift')).toBeDefined();
+  });
+
+  it('builds a sale, takes cash with change, and shows the receipt', async () => {
+    const seen: CreateSaleMutationVariables[] = [];
+    renderWithProviders(<SellPage />, [
+      meMock('CASHIER'),
+      shiftMock(openShift()),
+      stockMock,
+      lowStockMock,
+      saleMock(seen, { data: { createSale: sale() } }),
+    ]);
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: 'Add RN1-BLACK-M, 2 left' }));
+    await u.click(screen.getByRole('button', { name: 'Add RN1-BLACK-M, 1 left' }));
+    // Both on the shelf are now in the sale.
+    expect(screen.getByRole('button', { name: 'Add RN1-BLACK-M, 0 left' })).toHaveProperty('disabled', true);
+    expect(screen.getByTestId('sale-total').textContent).toBe('TZS 30,000');
+
+    await u.type(screen.getByLabelText('Cash handed over (optional)'), '50000');
+    expect(screen.getByText('Change: TZS 20,000')).toBeDefined();
+    await u.click(screen.getByRole('button', { name: /Complete sale/ }));
+
+    const receipt = await screen.findByRole('dialog');
+    expect(within(receipt).getByText('Sale S-000001')).toBeDefined();
+    expect(within(receipt).getByText('TZS 20,000')).toBeDefined();
+    expect(seen[0]?.input).toMatchObject({
+      lines: [{ variantId: BLACK_M.id, quantity: 2 }],
+      payments: [{ method: 'CASH', amount: 30_000, reference: null }],
+      customerId: null,
+    });
+    expect(seen[0]?.input.clientRequestId).toMatch(/^[0-9a-f-]{36}$/);
+
+    await u.click(within(receipt).getByRole('button', { name: 'New sale' }));
+    await waitFor(() => expect(screen.getByTestId('sale-total').textContent).toBe('TZS 0'));
+  });
+
+  it('splits payment and waits until the amounts add up', async () => {
+    const seen: CreateSaleMutationVariables[] = [];
+    renderWithProviders(<SellPage />, [
+      meMock('CASHIER'),
+      shiftMock(openShift()),
+      stockMock,
+      lowStockMock,
+      saleMock(seen, { data: { createSale: sale() } }),
+    ]);
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: 'Add RN1-BLACK-M, 2 left' }));
+    await u.click(screen.getByRole('button', { name: 'One more RN1-BLACK-M' }));
+    await u.click(screen.getByRole('button', { name: 'Split payment' }));
+    const [cashRow, mpesaRow] = screen.getAllByTestId('payment-row');
+    await u.type(within(cashRow!).getByLabelText('Amount'), '10000');
+    expect(screen.getByText('Enter an amount for each payment, or remove it.')).toBeDefined();
+    await u.type(within(mpesaRow!).getByLabelText('Amount'), '15000');
+    expect(screen.getByText('TZS 5,000 still to pay.')).toBeDefined();
+    expect(screen.getByRole('button', { name: /Complete sale/ })).toHaveProperty('disabled', true);
+    await u.clear(within(mpesaRow!).getByLabelText('Amount'));
+    await u.type(within(mpesaRow!).getByLabelText('Amount'), '20000');
+    await u.type(within(mpesaRow!).getByLabelText('Transaction ID (optional)'), 'QK12');
+    await u.click(screen.getByRole('button', { name: /Complete sale/ }));
+
+    await screen.findByRole('dialog');
+    expect(seen[0]?.input.payments).toEqual([
+      { method: 'CASH', amount: 10_000, reference: null },
+      { method: 'MPESA', amount: 20_000, reference: 'QK12' },
+    ]);
+  });
+
+  it('shows why the server refused, and retries the same sale with the same request id', async () => {
+    const seen: CreateSaleMutationVariables[] = [];
+    const message = 'Only 1 of RN1-BLACK-M available, so 2 cannot be taken.';
+    const refused = vi.fn(() => ({ errors: [new GraphQLError(message, { extensions: { code: 'INSUFFICIENT_STOCK' } })] }));
+    renderWithProviders(<SellPage />, [
+      meMock('CASHIER'),
+      shiftMock(openShift()),
+      stockMock,
+      lowStockMock,
+      saleMock(seen, refused),
+      saleMock(seen, refused),
+    ]);
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: 'Add RN1-BLACK-M, 2 left' }));
+    await u.click(screen.getByRole('button', { name: 'Add RN1-BLACK-M, 1 left' }));
+    await u.click(screen.getByRole('button', { name: /Complete sale/ }));
+    expect(await screen.findByText(message)).toBeDefined();
+    await u.click(screen.getByRole('button', { name: /Complete sale/ }));
+
+    await waitFor(() => expect(refused).toHaveBeenCalledTimes(2));
+    expect(seen[1]?.input.clientRequestId).toBe(seen[0]?.input.clientRequestId);
+  });
+});
