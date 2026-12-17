@@ -1,0 +1,31 @@
+import type { Role } from '@/gql/graphql';
+import { ROLES } from './roles';
+
+/** The people who run the shop: they manage the catalogue and stock. */
+export const MANAGERS = ['OWNER', 'MANAGER'] as const satisfies readonly Role[];
+
+export function isManager(role: Role): boolean {
+  const managers: readonly Role[] = MANAGERS;
+  return managers.includes(role);
+}
+
+/**
+ * Which roles may open each page. Mirrors the backend's permissions, which still check every
+ * request: this only keeps people away from pages whose data they could not load.
+ */
+export const PAGE_ROLES = {
+  '/': ROLES,
+  '/staff': ['OWNER'],
+  '/products': MANAGERS,
+  '/pricing': MANAGERS,
+  '/stock': ROLES,
+  '/stock-history': MANAGERS,
+  '/audit': ['OWNER'],
+} as const satisfies Record<string, readonly Role[]>;
+
+export type AppPath = keyof typeof PAGE_ROLES;
+
+export function canOpen(role: Role, path: AppPath): boolean {
+  const allowed: readonly Role[] = PAGE_ROLES[path];
+  return allowed.includes(role);
+}

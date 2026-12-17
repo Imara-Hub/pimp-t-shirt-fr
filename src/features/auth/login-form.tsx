@@ -1,0 +1,73 @@
+'use client';
+
+import { useMutation } from '@apollo/client/react';
+import { Stack } from '@chakra-ui/react';
+import { useState, type FormEvent } from 'react';
+import type { Session } from '@/lib/auth/session';
+import { loginSchema, type LoginValues, type PinLength } from '@/lib/validation/auth';
+import { LoginDocument } from './documents';
+import { ErrorAlert } from '@/components/error-alert';
+import { PhoneField, PinField, PinLengthToggle } from '@/components/form/fields';
+import { useFormErrors } from '@/lib/forms/use-form-errors';
+import { AuthCard, SubmitButton } from './form-parts';
+
+const FIELDS = ['phone', 'pin'] as const;
+
+type LoginField = (typeof FIELDS)[number];
+
+export function LoginForm({ onSuccess }: { onSuccess: (session: Session) => void }) {
+  const [values, setValues] = useState<LoginValues>({ phone: '', pin: '', pinLength: 4 });
+  const errors = useFormErrors(FIELDS);
+  const [login, { loading }] = useMutation(LoginDocument);
+
+  function setField(field: LoginField, value: string) {
+    setValues((current) => ({ ...current, [field]: value }));
+  }
+
+  function setPinLength(pinLength: PinLength) {
+    setValues((current) => ({ ...current, pinLength, pin: current.pin.slice(0, pinLength) }));
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const parsed = loginSchema.safeParse(values);
+    if (!parsed.success) return errors.showInvalid(parsed.error);
+    errors.clear();
+
+    try {
+      const { phone, pin } = parsed.data;
+      const { data } = await login({ variables: { input: { phone, pin } } });
+      if (data) onSuccess({ token: data.login.token, expiresAt: data.login.expiresAt });
+    } catch (error) {
+      errors.showServer(error);
+      setField('pin', '');
+    }
+  }
+
+  return (
+    <AuthCard
+      eyebrow="Staff login"
+      title="Welcome back"
+      subtitle="Log in with your phone number and PIN."
+      footer="Forgot your PIN? Ask the owner to reset it."
+    >
+      <form onSubmit={handleSubmit} noValidate>
+        <Stack gap="4">
+          <ErrorAlert message={errors.formError} />
+          <PhoneField value={values.phone} onChange={(value) => setField('phone', value)} error={errors.fieldErrors.phone} />
+          <PinField
+            label="Enter PIN"
+            action={<PinLengthToggle value={values.pinLength} onChange={setPinLength} />}
+            length={values.pinLength}
+            value={values.pin}
+            onChange={(value) => setField('pin', value)}
+            error={errors.fieldErrors.pin}
+          />
+          <SubmitButton loading={loading} loadingText="Logging in…">
+            Log in
+          </SubmitButton>
+        </Stack>
+      </form>
+    </AuthCard>
+  );
+}

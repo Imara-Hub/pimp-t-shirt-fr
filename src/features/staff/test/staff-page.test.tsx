@@ -1,0 +1,141 @@
+import type { MockLink } from '@apollo/client/testing';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { meMock } from '@/test/mocks';
+import { renderWithProviders } from '@/test/render';
+import { CreateStaffDocument, DeactivateStaffDocument, StaffDocument, UpdateStaffDocument } from '../documents';
+import { StaffPage } from '../staff-page';
+
+const OWNER = { __typename: 'User' as const, id: 'me-1', name: 'Neema Mushi', phone: '+255754000000', role: 'OWNER' as const, active: true };
+const CASHIER = { __typename: 'User' as const, id: 'u-2', name: 'Asha Juma', phone: '+255712345678', role: 'CASHIER' as const, active: true };
+
+function staffMock(users = [OWNER, CASHIER]): MockLink.MockedResponse {
+  return { request: { query: StaffDocument }, result: { data: { users } } };
+}
+
+function renderPage(mocks: MockLink.MockedResponse[] = []) {
+  renderWithProviders(<StaffPage />, [meMock('OWNER'), staffMock(), staffMock(), ...mocks]);
+}
+
+const user = () => userEvent.setup();
+
+describe('StaffPage', () => {
+  it('lists staff with their role, and lets nobody deactivate themselves', async () => {
+    renderPage();
+    const rows = await screen.findAllByTestId('staff-row');
+    expect(rows).toHaveLength(2);
+    expect(within(rows[1]!).getByText('+255 712 345 678')).toBeDefined();
+    expect(within(rows[1]!).getByText('Cashier')).toBeDefined();
+    expect(await within(rows[0]!).findByText('You')).toBeDefined();
+    expect(within(rows[0]!).queryByRole('button', { name: /Deactivate/ })).toBeNull();
+    expect(within(rows[1]!).getByRole('button', { name: 'Deactivate Asha Juma' })).toBeDefined();
+  });
+
+  it('adds staff with the phone in +255 form and the chosen role and PIN', async () => {
+    const created = vi.fn(() => ({
+      data: { createUser: { ...CASHIER, id: 'u-3', name: 'Baraka', phone: '+255687654321', role: 'MANAGER' as const } },
+    }));
+    renderPage([
+      {
+        request: {
+          query: CreateStaffDocument,
+          variables: { input: { name: 'Baraka', phone: '+255687654321', role: 'MANAGER', pin: '2468' } },
+        },
+        result: created,
+      },
+    ]);
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: 'Add staff' }));
+    const dialog = await screen.findByRole('dialog');
+    await u.type(within(dialog).getByPlaceholderText('Full name'), 'Baraka');
+    await u.type(within(dialog).getByLabelText('Phone number'), '0687 654 321');
+    await u.selectOptions(within(dialog).getByLabelText('Role'), 'MANAGER');
+    await u.click(within(dialog).getAllByLabelText(/^PIN digit /)[0]!);
+    await u.keyboard('2468');
+    await u.click(within(dialog).getByRole('button', { name: 'Add staff' }));
+
+    await waitFor(() => expect(created).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('checks the form before sending', async () => {
+    renderPage();
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: 'Add staff' }));
+    const dialog = await screen.findByRole('dialog');
+    await u.click(within(dialog).getByRole('button', { name: 'Add staff' }));
+
+    expect(await within(dialog).findByText('Enter a name')).toBeDefined();
+    expect(within(dialog).getByText('Phone number is required')).toBeDefined();
+    expect(within(dialog).getByText('Enter all 4 digits of the PIN')).toBeDefined();
+  });
+
+  it('shows a duplicate phone from the server under the phone field', async () => {
+    renderPage([
+      {
+        request: {
+          query: CreateStaffDocument,
+          variables: { input: { name: 'Baraka', phone: '+255712345678', role: 'CASHIER', pin: '2468' } },
+        },
+        result: {
+          errors: [
+            {
+              message: 'A user with this phone number already exists.',
+              extensions: { code: 'BAD_USER_INPUT', issues: [{ path: 'phone', message: 'A user with this phone number already exists.' }] },
+            },
+          ],
+        },
+      },
+    ]);
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: 'Add staff' }));
+    const dialog = await screen.findByRole('dialog');
+    await u.type(within(dialog).getByPlaceholderText('Full name'), 'Baraka');
+    await u.type(within(dialog).getByLabelText('Phone number'), '712345678');
+    await u.click(within(dialog).getAllByLabelText(/^PIN digit /)[0]!);
+    await u.keyboard('2468');
+    await u.click(within(dialog).getByRole('button', { name: 'Add staff' }));
+
+    expect(await within(dialog).findByText('A user with this phone number already exists.')).toBeDefined();
+  });
+
+  it('sets a new PIN for a staff member', async () => {
+    const updated = vi.fn(() => ({ data: { updateUser: CASHIER } }));
+    renderPage([
+      { request: { query: UpdateStaffDocument, variables: { id: 'u-2', input: { pin: '135790' } } }, result: updated },
+    ]);
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: 'New PIN for Asha Juma' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/logs them out of every device/)).toBeDefined();
+    await u.click(within(dialog).getByRole('radio', { name: /6 digits/ }));
+    await u.click(within(dialog).getAllByLabelText(/^New PIN digit /)[0]!);
+    await u.keyboard('135790');
+    await u.click(within(dialog).getByRole('button', { name: 'Set new PIN' }));
+
+    await waitFor(() => expect(updated).toHaveBeenCalled());
+  });
+
+  it('shows why a deactivation was refused', async () => {
+    renderPage([
+      {
+        request: { query: DeactivateStaffDocument, variables: { id: 'u-2' } },
+        result: {
+          errors: [
+            {
+              message: 'The shop must keep at least one active Owner.',
+              extensions: { code: 'BAD_USER_INPUT', issues: [{ path: 'active', message: 'The shop must keep at least one active Owner.' }] },
+            },
+          ],
+        },
+      },
+    ]);
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: 'Deactivate Asha Juma' }));
+    const dialog = await screen.findByRole('dialog');
+    await u.click(within(dialog).getByRole('button', { name: 'Deactivate' }));
+
+    expect(await within(dialog).findByText('The shop must keep at least one active Owner.')).toBeDefined();
+  });
+});

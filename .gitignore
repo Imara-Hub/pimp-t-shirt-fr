@@ -1,0 +1,22 @@
+# Dependencies
+node_modules
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+.pnp.*
+
+# Next.js
+.next
+out
+next-env.d.ts
+*.tsbuildinfo
+
+# Local env
+.env
+.env*.local
+
+# Editor
+.vscode

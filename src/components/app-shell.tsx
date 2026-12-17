@@ -1,0 +1,214 @@
+'use client';
+
+import { useQuery } from '@apollo/client/react';
+import {
+  Avatar,
+  Box,
+  CloseButton,
+  Container,
+  Drawer,
+  Flex,
+  HStack,
+  IconButton,
+  Menu,
+  Portal,
+  Stack,
+  Text,
+} from '@chakra-ui/react';
+import { ChevronRight, LogOut, Menu as MenuIcon } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { useState, type ReactNode } from 'react';
+import { MeDocument } from '@/features/auth/documents';
+import type { MeQuery } from '@/gql/graphql';
+import { useAuth } from '@/lib/auth/auth-context';
+import { findPage } from '@/lib/navigation';
+import { formatPhone } from '@/lib/phone';
+import { SHOP_TIME_ZONE } from '@/lib/time';
+import { ROLE_LABELS } from '@/lib/roles';
+import { Logo } from './logo';
+import { NavLinks } from './nav-links';
+
+const SIDEBAR_WIDTH = '64';
+
+type Me = MeQuery['me'];
+
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: SHOP_TIME_ZONE,
+});
+
+/** Light sidebar with the grouped menu on large screens; a glass top bar everywhere, with a menu drawer on phones. */
+export function AppShell({ children }: { children: ReactNode }) {
+  const { signOut } = useAuth();
+  const { data } = useQuery(MeDocument);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const me = data?.me;
+
+  return (
+    <Box minHeight="100dvh" background="#f5f7fc">
+      <Flex
+        as="aside"
+        display={{ base: 'none', lg: 'flex' }}
+        position="fixed"
+        insetY="0"
+        left="0"
+        width={SIDEBAR_WIDTH}
+        background="bg"
+        borderRightWidth="1px"
+        borderColor="border.muted"
+      >
+        <SidebarContent me={me} onSignOut={signOut} />
+      </Flex>
+
+      <Box paddingLeft={{ base: '0', lg: SIDEBAR_WIDTH }}>
+        <Box
+          as="header"
+          position="sticky"
+          top="0"
+          zIndex="sticky"
+          background="rgba(255, 255, 255, 0.75)"
+          backdropFilter="blur(16px) saturate(180%)"
+          borderBottomWidth="1px"
+          borderColor="border.muted"
+        >
+          <Flex height="16" alignItems="center" justifyContent="space-between" gap="4" paddingX={{ base: '3', md: '8' }}>
+            <HStack gap="2" display={{ base: 'flex', lg: 'none' }} minWidth="0">
+              <IconButton variant="ghost" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
+                <MenuIcon />
+              </IconButton>
+              <Logo />
+            </HStack>
+            <Breadcrumb />
+            {me && <UserMenu me={me} onSignOut={signOut} />}
+          </Flex>
+        </Box>
+        <Container as="main" maxWidth="6xl" paddingX={{ base: '4', md: '8' }} paddingY={{ base: '6', md: '8' }}>
+          {children}
+        </Container>
+      </Box>
+
+      <Drawer.Root open={menuOpen} onOpenChange={(details) => setMenuOpen(details.open)} placement="start">
+        <Portal>
+          <Drawer.Backdrop />
+          <Drawer.Positioner>
+            <Drawer.Content maxWidth="72">
+              <SidebarContent me={me} onSignOut={signOut} onNavigate={() => setMenuOpen(false)} />
+              <Drawer.CloseTrigger asChild>
+                <CloseButton size="sm" />
+              </Drawer.CloseTrigger>
+            </Drawer.Content>
+          </Drawer.Positioner>
+        </Portal>
+      </Drawer.Root>
+    </Box>
+  );
+}
+
+/** Logo, the grouped menu, and who is logged in at the bottom. */
+function SidebarContent({ me, onSignOut, onNavigate }: { me: Me | undefined; onSignOut: () => void; onNavigate?: () => void }) {
+  return (
+    <Flex direction="column" width="full" height="full" paddingX="3" paddingY="5" gap="7">
+      <Box paddingX="3">
+        <Logo />
+      </Box>
+      <Box flex="1" overflowY="auto">
+        {me && <NavLinks role={me.role} onNavigate={onNavigate} />}
+      </Box>
+      {me && (
+        <HStack gap="3" padding="3" borderRadius="xl" background="bg.muted">
+          <Avatar.Root size="sm" colorPalette="brand">
+            <Avatar.Fallback name={me.name} />
+          </Avatar.Root>
+          <Stack gap="0" flex="1" minWidth="0">
+            <Text fontSize="sm" fontWeight="semibold" truncate>
+              {me.name}
+            </Text>
+            <Text fontSize="xs" color="fg.muted">
+              {ROLE_LABELS[me.role]}
+            </Text>
+          </Stack>
+          <IconButton variant="ghost" size="sm" color="fg.muted" aria-label="Log out" onClick={onSignOut}>
+            <LogOut />
+          </IconButton>
+        </HStack>
+      )}
+    </Flex>
+  );
+}
+
+/** Where you are ("Catalogue › Products") and today's date, on large screens. */
+function Breadcrumb() {
+  const page = findPage(usePathname());
+  return (
+    <Stack gap="0" display={{ base: 'none', lg: 'flex' }}>
+      {page && (
+        <HStack gap="1" fontSize="sm">
+          <Text color="fg.muted">{page.group}</Text>
+          <ChevronRight size={14} color="var(--chakra-colors-fg-subtle)" />
+          <Text fontWeight="semibold">{page.item.label}</Text>
+        </HStack>
+      )}
+      <Text fontSize="xs" color="fg.subtle">
+        {dateFormat.format(new Date())}
+      </Text>
+    </Stack>
+  );
+}
+
+/** Avatar button that opens the user's details and Log out. */
+function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
+  return (
+    <Menu.Root positioning={{ placement: 'bottom-end' }}>
+      <Menu.Trigger asChild>
+        <HStack
+          as="button"
+          aria-label="Account menu"
+          gap="3"
+          paddingY="1"
+          paddingStart="1"
+          paddingEnd={{ base: '1', sm: '3' }}
+          borderRadius="full"
+          borderWidth="1px"
+          borderColor="border.muted"
+          background="bg"
+          cursor="pointer"
+          _hover={{ borderColor: 'border.emphasized' }}
+        >
+          <Avatar.Root size="sm" colorPalette="brand">
+            <Avatar.Fallback name={me.name} />
+          </Avatar.Root>
+          <Stack gap="0" textAlign="start" display={{ base: 'none', sm: 'flex' }}>
+            <Text fontSize="sm" fontWeight="semibold" lineHeight="short">
+              {me.name}
+            </Text>
+            <Text fontSize="xs" color="fg.muted" lineHeight="short">
+              {ROLE_LABELS[me.role]}
+            </Text>
+          </Stack>
+        </HStack>
+      </Menu.Trigger>
+      <Portal>
+        <Menu.Positioner>
+          <Menu.Content minWidth="60" borderRadius="xl" padding="2">
+            <Stack gap="0" paddingX="2" paddingY="2">
+              <Text fontWeight="semibold">{me.name}</Text>
+              <Text fontSize="sm" color="fg.muted">
+                {formatPhone(me.phone)}
+              </Text>
+              <Text fontSize="xs" color="brand.fg" fontWeight="semibold" marginTop="1">
+                {ROLE_LABELS[me.role]}
+              </Text>
+            </Stack>
+            <Menu.Separator />
+            <Menu.Item value="logout" color="fg.error" borderRadius="lg" onClick={onSignOut}>
+              <LogOut size={16} />
+              Log out
+            </Menu.Item>
+          </Menu.Content>
+        </Menu.Positioner>
+      </Portal>
+    </Menu.Root>
+  );
+}
