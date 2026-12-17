@@ -86,6 +86,18 @@ describe('LoginForm', () => {
     expect(await screen.findByText('Too many wrong PINs. Try again in 15 minutes.')).toBeDefined();
   });
 
+  it('shows the too-many-attempts message', async () => {
+    renderWithProviders(<LoginForm onSuccess={vi.fn()} />, [
+      loginMock('1234', {
+        errors: [{ message: 'Too many attempts, try again in a minute.', extensions: { code: 'RATE_LIMITED' } }],
+      }),
+    ]);
+
+    await fillAndSubmit('0712345678', '1234');
+
+    expect(await screen.findByText('Too many attempts, try again in a minute.')).toBeDefined();
+  });
+
   it('keeps only digits in the PIN field', async () => {
     renderWithProviders(<LoginForm onSuccess={vi.fn()} />);
     const user = userEvent.setup();
