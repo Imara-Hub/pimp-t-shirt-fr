@@ -10,19 +10,22 @@ export interface CartLine {
   quantity: number;
 }
 
-/** One more of this shirt, but never more than are available. */
+/** One more of this shirt, but never more than are available. `variant` is its latest copy, which the line keeps. */
 export function addToCart(cart: readonly CartLine[], variant: Variant): CartLine[] {
   const line = cart.find((candidate) => candidate.variant.id === variant.id);
   if (!line) return variant.available > 0 ? [...cart, { variant, quantity: 1 }] : [...cart];
-  return setQuantity(cart, variant.id, line.quantity + 1);
+  return setQuantity(cart, variant, line.quantity + 1);
 }
 
-/** Sets a line's quantity, kept between 0 and what is available; 0 removes the line. */
-export function setQuantity(cart: readonly CartLine[], variantId: string, quantity: number): CartLine[] {
+/**
+ * Sets a line's quantity, kept between 0 and what is available now (`variant` is the shirt's latest copy, so another
+ * till's sale counts); 0 removes the line.
+ */
+export function setQuantity(cart: readonly CartLine[], variant: Variant, quantity: number): CartLine[] {
   return cart.flatMap((line) => {
-    if (line.variant.id !== variantId) return [line];
-    const kept = Math.min(Math.max(quantity, 0), line.variant.available);
-    return kept === 0 ? [] : [{ ...line, quantity: kept }];
+    if (line.variant.id !== variant.id) return [line];
+    const kept = Math.min(Math.max(quantity, 0), variant.available);
+    return kept === 0 ? [] : [{ variant, quantity: kept }];
   });
 }
 

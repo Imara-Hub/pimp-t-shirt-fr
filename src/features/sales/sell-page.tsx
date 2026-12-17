@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery } from '@apollo/client/react';
+import { useApolloClient, useFragment, useMutation, useQuery } from '@apollo/client/react';
 import {
   Badge,
   Button,
@@ -26,7 +26,7 @@ import { SearchBox } from '@/components/search-box';
 import type { Customer } from '@/features/customers/customer-dialogs';
 import { MyShiftDocument } from '@/features/shifts/documents';
 import { WithOpenShift } from '@/features/shifts/shift-parts';
-import { LowStockDocument, StockDocument } from '@/features/stock/documents';
+import { LowStockDocument, StockDocument, VariantFieldsFragment } from '@/features/stock/documents';
 import { groupStock, type Variant } from '@/features/stock/stock';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { readGraphQLError } from '@/lib/graphql/errors';
@@ -71,6 +71,7 @@ function Till() {
   const [createSale, { loading }] = useMutation(CreateSaleDocument, {
     refetchQueries: [StockDocument, LowStockDocument, MyShiftDocument],
   });
+  const client = useApolloClient();
   const requestId = useRequestId();
 
   const total = cartTotal(cart);
@@ -89,6 +90,8 @@ function Till() {
       sale = (await createSale({ variables: { input: { ...input, clientRequestId } } })).data?.createSale;
     });
     if (ok && sale) setReceipt({ sale, change });
+    // Most often another till sold the last ones: show the counts as they are now.
+    else await client.refetchQueries({ include: [StockDocument] });
   }
 
   function startOver() {
@@ -120,7 +123,7 @@ function Till() {
                 <CartRow
                   key={line.variant.id}
                   line={line}
-                  onQuantity={(quantity) => setCart((current) => setQuantity(current, line.variant.id, quantity))}
+                  onQuantity={(variant, quantity) => setCart((current) => setQuantity(current, variant, quantity))}
                 />
               ))
             )}
@@ -176,8 +179,11 @@ function Till() {
   );
 }
 
-function CartRow({ line, onQuantity }: { line: CartLine; onQuantity: (quantity: number) => void }) {
-  const { variant, quantity } = line;
+function CartRow({ line, onQuantity }: { line: CartLine; onQuantity: (variant: Variant, quantity: number) => void }) {
+  const { quantity } = line;
+  // The shirt as it is now in the cache, so sales at other tills (seen when the list refreshes) count.
+  const live = useFragment({ fragment: VariantFieldsFragment, from: { __typename: 'Variant', id: line.variant.id } });
+  const variant = live.complete ? live.data : line.variant;
   return (
     <Flex justifyContent="space-between" alignItems="center" gap="3" data-testid="cart-line">
       <Stack gap="0" minWidth="0">
@@ -187,9 +193,14 @@ function CartRow({ line, onQuantity }: { line: CartLine; onQuantity: (quantity: 
         <Text fontSize="sm" color="fg.muted">
           {variant.colour} · {variant.size} · {formatMoney(variant.product.price)}
         </Text>
+        {quantity > variant.available && (
+          <Text fontSize="sm" color="red.fg">
+            {variant.available === 0 ? 'None left now' : `Only ${variant.available} left now`}
+          </Text>
+        )}
       </Stack>
       <HStack gap="1" flexShrink={0}>
-        <IconButton size="xs" variant="outline" aria-label={`One less ${variant.sku}`} onClick={() => onQuantity(quantity - 1)}>
+        <IconButton size="xs" variant="outline" aria-label={`One less ${variant.sku}`} onClick={() => onQuantity(variant, quantity - 1)}>
           <Minus />
         </IconButton>
         <Text minWidth="6" textAlign="center" fontWeight="bold">
@@ -200,7 +211,7 @@ function CartRow({ line, onQuantity }: { line: CartLine; onQuantity: (quantity: 
           variant="outline"
           aria-label={`One more ${variant.sku}`}
           disabled={quantity >= variant.available}
-          onClick={() => onQuantity(quantity + 1)}
+          onClick={() => onQuantity(variant, quantity + 1)}
         >
           <Plus />
         </IconButton>
@@ -216,6 +227,8 @@ function ShirtPicker({ cart, onAdd }: { cart: readonly CartLine[]; onAdd: (varia
   const { data, error } = useQuery(StockDocument, {
     variables: { productId: null, search: settled || null },
     fetchPolicy: 'cache-and-network',
+    // Other tills sell too: keep the "left" counts close to the shelf.
+    pollInterval: 30_000,
   });
   const inCart = new Map(cart.map((line) => [line.variant.id, line.quantity]));
   const groups = data && groupStock(data.stock);
@@ -252,7 +265,8 @@ function ShirtPicker({ cart, onAdd }: { cart: readonly CartLine[]; onAdd: (varia
                     {SIZES.flatMap((size) => {
                       const variant = row.sizes[size];
                       if (!variant) return [];
-                      const left = variant.available - (inCart.get(variant.id) ?? 0);
+                      // Never below 0: the cart can hold more than are left once another till has sold some.
+                      const left = Math.max(0, variant.available - (inCart.get(variant.id) ?? 0));
                       return [
                         <Button
                           key={size}

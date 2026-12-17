@@ -14,6 +14,7 @@ import { MyShiftDocument } from '@/features/shifts/documents';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { formatMoney } from '@/lib/money';
 import { PAYMENT_LABELS, toPayments, type PaymentRow } from '@/lib/payments';
+import { useRequestId } from '@/lib/use-request-id';
 import { formatPhone } from '@/lib/phone';
 import { formatDate, formatTime } from '@/lib/time';
 import { reasonSchema } from '@/lib/validation/reason';
@@ -168,12 +169,15 @@ function AddPaymentDialog({ order, onClose }: { order: PrintOrder; onClose: () =
   const [rows, setRows] = useState<PaymentRow[]>(() => balanceRows(order.balance));
   const errors = useFormErrors(PAY_FIELDS);
   const [pay, { loading }] = useMutation(AddPrintOrderPaymentDocument, { refetchQueries: [MyShiftDocument] });
+  // Pressing again after a lost answer sends the same id, so the customer is not charged twice.
+  const requestId = useRequestId();
   const payments = toPayments(rows, null);
   const problem = paymentProblem(payments, { min: 1, max: order.balance });
 
   async function submit() {
     if (problem) return;
-    if (await errors.attempt(() => pay({ variables: { id: order.id, input: { payments } } }))) onClose();
+    const input = { clientRequestId: requestId.for({ order: order.id, payments }), payments };
+    if (await errors.attempt(() => pay({ variables: { id: order.id, input } }))) onClose();
   }
 
   return (

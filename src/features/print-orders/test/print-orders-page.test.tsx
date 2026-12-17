@@ -43,12 +43,16 @@ describe('PrintOrdersPage', () => {
   });
 
   it('opens an order and takes the balance; a Cashier cannot cancel', async () => {
+    vi.spyOn(crypto, 'randomUUID').mockReturnValue('00000000-0000-4000-8000-000000000001');
     const paid = vi.fn(() => ({ data: { addPrintOrderPayment: printOrder({ paid: 71_000, balance: 0 }) } }));
     render('CASHIER', [
       {
         request: {
           query: AddPrintOrderPaymentDocument,
-          variables: { id: 'po-1', input: { payments: [{ method: 'CASH', amount: 19_000, reference: null }] } },
+          variables: {
+            id: 'po-1',
+            input: { clientRequestId: '00000000-0000-4000-8000-000000000001', payments: [{ method: 'CASH', amount: 19_000, reference: null }] },
+          },
         },
         result: paid,
       },

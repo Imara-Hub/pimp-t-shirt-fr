@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery } from '@apollo/client/react';
+import { useApolloClient, useMutation, useQuery } from '@apollo/client/react';
 import { Button, Field, HStack, SimpleGrid, Stack, Text } from '@chakra-ui/react';
 import { useState } from 'react';
 import { FormDialog } from '@/components/form-dialog';
@@ -128,14 +128,18 @@ export function AdjustStockDialog({ variant, onClose }: { variant: Variant; onCl
   const [values, setValues] = useState<AdjustValues>({ reason: 'ADJUST', count: '', note: '' });
   const errors = useFormErrors(ADJUST_FIELDS);
   const [adjust, { loading }] = useMutation(AdjustStockDocument, { refetchQueries: [LowStockDocument] });
+  const client = useApolloClient();
   const counting = values.reason === 'ADJUST';
   const change = counting && values.count !== '' ? Number(values.count) - variant.onHand : null;
 
   async function submit() {
     const parsed = adjustSchema(variant.onHand).safeParse(values);
     if (!parsed.success) return errors.showInvalid(parsed.error);
-    const input = { variantId: variant.id, ...parsed.data };
-    if (await errors.attempt(() => adjust({ variables: { input } }))) onClose();
+    // The change is worked out from the on-hand figure shown; the server refuses it if stock moved since.
+    const input = { variantId: variant.id, ...parsed.data, ...(counting ? { expectedOnHand: variant.onHand } : {}) };
+    if (await errors.attempt(() => adjust({ variables: { input } }))) return onClose();
+    // Show the figure as it is now, so the count can be checked against it and saved again.
+    await client.refetchQueries({ include: [StockDocument] });
   }
 
   return (

@@ -5,11 +5,15 @@ type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 export type AddPrintOrderPaymentInput = {
+  /** A new id per payment, the same on every retry of it, so a retried request is not paid twice. */
+  clientRequestId: string;
   /** Together at most the balance. */
   payments: Array<PaymentInput>;
 };
 
 export type AdjustStockInput = {
+  /** The on-hand figure the count was made against. If stock moved since, the correction is refused instead of applying a wrong change. */
+  expectedOnHand?: number | null | undefined;
   /** Why, 3 to 200 characters. Kept in the audit log. */
   note: string;
   /** ADJUST: the change, + or −. SPOILAGE: how many shirts were spoiled (positive). */
