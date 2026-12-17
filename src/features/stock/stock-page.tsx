@@ -8,22 +8,22 @@ import {
   EmptyState,
   Flex,
   HStack,
-  Input,
-  InputGroup,
   Skeleton,
   Stack,
   Switch,
   Table,
   Text,
 } from '@chakra-ui/react';
-import { PackagePlus, Search, Warehouse } from 'lucide-react';
-import { useDeferredValue, useState } from 'react';
+import { PackagePlus, Warehouse } from 'lucide-react';
+import { useState } from 'react';
 import { ErrorAlert } from '@/components/error-alert';
 import { PageHeader } from '@/components/page-header';
+import { SearchBox } from '@/components/search-box';
 import { MeDocument } from '@/features/auth/documents';
 import { isManager } from '@/lib/access';
 import { readGraphQLError } from '@/lib/graphql/errors';
 import { formatAmount } from '@/lib/money';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { SIZES } from '@/lib/validation/catalogue';
 import { StockDocument } from './documents';
 import { AdjustStockDialog, ReceiveStockDialog } from './stock-dialogs';
@@ -42,16 +42,16 @@ export function StockPage() {
   const canChange = role !== undefined && isManager(role);
   const [search, setSearch] = useState('');
   const [lowOnly, setLowOnly] = useState(false);
-  const deferredSearch = useDeferredValue(search.trim());
+  const settledSearch = useDebouncedValue(search.trim());
   const { data, error } = useQuery(StockDocument, {
-    variables: { productId: null, search: deferredSearch || null },
+    variables: { productId: null, search: settledSearch || null },
     fetchPolicy: 'cache-and-network',
   });
   const [dialog, setDialog] = useState<OpenDialog>(null);
 
   const variants = data?.stock.filter((variant) => !lowOnly || stockLevel(variant) !== 'ok');
   const groups = variants && groupStock(variants);
-  const filtered = Boolean(deferredSearch) || lowOnly;
+  const filtered = Boolean(settledSearch) || lowOnly;
   // Looked up on every render, so a refresh while the dialog is open updates the count it works from.
   const adjusting = dialog?.kind === 'adjust' ? data?.stock.find((variant) => variant.id === dialog.variantId) : undefined;
 
@@ -71,16 +71,7 @@ export function StockPage() {
       />
 
       <Flex direction={{ base: 'column', md: 'row' }} gap="3" marginBottom="4" alignItems={{ md: 'center' }}>
-        <InputGroup startElement={<Search size={18} />} flex="1">
-          <Input
-            variant="subtle"
-            background="bg"
-            placeholder="Search by colour or SKU"
-            aria-label="Search stock"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </InputGroup>
+        <SearchBox label="Search stock" placeholder="Search by colour or SKU" value={search} onChange={setSearch} flex="1" />
         <Switch.Root checked={lowOnly} onCheckedChange={(details) => setLowOnly(details.checked)}>
           <Switch.HiddenInput />
           <Switch.Control />
@@ -102,7 +93,7 @@ export function StockPage() {
               <EmptyState.Title>{filtered ? 'Nothing matches' : 'No stock yet'}</EmptyState.Title>
               <EmptyState.Description>
                 {filtered
-                  ? lowOnly && !deferredSearch
+                  ? lowOnly && !settledSearch
                     ? 'Every size and colour is above its low-stock level.'
                     : 'Try another search.'
                   : canChange

@@ -1,4 +1,4 @@
-import { ClipboardList, History, LayoutDashboard, Shirt, Tags, Users, Warehouse, type LucideIcon } from 'lucide-react';
+import { ClipboardList, Contact, History, LayoutDashboard, Shirt, Tags, Users, Warehouse, type LucideIcon } from 'lucide-react';
 import type { Role } from '@/gql/graphql';
 import { canOpen, type AppPath } from './access';
 
@@ -17,6 +17,10 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Overview',
     items: [{ path: '/', label: 'Dashboard', icon: LayoutDashboard }],
+  },
+  {
+    label: 'Sales',
+    items: [{ path: '/customers', label: 'Customers', icon: Contact }],
   },
   {
     label: 'Catalogue',

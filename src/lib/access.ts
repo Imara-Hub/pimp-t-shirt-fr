@@ -9,12 +9,16 @@ export function isManager(role: Role): boolean {
   return managers.includes(role);
 }
 
+/** The roles that serve customers at the counter. Print operators only see names on their jobs. */
+export const SERVES_CUSTOMERS = ['OWNER', 'MANAGER', 'CASHIER'] as const satisfies readonly Role[];
+
 /**
  * Which roles may open each page. Mirrors the backend's permissions, which still check every
  * request: this only keeps people away from pages whose data they could not load.
  */
 export const PAGE_ROLES = {
   '/': ROLES,
+  '/customers': SERVES_CUSTOMERS,
   '/staff': ['OWNER'],
   '/products': MANAGERS,
   '/pricing': MANAGERS,
