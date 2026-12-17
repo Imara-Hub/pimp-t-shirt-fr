@@ -5,7 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Role } from '@/gql/graphql';
 import { meMock } from '@/test/mocks';
 import { renderWithProviders } from '@/test/render';
-import { AddPrintOrderPaymentDocument, CancelPrintOrderDocument, PrintOrdersDocument } from '../documents';
+import {
+  AddPrintOrderPaymentDocument,
+  CancelPrintOrderDocument,
+  CollectPrintOrderDocument,
+  PrintOrdersDocument,
+} from '../documents';
 import { PrintOrdersPage } from '../print-orders-page';
 import { printOrder } from './fixtures';
 
@@ -71,6 +76,42 @@ describe('PrintOrdersPage', () => {
     await user().click(row);
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).queryByRole('button', { name: 'Cancel order' })).toBeNull();
+  });
+
+  it('hands a ready order over, taking the balance first', async () => {
+    const ready = printOrder({ stage: 'READY', uncollected: true });
+    const collected = vi.fn(() => ({
+      data: {
+        collectPrintOrder: {
+          ...ready,
+          status: 'COLLECTED' as const,
+          paid: 71_000,
+          balance: 0,
+          uncollected: false,
+          collected: { __typename: 'PrintOrderCollection' as const, actorName: 'Asha Juma', at: '2026-12-20T09:00:00.000Z' },
+        },
+      },
+    }));
+    renderWithProviders(<PrintOrdersPage />, [
+      meMock('CASHIER'),
+      listMock({ status: 'OPEN', unpaidOnly: null }, [ready]),
+      {
+        request: {
+          query: CollectPrintOrderDocument,
+          variables: { id: 'po-1', input: { payments: [{ method: 'CASH', amount: 19_000, reference: null }] } },
+        },
+        result: collected,
+      },
+    ]);
+    const u = user();
+    const row = await screen.findByTestId('print-order-row');
+    expect(within(row).getByText('Uncollected')).toBeDefined();
+    await u.click(row);
+    await u.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Collect' }));
+    const handOver = await screen.findByRole('dialog', { name: 'Hand over P-000001?' });
+    await u.click(within(handOver).getByRole('button', { name: 'Take payment and hand over' }));
+    await waitFor(() => expect(collected).toHaveBeenCalled());
+    expect(await screen.findByText(/Collected on .*, handed over by Asha Juma\./)).toBeDefined();
   });
 
   it('lets a Manager cancel with a reason', async () => {

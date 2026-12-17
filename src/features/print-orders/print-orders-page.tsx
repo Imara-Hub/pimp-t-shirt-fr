@@ -12,7 +12,7 @@ import { LabeledSwitch } from '@/components/labeled-switch';
 import { ListRow } from '@/components/list-row';
 import { PageHeader } from '@/components/page-header';
 import { MeDocument } from '@/features/auth/documents';
-import type { PrintOrderStatus } from '@/gql/graphql';
+import type { PrintOrderFilter } from '@/gql/graphql';
 import { isManager } from '@/lib/access';
 import { formatMoney } from '@/lib/money';
 import { formatDate } from '@/lib/time';
@@ -22,19 +22,34 @@ import { PrintOrderBadges, PrintOrderDialog } from './print-order-parts';
 
 const PAGE_SIZE = 50;
 
-const STATUS_OPTIONS = [
+type View = 'OPEN' | 'READY' | 'UNCOLLECTED' | 'COLLECTED' | 'CANCELLED';
+
+const VIEW_OPTIONS = [
   { value: 'OPEN', label: 'Open' },
+  { value: 'READY', label: 'Ready to collect' },
+  { value: 'UNCOLLECTED', label: 'Uncollected (14+ days)' },
+  { value: 'COLLECTED', label: 'Collected' },
   { value: 'CANCELLED', label: 'Cancelled' },
-] as const satisfies readonly { value: PrintOrderStatus; label: string }[];
+] as const satisfies readonly { value: View; label: string }[];
+
+/** What each choice asks the server for; "" is every order. */
+const VIEW_FILTERS: Record<View | '', PrintOrderFilter> = {
+  '': {},
+  OPEN: { status: 'OPEN' },
+  READY: { status: 'OPEN', stage: 'READY' },
+  UNCOLLECTED: { uncollectedOnly: true },
+  COLLECTED: { status: 'COLLECTED' },
+  CANCELLED: { status: 'CANCELLED' },
+};
 
 interface Filter {
-  status: PrintOrderStatus | '';
+  view: View | '';
   unpaidOnly: boolean;
 }
 
 export function PrintOrdersPage() {
   const role = useQuery(MeDocument).data?.me.role;
-  const [filter, setFilter] = useState<Filter>({ status: 'OPEN', unpaidOnly: false });
+  const [filter, setFilter] = useState<Filter>({ view: 'OPEN', unpaidOnly: false });
   const [open, setOpen] = useState<PrintOrder | null>(null);
 
   return (
@@ -53,11 +68,11 @@ export function PrintOrdersPage() {
       />
       <Flex gap="4" marginBottom="4" alignItems="center" flexWrap="wrap">
         <FilterSelect
-          label="Status"
+          label="Show"
           allLabel="All orders"
-          value={filter.status}
-          options={STATUS_OPTIONS}
-          onChange={(status) => setFilter((current) => ({ ...current, status }))}
+          value={filter.view}
+          options={VIEW_OPTIONS}
+          onChange={(view) => setFilter((current) => ({ ...current, view }))}
         />
         <LabeledSwitch
           label="With a balance only"
@@ -83,7 +98,7 @@ export function PrintOrdersPage() {
 function OrdersChunk({ filter, slot, onOpen }: { filter: Filter; slot: PageSlot; onOpen: (order: PrintOrder) => void }) {
   const { data, error } = useQuery(PrintOrdersDocument, {
     variables: {
-      filter: { status: filter.status || null, unpaidOnly: filter.unpaidOnly || null },
+      filter: { ...VIEW_FILTERS[filter.view], unpaidOnly: filter.unpaidOnly || null },
       first: PAGE_SIZE,
       after: slot.after,
     },

@@ -7,6 +7,12 @@ export const PrintOrderFieldsFragment = graphql(`
     status
     stage
     overdue
+    readyAt
+    uncollected
+    collected {
+      actorName
+      at
+    }
     customer {
       id
       name
@@ -104,6 +110,14 @@ export const AddPrintOrderPaymentDocument = graphql(`
 export const CancelPrintOrderDocument = graphql(`
   mutation CancelPrintOrder($id: ID!, $input: CancelPrintOrderInput!) {
     cancelPrintOrder(id: $id, input: $input) {
+      ...PrintOrderFields
+    }
+  }
+`);
+
+export const CollectPrintOrderDocument = graphql(`
+  mutation CollectPrintOrder($id: ID!, $input: CollectPrintOrderInput) {
+    collectPrintOrder(id: $id, input: $input) {
       ...PrintOrderFields
     }
   }

@@ -1,8 +1,8 @@
 'use client';
 
 import { useFragment, useMutation } from '@apollo/client/react';
-import { Badge, Box, Button, Link, Separator, Stack, Text } from '@chakra-ui/react';
-import { CircleDollarSign, Undo2 } from 'lucide-react';
+import { Badge, Box, Button, HStack, Link, Separator, Stack, Text } from '@chakra-ui/react';
+import { CircleDollarSign, PackageCheck, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { AmountRow } from '@/components/amount-row';
 import { ViewDialog } from '@/components/dialog-shell';
@@ -17,19 +17,33 @@ import { PAYMENT_LABELS, toPayments, type PaymentRow } from '@/lib/payments';
 import { formatPhone } from '@/lib/phone';
 import { formatDate, formatTime } from '@/lib/time';
 import { reasonSchema } from '@/lib/validation/reason';
-import { AddPrintOrderPaymentDocument, CancelPrintOrderDocument, PrintOrderFieldsFragment } from './documents';
+import {
+  AddPrintOrderPaymentDocument,
+  CancelPrintOrderDocument,
+  CollectPrintOrderDocument,
+  PrintOrderFieldsFragment,
+} from './documents';
 import { lineLabel, paymentProblem, placementsLabel, type PrintOrder } from './print-order';
 
-/** Cancelled, or where an open order is in the workshop (with Overdue and Rush). */
+/** Collected or Cancelled, or where an open order is in the workshop (with Overdue, Rush and Uncollected). */
 export function PrintOrderBadges({ order }: { order: PrintOrder }) {
-  if (order.status === 'CANCELLED') {
+  if (order.status !== 'OPEN') {
     return (
-      <Badge colorPalette="red" variant="subtle">
-        Cancelled
+      <Badge colorPalette={order.status === 'COLLECTED' ? 'green' : 'red'} variant="subtle">
+        {order.status === 'COLLECTED' ? 'Collected' : 'Cancelled'}
       </Badge>
     );
   }
-  return <StageBadges stage={order.stage} overdue={order.overdue} rush={order.rush} />;
+  return (
+    <HStack gap="1.5" flexWrap="wrap">
+      <StageBadges stage={order.stage} overdue={order.overdue} rush={order.rush} />
+      {order.uncollected && (
+        <Badge colorPalette="orange" variant="solid">
+          Uncollected
+        </Badge>
+      )}
+    </HStack>
+  );
 }
 
 /** The customer's design link and the order notes, when there are any. */
@@ -79,6 +93,11 @@ export function PrintOrderDetails({ order }: { order: PrintOrder }) {
       {order.status === 'OPEN' && (
         <AmountRow left={order.balance === 0 ? 'Paid in full' : 'Balance to pay'} right={formatMoney(order.balance)} strong />
       )}
+      {order.collected && (
+        <Box background="green.subtle" color="green.fg" borderRadius="xl" padding="3" fontSize="sm">
+          Collected on {formatTime(order.collected.at)}, handed over by {order.collected.actorName}.
+        </Box>
+      )}
       {order.cancellation && (
         <Box background="red.subtle" color="red.fg" borderRadius="xl" padding="3" fontSize="sm">
           Cancelled by {order.cancellation.actorName} on {formatTime(order.cancellation.cancelledAt)}: {order.cancellation.reason}
@@ -92,7 +111,7 @@ export function PrintOrderDetails({ order }: { order: PrintOrder }) {
   );
 }
 
-type Action = 'pay' | 'cancel' | null;
+type Action = 'pay' | 'collect' | 'cancel' | null;
 
 /** An order's details, with Add payment while there is a balance and, for Owner and Manager, Cancel until printing starts. */
 export function PrintOrderDialog({ order: opened, canCancel, onClose }: { order: PrintOrder; canCancel: boolean; onClose: () => void }) {
@@ -114,6 +133,12 @@ export function PrintOrderDialog({ order: opened, canCancel, onClose }: { order:
                 Cancel order
               </Button>
             )}
+            {open && order.stage === 'READY' && (
+              <Button variant="outline" colorPalette="green" onClick={() => setAction('collect')}>
+                <PackageCheck />
+                Collect
+              </Button>
+            )}
             {open && order.balance > 0 && (
               <Button variant="outline" onClick={() => setAction('pay')}>
                 <CircleDollarSign />
@@ -128,6 +153,7 @@ export function PrintOrderDialog({ order: opened, canCancel, onClose }: { order:
         <PrintOrderDetails order={order} />
       </ViewDialog>
       {action === 'pay' && <AddPaymentDialog order={order} onClose={() => setAction(null)} />}
+      {action === 'collect' && <CollectDialog order={order} onClose={() => setAction(null)} />}
       {action === 'cancel' && <CancelDialog order={order} onClose={() => setAction(null)} onCancelled={onClose} />}
     </>
   );
@@ -135,8 +161,11 @@ export function PrintOrderDialog({ order: opened, canCancel, onClose }: { order:
 
 const PAY_FIELDS = ['payments'] as const;
 
+/** One cash row for what is left to pay: the usual way a balance is settled. */
+const balanceRows = (balance: number): PaymentRow[] => [{ method: 'CASH', amount: String(balance), reference: '' }];
+
 function AddPaymentDialog({ order, onClose }: { order: PrintOrder; onClose: () => void }) {
-  const [rows, setRows] = useState<PaymentRow[]>([{ method: 'CASH', amount: String(order.balance), reference: '' }]);
+  const [rows, setRows] = useState<PaymentRow[]>(() => balanceRows(order.balance));
   const errors = useFormErrors(PAY_FIELDS);
   const [pay, { loading }] = useMutation(AddPrintOrderPaymentDocument, { refetchQueries: [MyShiftDocument] });
   const payments = toPayments(rows, null);
@@ -158,6 +187,39 @@ function AddPaymentDialog({ order, onClose }: { order: PrintOrder; onClose: () =
       onSubmit={submit}
     >
       <PaymentRows rows={rows} onChange={setRows} error={errors.fieldErrors.payments ?? problem ?? undefined} />
+    </FormDialog>
+  );
+}
+
+/** Hands a ready order over, taking whatever is left to pay first. */
+function CollectDialog({ order, onClose }: { order: PrintOrder; onClose: () => void }) {
+  const [rows, setRows] = useState<PaymentRow[]>(() => balanceRows(order.balance));
+  const errors = useFormErrors(PAY_FIELDS);
+  const [collect, { loading }] = useMutation(CollectPrintOrderDocument, { refetchQueries: [MyShiftDocument] });
+  const owing = order.balance > 0;
+  const payments = owing ? toPayments(rows, null) : [];
+  const problem = owing ? paymentProblem(payments, { min: order.balance, max: order.balance }) : null;
+
+  async function submit() {
+    if (problem) return;
+    if (await errors.attempt(() => collect({ variables: { id: order.id, input: { payments } } }))) onClose();
+  }
+
+  return (
+    <FormDialog
+      onClose={onClose}
+      title={`Hand over ${order.number}?`}
+      description={
+        owing
+          ? `Take the ${formatMoney(order.balance)} left to pay first. It goes into your shift.`
+          : `${order.shirtCount} ${order.shirtCount === 1 ? 'shirt' : 'shirts'} for ${order.customer.name}, paid in full.`
+      }
+      submitLabel={owing ? 'Take payment and hand over' : 'Hand over'}
+      loading={loading}
+      formError={errors.formError}
+      onSubmit={submit}
+    >
+      {owing && <PaymentRows rows={rows} onChange={setRows} error={errors.fieldErrors.payments ?? problem ?? undefined} />}
     </FormDialog>
   );
 }
