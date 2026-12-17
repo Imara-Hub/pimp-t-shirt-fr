@@ -37,7 +37,6 @@ import {
   PricingDocument,
   ProductsDocument,
 } from "@/features/catalogue/documents";
-import { StaffDocument } from "@/features/staff/documents";
 import { LowStockDocument } from "@/features/stock/documents";
 import { stockLevel, variantLabel, type Variant } from "@/features/stock/stock";
 import type {
@@ -45,12 +44,10 @@ import type {
   PricingQuery,
   ProductsQuery,
   Role,
-  StaffQuery,
 } from "@/gql/graphql";
 import { canOpen, isManager } from "@/lib/access";
 import { readGraphQLError } from "@/lib/graphql/errors";
 import { formatMoney } from "@/lib/money";
-import { ROLE_LABELS, ROLES } from "@/lib/roles";
 import {
   findPrintPrice,
   PRINT_SIDES,
@@ -64,7 +61,7 @@ import { shopToday } from "@/lib/time";
 import { DailyMoneyChart, PaymentMethodBars } from "./charts";
 import { greeting, marginPercent, PRINT_SLOT_COUNT } from "./summary";
 
-/** What each role needs at a glance: prices for everyone; the week's money in charts, recent changes and the team for the people who run the shop. */
+/** What each role needs at a glance: prices for everyone; the week's money in charts and, for the Owner, recent changes. */
 export function DashboardPage() {
   const me = useQuery(MeDocument).data?.me;
   const role = me?.role;
@@ -78,10 +75,6 @@ export function DashboardPage() {
   });
   const pricing = useQuery(PricingDocument, {
     skip: !role,
-    fetchPolicy: "cache-and-network",
-  });
-  const staff = useQuery(StaffDocument, {
-    skip: !isOwner,
     fetchPolicy: "cache-and-network",
   });
   const lowStock = useQuery(LowStockDocument, {
@@ -106,7 +99,6 @@ export function DashboardPage() {
     products.error ??
     pricing.error ??
     lowStock.error ??
-    staff.error ??
     week.error ??
     audit.error;
   const productList = products.data?.products;
@@ -240,7 +232,6 @@ export function DashboardPage() {
           <Stack gap="6" minWidth="0">
             <LowStock variants={lowStock.data?.lowStock} />
             {isOwner && <RecentChanges entries={audit.data?.auditLog.items} />}
-            {isOwner && <Team users={staff.data?.users} />}
           </Stack>
         )}
       </Grid>
@@ -252,7 +243,7 @@ function ViewAll({
   href,
   children,
 }: {
-  href: "/products" | "/pricing" | "/stock" | "/audit" | "/staff" | "/reports";
+  href: "/products" | "/pricing" | "/stock" | "/audit" | "/reports";
   children: string;
 }) {
   return (
@@ -528,31 +519,6 @@ function LowStock({ variants }: { variants: Variant[] | undefined }) {
               and {variants.length - LOW_STOCK_SHOWN} more
             </Text>
           )}
-        </Stack>
-      )}
-    </Panel>
-  );
-}
-
-/** How many active people hold each role. */
-function Team({ users }: { users: StaffQuery["users"] | undefined }) {
-  return (
-    <Panel title="Team" action={<ViewAll href="/staff">Staff</ViewAll>}>
-      {!users ? (
-        <Skeleton height="24" />
-      ) : (
-        <Stack gap="2">
-          {ROLES.map((role) => {
-            const count = users.filter(
-              (user) => user.active && user.role === role,
-            ).length;
-            return (
-              <Flex key={role} justifyContent="space-between" fontSize="sm">
-                <Text color="fg.muted">{ROLE_LABELS[role]}</Text>
-                <Text fontWeight="semibold">{count}</Text>
-              </Flex>
-            );
-          })}
         </Stack>
       )}
     </Panel>
