@@ -32,6 +32,8 @@ type Documents = {
     "\n  query Customers($search: String, $first: Int!, $after: ID) {\n    customers(search: $search, first: $first, after: $after) {\n      items {\n        ...CustomerFields\n      }\n      nextCursor\n    }\n  }\n": typeof types.CustomersDocument,
     "\n  mutation CreateCustomer($input: CreateCustomerInput!) {\n    createCustomer(input: $input) {\n      ...CustomerFields\n    }\n  }\n": typeof types.CreateCustomerDocument,
     "\n  mutation UpdateCustomer($id: ID!, $input: UpdateCustomerInput!) {\n    updateCustomer(id: $id, input: $input) {\n      ...CustomerFields\n    }\n  }\n": typeof types.UpdateCustomerDocument,
+    "\n  query UploadsEnabled {\n    uploadsEnabled\n  }\n": typeof types.UploadsEnabledDocument,
+    "\n  mutation SignUpload {\n    signUpload {\n      uploadUrl\n      apiKey\n      timestamp\n      folder\n      allowedFormats\n      signature\n      maxBytes\n    }\n  }\n": typeof types.SignUploadDocument,
     "\n  fragment PrintOrderFields on PrintOrder {\n    id\n    number\n    status\n    stage\n    overdue\n    readyAt\n    uncollected\n    collected {\n      actorName\n      at\n    }\n    customer {\n      id\n      name\n      phone\n      balanceOwed\n    }\n    productName\n    colour\n    placements {\n      position\n      printSize\n    }\n    designUrl\n    notes\n    dueDate\n    rush\n    depositPercent\n    depositDue\n    lines {\n      kind\n      size\n      sku\n      quantity\n      unitPrice\n      lineTotal\n    }\n    shirtCount\n    total\n    paid\n    balance\n    payments {\n      method\n      amount\n      reference\n      cashierName\n      paidAt\n    }\n    cancellation {\n      reason\n      actorName\n      refunds {\n        method\n        amount\n      }\n      cancelledAt\n    }\n    createdByName\n    createdAt\n  }\n": typeof types.PrintOrderFieldsFragmentDoc,
     "\n  query PrintOrders($filter: PrintOrderFilter, $first: Int!, $after: ID) {\n    printOrders(filter: $filter, first: $first, after: $after) {\n      items {\n        ...PrintOrderFields\n      }\n      nextCursor\n    }\n  }\n": typeof types.PrintOrdersDocument,
     "\n  query QuotePrintOrder($input: PrintOrderQuoteInput!) {\n    quotePrintOrder(input: $input) {\n      total\n      depositDue\n      lines {\n        kind\n        size\n        quantity\n        unitPrice\n        lineTotal\n      }\n    }\n  }\n": typeof types.QuotePrintOrderDocument,
@@ -83,6 +85,8 @@ const documents: Documents = {
     "\n  query Customers($search: String, $first: Int!, $after: ID) {\n    customers(search: $search, first: $first, after: $after) {\n      items {\n        ...CustomerFields\n      }\n      nextCursor\n    }\n  }\n": types.CustomersDocument,
     "\n  mutation CreateCustomer($input: CreateCustomerInput!) {\n    createCustomer(input: $input) {\n      ...CustomerFields\n    }\n  }\n": types.CreateCustomerDocument,
     "\n  mutation UpdateCustomer($id: ID!, $input: UpdateCustomerInput!) {\n    updateCustomer(id: $id, input: $input) {\n      ...CustomerFields\n    }\n  }\n": types.UpdateCustomerDocument,
+    "\n  query UploadsEnabled {\n    uploadsEnabled\n  }\n": types.UploadsEnabledDocument,
+    "\n  mutation SignUpload {\n    signUpload {\n      uploadUrl\n      apiKey\n      timestamp\n      folder\n      allowedFormats\n      signature\n      maxBytes\n    }\n  }\n": types.SignUploadDocument,
     "\n  fragment PrintOrderFields on PrintOrder {\n    id\n    number\n    status\n    stage\n    overdue\n    readyAt\n    uncollected\n    collected {\n      actorName\n      at\n    }\n    customer {\n      id\n      name\n      phone\n      balanceOwed\n    }\n    productName\n    colour\n    placements {\n      position\n      printSize\n    }\n    designUrl\n    notes\n    dueDate\n    rush\n    depositPercent\n    depositDue\n    lines {\n      kind\n      size\n      sku\n      quantity\n      unitPrice\n      lineTotal\n    }\n    shirtCount\n    total\n    paid\n    balance\n    payments {\n      method\n      amount\n      reference\n      cashierName\n      paidAt\n    }\n    cancellation {\n      reason\n      actorName\n      refunds {\n        method\n        amount\n      }\n      cancelledAt\n    }\n    createdByName\n    createdAt\n  }\n": types.PrintOrderFieldsFragmentDoc,
     "\n  query PrintOrders($filter: PrintOrderFilter, $first: Int!, $after: ID) {\n    printOrders(filter: $filter, first: $first, after: $after) {\n      items {\n        ...PrintOrderFields\n      }\n      nextCursor\n    }\n  }\n": types.PrintOrdersDocument,
     "\n  query QuotePrintOrder($input: PrintOrderQuoteInput!) {\n    quotePrintOrder(input: $input) {\n      total\n      depositDue\n      lines {\n        kind\n        size\n        quantity\n        unitPrice\n        lineTotal\n      }\n    }\n  }\n": types.QuotePrintOrderDocument,
@@ -202,6 +206,14 @@ export function graphql(source: "\n  mutation CreateCustomer($input: CreateCusto
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation UpdateCustomer($id: ID!, $input: UpdateCustomerInput!) {\n    updateCustomer(id: $id, input: $input) {\n      ...CustomerFields\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateCustomer($id: ID!, $input: UpdateCustomerInput!) {\n    updateCustomer(id: $id, input: $input) {\n      ...CustomerFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query UploadsEnabled {\n    uploadsEnabled\n  }\n"): (typeof documents)["\n  query UploadsEnabled {\n    uploadsEnabled\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SignUpload {\n    signUpload {\n      uploadUrl\n      apiKey\n      timestamp\n      folder\n      allowedFormats\n      signature\n      maxBytes\n    }\n  }\n"): (typeof documents)["\n  mutation SignUpload {\n    signUpload {\n      uploadUrl\n      apiKey\n      timestamp\n      folder\n      allowedFormats\n      signature\n      maxBytes\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

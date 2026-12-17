@@ -36,6 +36,7 @@ import {
   priceSpec,
   type PrintOrderValues,
 } from '@/lib/validation/print-order';
+import { DesignUpload } from './design-upload';
 import { CreatePrintOrderDocument, QuotePrintOrderDocument } from './documents';
 import { lineLabel, paymentProblem, paymentsToSend, type PrintOrder } from './print-order';
 import { PrintOrderDetails } from './print-order-parts';
@@ -169,6 +170,7 @@ export function NewPrintOrderPage() {
               onChange={(designUrl) => set({ designUrl })}
               error={errors.fieldErrors.designUrl}
             />
+            <DesignUpload url={values.designUrl} onUploaded={(designUrl) => set({ designUrl })} />
             <TextField
               label="Notes (optional)"
               name="notes"
