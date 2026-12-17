@@ -1,26 +1,23 @@
 import { Box, HStack, Text, type BoxProps } from '@chakra-ui/react';
-import { useId } from 'react';
+import NextImage from 'next/image';
+import logo from '../../public/logo.png';
 
-/** Placeholder logo: a t-shirt on a blue tile. Replace the SVG with the real logo later. */
-export function LogoMark({ size = '10', ...props }: { size?: BoxProps['width'] } & BoxProps) {
-  // Each logo needs its own gradient id: a shared id breaks when the first copy is hidden.
-  const gradientId = useId();
+/** The shop's logo on a small white tile (the artwork has a white background). */
+export function LogoMark({ size = '11', ...props }: { size?: BoxProps['width'] } & BoxProps) {
   return (
-    <Box width={size} height={size} flexShrink={0} {...props}>
-      <svg viewBox="0 0 48 48" width="100%" height="100%" role="img" aria-label="Pimp My T-shirt logo">
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#3b82f6" />
-            <stop offset="1" stopColor="#1d4ed8" />
-          </linearGradient>
-        </defs>
-        <rect width="48" height="48" rx="12" fill={`url(#${gradientId})`} />
-        <path
-          d="M18 11l-8 4.5 3 7 3.5-1.6V37h15V20.9l3.5 1.6 3-7-8-4.5c-.8 2.4-3.2 4-6 4s-5.2-1.6-6-4z"
-          fill="white"
-        />
-        <circle cx="24" cy="27" r="3.2" fill="#2563eb" />
-      </svg>
+    <Box
+      width={size}
+      height={size}
+      flexShrink={0}
+      overflow="hidden"
+      borderRadius="xl"
+      background="white"
+      borderWidth="1px"
+      borderColor="border.muted"
+      boxShadow="xs"
+      {...props}
+    >
+      <NextImage src={logo} alt="Pimp My T-shirt logo" style={{ width: '100%', height: '100%' }} priority />
     </Box>
   );
 }
