@@ -71,7 +71,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Admin',
     items: [
       { path: '/staff', label: 'Staff', icon: Users },
-      { path: '/audit', label: 'Audit log', icon: History },
+      { path: '/audit', label: 'Activity', icon: History },
     ],
   },
 ];

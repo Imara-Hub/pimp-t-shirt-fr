@@ -39,7 +39,7 @@ export function AuditPage() {
 
   return (
     <>
-      <PageHeader title="Audit log" description="Every change to staff, prices and fees: who made it, and when." />
+      <PageHeader title="Activity" description="Everything that changed in the shop, such as prices, stock, refunds and staff: who did it, and when." />
 
       <Box marginBottom="4">
         <FilterSelect

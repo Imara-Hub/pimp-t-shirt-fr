@@ -12,7 +12,7 @@ describe('navGroupsFor', () => {
       'Workshop: Production',
       'Catalogue: Products, Print prices & fees',
       'Stock: Stock levels, Stock history',
-      'Admin: Staff, Audit log',
+      'Admin: Staff, Activity',
     ]);
   });
 
@@ -32,7 +32,7 @@ describe('navGroupsFor', () => {
 describe('findPage', () => {
   it('finds the page for an address, including pages under it', () => {
     expect(findPage('/products')?.label).toBe('Products');
-    expect(findPage('/audit/anything')?.label).toBe('Audit log');
+    expect(findPage('/audit/anything')?.label).toBe('Activity');
     expect(findPage('/')?.label).toBe('Dashboard');
     expect(isActive('/', '/products')).toBe(false);
     expect(isActive('/stock', '/stock-history')).toBe(false);
