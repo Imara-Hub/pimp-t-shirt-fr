@@ -9,20 +9,20 @@ import {
   EmptyState,
   Flex,
   HStack,
-  Input,
-  InputGroup,
   Skeleton,
   Stack,
   Switch,
   Text,
 } from '@chakra-ui/react';
-import { Pencil, Plus, PowerOff, RotateCcw, Search, Shirt } from 'lucide-react';
-import { useDeferredValue, useState } from 'react';
+import { Pencil, Plus, PowerOff, RotateCcw, Shirt } from 'lucide-react';
+import { useState } from 'react';
 import { ErrorAlert } from '@/components/error-alert';
 import { FilterSelect } from '@/components/filter-select';
 import { PageHeader } from '@/components/page-header';
+import { SearchBox } from '@/components/search-box';
 import type { ProductType } from '@/gql/graphql';
 import { readGraphQLError } from '@/lib/graphql/errors';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { formatMoney } from '@/lib/money';
 import { PRODUCT_TYPE_LABELS, PRODUCT_TYPE_OPTIONS as TYPE_OPTIONS } from '@/lib/validation/catalogue';
 import { ProductsDocument, UpdateProductDocument } from './documents';
@@ -34,9 +34,9 @@ export function ProductsPage() {
   const [search, setSearch] = useState('');
   const [type, setType] = useState<ProductType | ''>('');
   const [includeInactive, setIncludeInactive] = useState(false);
-  const deferredSearch = useDeferredValue(search.trim());
+  const settledSearch = useDebouncedValue(search.trim());
   const { data, error } = useQuery(ProductsDocument, {
-    variables: { search: deferredSearch || null, type: type || null, includeInactive },
+    variables: { search: settledSearch || null, type: type || null, includeInactive },
   });
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -52,7 +52,7 @@ export function ProductsPage() {
   }
 
   const close = () => setDialog(null);
-  const filtered = Boolean(deferredSearch || type);
+  const filtered = Boolean(settledSearch || type);
 
   return (
     <>
@@ -68,16 +68,7 @@ export function ProductsPage() {
       />
 
       <Flex direction={{ base: 'column', md: 'row' }} gap="3" marginBottom="4" alignItems={{ md: 'center' }}>
-        <InputGroup startElement={<Search size={18} />} flex="1">
-          <Input
-            variant="subtle"
-            background="bg"
-            placeholder="Search by name or code"
-            aria-label="Search products"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </InputGroup>
+        <SearchBox label="Search products" placeholder="Search by name or code" value={search} onChange={setSearch} flex="1" />
         <FilterSelect
           label="Type"
           allLabel="All types"

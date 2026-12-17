@@ -28,6 +28,10 @@ type Documents = {
     "\n  query Pricing {\n    printPrices {\n      ...PrintPriceFields\n    }\n    pricingSettings {\n      designFee\n      rushFee\n    }\n  }\n": typeof types.PricingDocument,
     "\n  mutation SetPrintPrice($input: SetPrintPriceInput!) {\n    setPrintPrice(input: $input) {\n      ...PrintPriceFields\n    }\n  }\n": typeof types.SetPrintPriceDocument,
     "\n  mutation UpdateFees($input: UpdatePricingSettingsInput!) {\n    updatePricingSettings(input: $input) {\n      designFee\n      rushFee\n    }\n  }\n": typeof types.UpdateFeesDocument,
+    "\n  fragment CustomerFields on Customer {\n    id\n    name\n    phone\n    note\n  }\n": typeof types.CustomerFieldsFragmentDoc,
+    "\n  query Customers($search: String, $first: Int!, $after: ID) {\n    customers(search: $search, first: $first, after: $after) {\n      items {\n        ...CustomerFields\n      }\n      nextCursor\n    }\n  }\n": typeof types.CustomersDocument,
+    "\n  mutation CreateCustomer($input: CreateCustomerInput!) {\n    createCustomer(input: $input) {\n      ...CustomerFields\n    }\n  }\n": typeof types.CreateCustomerDocument,
+    "\n  mutation UpdateCustomer($id: ID!, $input: UpdateCustomerInput!) {\n    updateCustomer(id: $id, input: $input) {\n      ...CustomerFields\n    }\n  }\n": typeof types.UpdateCustomerDocument,
     "\n  fragment StaffFields on User {\n    id\n    name\n    phone\n    role\n    active\n  }\n": typeof types.StaffFieldsFragmentDoc,
     "\n  query Staff {\n    users {\n      ...StaffFields\n    }\n  }\n": typeof types.StaffDocument,
     "\n  mutation CreateStaff($input: CreateUserInput!) {\n    createUser(input: $input) {\n      ...StaffFields\n    }\n  }\n": typeof types.CreateStaffDocument,
@@ -55,6 +59,10 @@ const documents: Documents = {
     "\n  query Pricing {\n    printPrices {\n      ...PrintPriceFields\n    }\n    pricingSettings {\n      designFee\n      rushFee\n    }\n  }\n": types.PricingDocument,
     "\n  mutation SetPrintPrice($input: SetPrintPriceInput!) {\n    setPrintPrice(input: $input) {\n      ...PrintPriceFields\n    }\n  }\n": types.SetPrintPriceDocument,
     "\n  mutation UpdateFees($input: UpdatePricingSettingsInput!) {\n    updatePricingSettings(input: $input) {\n      designFee\n      rushFee\n    }\n  }\n": types.UpdateFeesDocument,
+    "\n  fragment CustomerFields on Customer {\n    id\n    name\n    phone\n    note\n  }\n": types.CustomerFieldsFragmentDoc,
+    "\n  query Customers($search: String, $first: Int!, $after: ID) {\n    customers(search: $search, first: $first, after: $after) {\n      items {\n        ...CustomerFields\n      }\n      nextCursor\n    }\n  }\n": types.CustomersDocument,
+    "\n  mutation CreateCustomer($input: CreateCustomerInput!) {\n    createCustomer(input: $input) {\n      ...CustomerFields\n    }\n  }\n": types.CreateCustomerDocument,
+    "\n  mutation UpdateCustomer($id: ID!, $input: UpdateCustomerInput!) {\n    updateCustomer(id: $id, input: $input) {\n      ...CustomerFields\n    }\n  }\n": types.UpdateCustomerDocument,
     "\n  fragment StaffFields on User {\n    id\n    name\n    phone\n    role\n    active\n  }\n": types.StaffFieldsFragmentDoc,
     "\n  query Staff {\n    users {\n      ...StaffFields\n    }\n  }\n": types.StaffDocument,
     "\n  mutation CreateStaff($input: CreateUserInput!) {\n    createUser(input: $input) {\n      ...StaffFields\n    }\n  }\n": types.CreateStaffDocument,
@@ -138,6 +146,22 @@ export function graphql(source: "\n  mutation SetPrintPrice($input: SetPrintPric
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation UpdateFees($input: UpdatePricingSettingsInput!) {\n    updatePricingSettings(input: $input) {\n      designFee\n      rushFee\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateFees($input: UpdatePricingSettingsInput!) {\n    updatePricingSettings(input: $input) {\n      designFee\n      rushFee\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment CustomerFields on Customer {\n    id\n    name\n    phone\n    note\n  }\n"): (typeof documents)["\n  fragment CustomerFields on Customer {\n    id\n    name\n    phone\n    note\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Customers($search: String, $first: Int!, $after: ID) {\n    customers(search: $search, first: $first, after: $after) {\n      items {\n        ...CustomerFields\n      }\n      nextCursor\n    }\n  }\n"): (typeof documents)["\n  query Customers($search: String, $first: Int!, $after: ID) {\n    customers(search: $search, first: $first, after: $after) {\n      items {\n        ...CustomerFields\n      }\n      nextCursor\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateCustomer($input: CreateCustomerInput!) {\n    createCustomer(input: $input) {\n      ...CustomerFields\n    }\n  }\n"): (typeof documents)["\n  mutation CreateCustomer($input: CreateCustomerInput!) {\n    createCustomer(input: $input) {\n      ...CustomerFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdateCustomer($id: ID!, $input: UpdateCustomerInput!) {\n    updateCustomer(id: $id, input: $input) {\n      ...CustomerFields\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateCustomer($id: ID!, $input: UpdateCustomerInput!) {\n    updateCustomer(id: $id, input: $input) {\n      ...CustomerFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
