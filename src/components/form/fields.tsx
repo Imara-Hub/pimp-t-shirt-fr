@@ -17,6 +17,7 @@ import {
 import { Eye, EyeOff, UserRound } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { formatAmount, moneyDigits } from '@/lib/money';
+import { groupPhone, phoneDigits } from '@/lib/phone';
 import { PIN_LENGTHS, type PinLength } from '@/lib/validation/auth';
 
 /** One look for every box: white, a clear border, rounded corners, and a soft blue ring while typing. */
@@ -113,8 +114,9 @@ export function PhoneField({
           inputMode="tel"
           autoComplete={autoComplete}
           placeholder="712 345 678"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
+          // Shown grouped as typed; `value` holds the digits only, so pasting 0712… or +255… works too.
+          value={groupPhone(phoneDigits(value))}
+          onChange={(event) => onChange(phoneDigits(event.target.value))}
         />
       </InputGroup>
     </FieldShell>
@@ -136,6 +138,15 @@ export function MoneyField({ label, value, onChange, error, helper }: FieldProps
           onChange={(event) => onChange(moneyDigits(event.target.value))}
         />
       </InputGroup>
+    </FieldShell>
+  );
+}
+
+/** A day from a calendar picker; `value` is yyyy-mm-dd. */
+export function DateField({ label, value, onChange, error, min }: FieldProps & { min?: string }) {
+  return (
+    <FieldShell label={label} error={error}>
+      <Input {...INPUT_PROPS} type="date" min={min} value={value} onChange={(event) => onChange(event.target.value)} />
     </FieldShell>
   );
 }

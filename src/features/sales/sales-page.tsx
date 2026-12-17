@@ -4,13 +4,13 @@ import { useQuery } from '@apollo/client/react';
 import { Box, Card, Flex, HStack, Stack, Text } from '@chakra-ui/react';
 import { Receipt } from 'lucide-react';
 import { useState } from 'react';
-import { CursorPages, LoadMore, PagePending, type PageSlot } from '@/components/cursor-pages';
+import { CursorPages, PageItems, type PageSlot } from '@/components/cursor-pages';
 import { EmptyNotice } from '@/components/empty-notice';
 import { FilterSelect } from '@/components/filter-select';
 import { ListRow } from '@/components/list-row';
 import { PageHeader } from '@/components/page-header';
 import { MeDocument } from '@/features/auth/documents';
-import type { SaleStatus } from '@/gql/graphql';
+import type { SaleFilter, SaleStatus } from '@/gql/graphql';
 import { isManager } from '@/lib/access';
 import { formatMoney } from '@/lib/money';
 import { formatTime } from '@/lib/time';
@@ -42,7 +42,10 @@ export function SalesPage() {
       </Box>
       <Card.Root borderRadius="2xl" borderWidth="0">
         <Stack gap="0">
-          <CursorPages key={status} renderPage={(slot) => <SalesChunk status={status} slot={slot} onOpen={setOpen} />} />
+          <CursorPages
+            key={status}
+            renderPage={(slot) => <SalesChunk filter={{ status: status || null }} slot={slot} onOpen={setOpen} />}
+          />
         </Stack>
       </Card.Root>
       {open && <SaleDialog sale={open} canRefund={manages} onClose={() => setOpen(null)} />}
@@ -50,28 +53,20 @@ export function SalesPage() {
   );
 }
 
-function SalesChunk({ status, slot, onOpen }: { status: SaleStatus | ''; slot: PageSlot; onOpen: (sale: Sale) => void }) {
+/** One page of sales matching `filter`, used here and for one person's sales on the Staff page. */
+export function SalesChunk({ filter, slot, onOpen }: { filter: SaleFilter; slot: PageSlot; onOpen: (sale: Sale) => void }) {
   const { data, error } = useQuery(SalesDocument, {
-    variables: { filter: { status: status || null }, first: PAGE_SIZE, after: slot.after },
+    variables: { filter, first: PAGE_SIZE, after: slot.after },
     fetchPolicy: 'network-only',
   });
-  if (!data) return <PagePending error={error} />;
-  const { items, nextCursor } = data.sales;
-  if (items.length === 0 && slot.after === null) {
-    return (
-      <EmptyNotice
-        icon={Receipt}
-        title='No sales yet'
-      />
-    );
-  }
   return (
-    <>
-      {items.map((sale) => (
-        <SaleRow key={sale.id} sale={sale} onOpen={() => onOpen(sale)} />
-      ))}
-      <LoadMore slot={slot} nextCursor={nextCursor} />
-    </>
+    <PageItems
+      page={data?.sales}
+      error={error}
+      slot={slot}
+      empty={<EmptyNotice icon={Receipt} title="No sales yet" />}
+      renderItem={(sale) => <SaleRow sale={sale} onOpen={() => onOpen(sale)} />}
+    />
   );
 }
 

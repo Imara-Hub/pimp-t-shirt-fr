@@ -1,9 +1,8 @@
 'use client';
 
-import { useMutation, useQuery } from '@apollo/client/react';
+import { useApolloClient, useFragment, useMutation, useQuery } from '@apollo/client/react';
 import {
   Badge,
-  Box,
   Button,
   Card,
   Flex,
@@ -15,35 +14,35 @@ import {
   Text,
   Wrap,
 } from '@chakra-ui/react';
-import { Minus, Plus, ShoppingCart, Trash2, Warehouse } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { Minus, Plus, ShoppingCart, Warehouse } from 'lucide-react';
+import { useState } from 'react';
 import { ViewDialog } from '@/components/dialog-shell';
 import { EmptyNotice } from '@/components/empty-notice';
 import { ErrorAlert } from '@/components/error-alert';
-import { MoneyField, SelectField, TextField } from '@/components/form/fields';
+import { MoneyField } from '@/components/form/fields';
+import { PaymentRows } from '@/components/payment-rows';
 import { PageHeader } from '@/components/page-header';
 import { SearchBox } from '@/components/search-box';
 import type { Customer } from '@/features/customers/customer-dialogs';
 import { MyShiftDocument } from '@/features/shifts/documents';
 import { WithOpenShift } from '@/features/shifts/shift-parts';
-import { LowStockDocument, StockDocument } from '@/features/stock/documents';
+import { LowStockDocument, StockDocument, VariantFieldsFragment } from '@/features/stock/documents';
 import { groupStock, type Variant } from '@/features/stock/stock';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { readGraphQLError } from '@/lib/graphql/errors';
 import { formatMoney } from '@/lib/money';
-import { PAYMENT_OPTIONS } from '@/lib/payments';
+import { CASH_ROW, type PaymentRow } from '@/lib/payments';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
+import { useRequestId } from '@/lib/use-request-id';
 import { SIZES } from '@/lib/validation/catalogue';
 import {
   addToCart,
   cartTotal,
   changeDue,
-  hasReference,
   paymentsFor,
   saleProblem,
   setQuantity,
   type CartLine,
-  type PaymentRow,
   type Sale,
 } from './cart';
 import { CustomerPicker } from './customer-picker';
@@ -60,22 +59,20 @@ export function SellPage() {
 }
 
 const FIELDS = ['lines', 'payments'] as const;
-const FIRST_PAYMENT: PaymentRow = { method: 'CASH', amount: '', reference: '' };
 
 /** The till: shirts on the left, the sale being built on the right. */
 function Till() {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [customer, setCustomer] = useState<Customer | null>(null);
-  const [rows, setRows] = useState<PaymentRow[]>([FIRST_PAYMENT]);
+  const [rows, setRows] = useState<PaymentRow[]>([CASH_ROW]);
   const [received, setReceived] = useState('');
   const [receipt, setReceipt] = useState<{ sale: Sale; change: number | null } | null>(null);
   const errors = useFormErrors(FIELDS);
   const [createSale, { loading }] = useMutation(CreateSaleDocument, {
     refetchQueries: [StockDocument, LowStockDocument, MyShiftDocument],
   });
-  // One id per sale as it stands: retrying the same sale (say after a dropped connection) reuses it, so the
-  // server returns the first sale instead of selling twice. Any change to the sale makes a new id.
-  const request = useRef<{ key: string; id: string } | null>(null);
+  const client = useApolloClient();
+  const requestId = useRequestId();
 
   const total = cartTotal(cart);
   const problem = saleProblem(cart, rows);
@@ -87,27 +84,25 @@ function Till() {
       payments: paymentsFor(total, rows).payments,
       customerId: customer?.id ?? null,
     };
-    const key = JSON.stringify(input);
-    if (request.current?.key !== key) request.current = { key, id: crypto.randomUUID() };
-    const clientRequestId = request.current.id;
+    const clientRequestId = requestId.for(input);
     let sale: Sale | undefined;
     const ok = await errors.attempt(async () => {
       sale = (await createSale({ variables: { input: { ...input, clientRequestId } } })).data?.createSale;
     });
     if (ok && sale) setReceipt({ sale, change });
+    // Most often another till sold the last ones: show the counts as they are now.
+    else await client.refetchQueries({ include: [StockDocument] });
   }
 
   function startOver() {
     setCart([]);
     setCustomer(null);
-    setRows([FIRST_PAYMENT]);
+    setRows([CASH_ROW]);
     setReceived('');
     setReceipt(null);
-    request.current = null;
+    requestId.reset();
   }
 
-  const updateRow = (index: number, change: Partial<PaymentRow>) =>
-    setRows((current) => current.map((row, i) => (i === index ? { ...row, ...change } : row)));
   const hasCash = rows.some((row) => row.method === 'CASH');
   const change = changeDue(received, rows, total);
 
@@ -128,7 +123,7 @@ function Till() {
                 <CartRow
                   key={line.variant.id}
                   line={line}
-                  onQuantity={(quantity) => setCart((current) => setQuantity(current, line.variant.id, quantity))}
+                  onQuantity={(variant, quantity) => setCart((current) => setQuantity(current, variant, quantity))}
                 />
               ))
             )}
@@ -144,49 +139,7 @@ function Till() {
           </Stack>
 
           <Stack gap="4">
-            <Flex justifyContent="space-between" alignItems="center">
-              <Text fontWeight="semibold">Payment</Text>
-              <Button size="xs" variant="ghost" onClick={() => setRows((current) => [...current, { ...FIRST_PAYMENT, method: 'MPESA' }])}>
-                <Plus />
-                Split payment
-              </Button>
-            </Flex>
-            {rows.map((row, index) => (
-              <Stack key={index} gap="3" padding="3" borderRadius="xl" background="bg.muted" data-testid="payment-row">
-                <HStack gap="2" alignItems="flex-end">
-                  <Box flex="1">
-                    <SelectField
-                      label={rows.length === 1 ? 'Paid by' : `Payment ${index + 1}`}
-                      value={row.method}
-                      options={PAYMENT_OPTIONS}
-                      onChange={(method) => updateRow(index, { method })}
-                    />
-                  </Box>
-                  {rows.length > 1 && (
-                    <IconButton
-                      variant="ghost"
-                      size="xl"
-                      aria-label={`Remove payment ${index + 1}`}
-                      onClick={() => setRows((current) => current.filter((_, i) => i !== index))}
-                    >
-                      <Trash2 />
-                    </IconButton>
-                  )}
-                </HStack>
-                {rows.length > 1 && (
-                  <MoneyField label="Amount" value={row.amount} onChange={(amount) => updateRow(index, { amount })} />
-                )}
-                {hasReference(row.method) && (
-                  <TextField
-                    label="Transaction ID (optional)"
-                    name={`reference-${index}`}
-                    placeholder="e.g. QK12AB34CD"
-                    value={row.reference}
-                    onChange={(reference) => updateRow(index, { reference })}
-                  />
-                )}
-              </Stack>
-            ))}
+            <PaymentRows rows={rows} onChange={setRows} singlePaysAll />
             {hasCash && (
               <MoneyField
                 label="Cash handed over (optional)"
@@ -226,8 +179,11 @@ function Till() {
   );
 }
 
-function CartRow({ line, onQuantity }: { line: CartLine; onQuantity: (quantity: number) => void }) {
-  const { variant, quantity } = line;
+function CartRow({ line, onQuantity }: { line: CartLine; onQuantity: (variant: Variant, quantity: number) => void }) {
+  const { quantity } = line;
+  // The shirt as it is now in the cache, so sales at other tills (seen when the list refreshes) count.
+  const live = useFragment({ fragment: VariantFieldsFragment, from: { __typename: 'Variant', id: line.variant.id } });
+  const variant = live.complete ? live.data : line.variant;
   return (
     <Flex justifyContent="space-between" alignItems="center" gap="3" data-testid="cart-line">
       <Stack gap="0" minWidth="0">
@@ -237,9 +193,14 @@ function CartRow({ line, onQuantity }: { line: CartLine; onQuantity: (quantity: 
         <Text fontSize="sm" color="fg.muted">
           {variant.colour} · {variant.size} · {formatMoney(variant.product.price)}
         </Text>
+        {quantity > variant.available && (
+          <Text fontSize="sm" color="red.fg">
+            {variant.available === 0 ? 'None left now' : `Only ${variant.available} left now`}
+          </Text>
+        )}
       </Stack>
       <HStack gap="1" flexShrink={0}>
-        <IconButton size="xs" variant="outline" aria-label={`One less ${variant.sku}`} onClick={() => onQuantity(quantity - 1)}>
+        <IconButton size="xs" variant="outline" aria-label={`One less ${variant.sku}`} onClick={() => onQuantity(variant, quantity - 1)}>
           <Minus />
         </IconButton>
         <Text minWidth="6" textAlign="center" fontWeight="bold">
@@ -250,7 +211,7 @@ function CartRow({ line, onQuantity }: { line: CartLine; onQuantity: (quantity: 
           variant="outline"
           aria-label={`One more ${variant.sku}`}
           disabled={quantity >= variant.available}
-          onClick={() => onQuantity(quantity + 1)}
+          onClick={() => onQuantity(variant, quantity + 1)}
         >
           <Plus />
         </IconButton>
@@ -266,6 +227,8 @@ function ShirtPicker({ cart, onAdd }: { cart: readonly CartLine[]; onAdd: (varia
   const { data, error } = useQuery(StockDocument, {
     variables: { productId: null, search: settled || null },
     fetchPolicy: 'cache-and-network',
+    // Other tills sell too: keep the "left" counts close to the shelf.
+    pollInterval: 30_000,
   });
   const inCart = new Map(cart.map((line) => [line.variant.id, line.quantity]));
   const groups = data && groupStock(data.stock);
@@ -302,7 +265,8 @@ function ShirtPicker({ cart, onAdd }: { cart: readonly CartLine[]; onAdd: (varia
                     {SIZES.flatMap((size) => {
                       const variant = row.sizes[size];
                       if (!variant) return [];
-                      const left = variant.available - (inCart.get(variant.id) ?? 0);
+                      // Never below 0: the cart can hold more than are left once another till has sold some.
+                      const left = Math.max(0, variant.available - (inCart.get(variant.id) ?? 0));
                       return [
                         <Button
                           key={size}

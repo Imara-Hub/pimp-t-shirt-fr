@@ -137,4 +137,29 @@ describe('SellPage', () => {
     await waitFor(() => expect(refused).toHaveBeenCalledTimes(2));
     expect(seen[1]?.input.clientRequestId).toBe(seen[0]?.input.clientRequestId);
   });
+
+  it('after a refused sale, shows how many are left now and caps the cart to it', async () => {
+    const seen: CreateSaleMutationVariables[] = [];
+    const message = 'Only 1 of RN1-BLACK-M available, so 2 cannot be taken.';
+    // The first load shows 2; another till then sells one, which the reload after the refusal picks up.
+    const stock = vi.fn().mockReturnValueOnce({ data: { stock: [BLACK_M] } }).mockReturnValue({ data: { stock: [{ ...BLACK_M, onHand: 1, available: 1 }] } });
+    renderWithProviders(<SellPage />, [
+      meMock('CASHIER'),
+      shiftMock(openShift()),
+      { ...stockMock, result: stock },
+      lowStockMock,
+      saleMock(seen, { errors: [new GraphQLError(message, { extensions: { code: 'INSUFFICIENT_STOCK' } })] }),
+    ]);
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: 'Add RN1-BLACK-M, 2 left' }));
+    await u.click(screen.getByRole('button', { name: 'Add RN1-BLACK-M, 1 left' }));
+    await u.click(screen.getByRole('button', { name: /Complete sale/ }));
+
+    expect(await screen.findByText('Only 1 left now')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Add RN1-BLACK-M, 0 left' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: 'One more RN1-BLACK-M' }).hasAttribute('disabled')).toBe(true);
+    // One less brings the cart back to what is there, and the warning goes.
+    await u.click(screen.getByRole('button', { name: 'One less RN1-BLACK-M' }));
+    await waitFor(() => expect(screen.queryByText('Only 1 left now')).toBeNull());
+  });
 });

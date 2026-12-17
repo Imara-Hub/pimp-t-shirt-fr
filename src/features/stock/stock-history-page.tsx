@@ -4,7 +4,7 @@ import { useQuery } from '@apollo/client/react';
 import { Badge, Card, Flex, HStack, Stack, Text } from '@chakra-ui/react';
 import { ClipboardList } from 'lucide-react';
 import { useState } from 'react';
-import { CursorPages, LoadMore, PagePending, type PageSlot } from '@/components/cursor-pages';
+import { CursorPages, PageItems, type PageSlot } from '@/components/cursor-pages';
 import { EmptyNotice } from '@/components/empty-notice';
 import { FilterSelect } from '@/components/filter-select';
 import { ListRow } from '@/components/list-row';
@@ -65,24 +65,14 @@ function MovementsChunk({ productId, reason, slot }: { productId: string; reason
     fetchPolicy: 'network-only',
   });
 
-  if (!data) return <PagePending error={error} />;
-  const { items, nextCursor } = data.stockMovements;
-  if (items.length === 0 && slot.after === null) {
-    return (
-      <EmptyNotice
-        icon={ClipboardList}
-        title='No stock changes yet'
-      />
-    );
-  }
-
   return (
-    <>
-      {items.map((movement) => (
-        <MovementRow key={movement.id} movement={movement} />
-      ))}
-      <LoadMore slot={slot} nextCursor={nextCursor} />
-    </>
+    <PageItems
+      page={data?.stockMovements}
+      error={error}
+      slot={slot}
+      empty={<EmptyNotice icon={ClipboardList} title="No stock changes yet" />}
+      renderItem={(movement) => <MovementRow movement={movement} />}
+    />
   );
 }
 

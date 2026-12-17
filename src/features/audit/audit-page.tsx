@@ -4,7 +4,7 @@ import { useQuery } from '@apollo/client/react';
 import { Badge, Box, Card, Flex, HStack, Stack, Text } from '@chakra-ui/react';
 import { ArrowRight, History } from 'lucide-react';
 import { useState } from 'react';
-import { CursorPages, LoadMore, PagePending, type PageSlot } from '@/components/cursor-pages';
+import { CursorPages, PageItems, type PageSlot } from '@/components/cursor-pages';
 import { EmptyNotice } from '@/components/empty-notice';
 import { FilterSelect } from '@/components/filter-select';
 import { productLabel } from '@/lib/validation/catalogue';
@@ -76,24 +76,14 @@ function AuditChunk({ entityType, slot, nameOf }: AuditChunkProps) {
     fetchPolicy: 'network-only',
   });
 
-  if (!data) return <PagePending error={error} />;
-  const { items, nextCursor } = data.auditLog;
-  if (items.length === 0 && after === null) {
-    return (
-      <EmptyNotice
-        icon={History}
-        title='No changes recorded yet'
-      />
-    );
-  }
-
   return (
-    <>
-      {items.map((entry) => (
-        <AuditRow key={entry.id} entry={entry} subject={nameOf(entry)} />
-      ))}
-      <LoadMore slot={slot} nextCursor={nextCursor} />
-    </>
+    <PageItems
+      page={data?.auditLog}
+      error={error}
+      slot={slot}
+      empty={<EmptyNotice icon={History} title="No changes recorded yet" />}
+      renderItem={(entry) => <AuditRow entry={entry} subject={nameOf(entry)} />}
+    />
   );
 }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { variant } from '@/features/stock/test/fixtures';
-import { addToCart, cartTotal, changeDue, paymentsFor, saleProblem, setQuantity, type PaymentRow } from '../cart';
+import type { PaymentRow } from '@/lib/payments';
+import { addToCart, cartTotal, changeDue, paymentsFor, saleProblem, setQuantity } from '../cart';
 
 const blackM = variant({ available: 2 });
 const whiteL = variant({ id: 'v-white-l', colour: 'White', size: 'L', sku: 'RN1-WHITE-L', available: 5 });
@@ -20,8 +21,11 @@ describe('cart', () => {
       { variant: blackM, quantity: 1 },
       { variant: whiteL, quantity: 1 },
     ];
-    expect(setQuantity(cart, whiteL.id, 9)).toEqual([cart[0], { variant: whiteL, quantity: 5 }]);
-    expect(setQuantity(cart, blackM.id, 0)).toEqual([cart[1]]);
+    expect(setQuantity(cart, whiteL, 9)).toEqual([cart[0], { variant: whiteL, quantity: 5 }]);
+    expect(setQuantity(cart, blackM, 0)).toEqual([cart[1]]);
+    // Another till sold some meanwhile: the latest copy caps the line and is kept.
+    const fewer = { ...whiteL, available: 2 };
+    expect(setQuantity(cart, fewer, 4)).toEqual([cart[0], { variant: fewer, quantity: 2 }]);
     expect(cartTotal(cart)).toBe(30_000);
   });
 });

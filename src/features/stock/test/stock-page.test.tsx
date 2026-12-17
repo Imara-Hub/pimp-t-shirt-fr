@@ -81,7 +81,7 @@ describe('StockPage', () => {
       {
         request: {
           query: AdjustStockDocument,
-          variables: { input: { variantId: 'v-black-l', reason: 'ADJUST', quantity: -4, note: 'Counted after closing' } },
+          variables: { input: { variantId: 'v-black-l', reason: 'ADJUST', quantity: -4, note: 'Counted after closing', expectedOnHand: 5 } },
         },
         result: {
           errors: [

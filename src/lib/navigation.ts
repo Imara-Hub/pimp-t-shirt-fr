@@ -1,10 +1,13 @@
 import {
+  ChartColumn,
   CalendarClock,
   ClipboardList,
   Clock,
   Contact,
+  Factory,
   History,
   LayoutDashboard,
+  Printer,
   Receipt,
   Shirt,
   ShoppingCart,
@@ -30,17 +33,25 @@ export interface NavGroup {
 const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Overview',
-    items: [{ path: '/', label: 'Dashboard', icon: LayoutDashboard }],
+    items: [
+      { path: '/', label: 'Dashboard', icon: LayoutDashboard },
+      { path: '/reports', label: 'Reports', icon: ChartColumn },
+    ],
   },
   {
     label: 'Sales',
     items: [
       { path: '/sell', label: 'Sell', icon: ShoppingCart },
       { path: '/sales', label: 'Sales', icon: Receipt },
+      { path: '/print-orders', label: 'Print orders', icon: Printer },
       { path: '/shift', label: 'My shift', icon: Clock },
       { path: '/shifts', label: 'Shifts', icon: CalendarClock },
       { path: '/customers', label: 'Customers', icon: Contact },
     ],
+  },
+  {
+    label: 'Workshop',
+    items: [{ path: '/production', label: 'Production', icon: Factory }],
   },
   {
     label: 'Catalogue',

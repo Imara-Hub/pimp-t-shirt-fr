@@ -2,15 +2,28 @@ import type { MockLink } from '@apollo/client/testing';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import type { StaffFieldsFragment } from '@/gql/graphql';
 import { meMock } from '@/test/mocks';
 import { renderWithProviders } from '@/test/render';
+import { SalesDocument } from '@/features/sales/documents';
+import { sale } from '@/features/sales/test/fixtures';
 import { CreateStaffDocument, DeactivateStaffDocument, StaffDocument, UpdateStaffDocument } from '../documents';
 import { StaffPage } from '../staff-page';
 
-const OWNER = { __typename: 'User' as const, id: 'me-1', name: 'Neema Mushi', phone: '+255754000000', role: 'OWNER' as const, active: true };
-const CASHIER = { __typename: 'User' as const, id: 'u-2', name: 'Asha Juma', phone: '+255712345678', role: 'CASHIER' as const, active: true };
+const monthSales = (count: number, total: number) => ({ __typename: 'StaffSales' as const, count, total });
+const OWNER = {
+  __typename: 'User' as const,
+  id: 'me-1',
+  name: 'Neema Mushi',
+  phone: '+255754000000',
+  role: 'OWNER' as StaffFieldsFragment['role'],
+  active: true,
+  salesThisMonth: monthSales(0, 0),
+};
+const CASHIER = { ...OWNER, id: 'u-2', name: 'Asha Juma', phone: '+255712345678', role: 'CASHIER' as const, salesThisMonth: monthSales(1, 18_000) };
+const PRINTER = { ...OWNER, id: 'u-4', name: 'Musa Hamisi', phone: '+255765432100', role: 'PRINT_OPERATOR' as const };
 
-function staffMock(users = [OWNER, CASHIER]): MockLink.MockedResponse {
+function staffMock(users: StaffFieldsFragment[] = [OWNER, CASHIER]): MockLink.MockedResponse {
   return { request: { query: StaffDocument }, result: { data: { users } } };
 }
 
@@ -21,6 +34,25 @@ function renderPage(mocks: MockLink.MockedResponse[] = []) {
 const user = () => userEvent.setup();
 
 describe('StaffPage', () => {
+  it('shows what each seller took this month and opens their sales', async () => {
+    renderWithProviders(<StaffPage />, [
+      meMock('OWNER'),
+      staffMock([OWNER, CASHIER, PRINTER]),
+      {
+        request: { query: SalesDocument, variables: { filter: { cashierId: 'u-2' }, first: 50, after: null } },
+        result: { data: { sales: { __typename: 'SalePage', items: [sale()], nextCursor: null } } },
+      },
+    ]);
+    const rows = await screen.findAllByTestId('staff-row');
+    expect(within(rows[1]!).getByTestId('staff-month-sales').textContent).toBe('1 sale this month · TZS 18,000');
+    expect(within(rows[2]!).queryByTestId('staff-month-sales')).toBeNull();
+    expect(within(rows[2]!).queryByRole('button', { name: /Sales by/ })).toBeNull();
+
+    await user().click(within(rows[1]!).getByRole('button', { name: 'Sales by Asha Juma' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Sales by Asha Juma' });
+    expect(await within(dialog).findByTestId('sale-row')).toBeDefined();
+  });
+
   it('lists staff with their role, and lets nobody deactivate themselves', async () => {
     renderPage();
     const rows = await screen.findAllByTestId('staff-row');

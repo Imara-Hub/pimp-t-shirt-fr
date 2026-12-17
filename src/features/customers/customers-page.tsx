@@ -4,7 +4,7 @@ import { useQuery } from '@apollo/client/react';
 import { Avatar, Box, Button, Card, Flex, HStack, Link, Stack, Text } from '@chakra-ui/react';
 import { Contact, Pencil, UserPlus } from 'lucide-react';
 import { useState } from 'react';
-import { CursorPages, LoadMore, PagePending, type PageSlot } from '@/components/cursor-pages';
+import { CursorPages, PageItems, type PageSlot } from '@/components/cursor-pages';
 import { EmptyNotice } from '@/components/empty-notice';
 import { ListRow } from '@/components/list-row';
 import { PageHeader } from '@/components/page-header';
@@ -72,27 +72,22 @@ function CustomersChunk({ search, slot, onEdit }: { search: string; slot: PageSl
     fetchPolicy: 'network-only',
   });
 
-  if (!data) return <PagePending error={error} />;
-  const { items, nextCursor } = data.customers;
-  if (items.length === 0 && slot.after === null) {
-    return (
-      <EmptyNotice
-        icon={Contact}
-        title={search ? 'Nobody matches' : 'No customers yet'}
-        description={
-          search ? 'Try part of the name, or the phone number.' : 'Add a customer to keep their number for later orders.'
-        }
-      />
-    );
-  }
-
   return (
-    <>
-      {items.map((customer) => (
-        <CustomerRow key={customer.id} customer={customer} onEdit={() => onEdit(customer)} />
-      ))}
-      <LoadMore slot={slot} nextCursor={nextCursor} />
-    </>
+    <PageItems
+      page={data?.customers}
+      error={error}
+      slot={slot}
+      empty={
+        <EmptyNotice
+          icon={Contact}
+          title={search ? 'Nobody matches' : 'No customers yet'}
+          description={
+            search ? 'Try part of the name, or the phone number.' : 'Add a customer to keep their number for later orders.'
+          }
+        />
+      }
+      renderItem={(customer) => <CustomerRow customer={customer} onEdit={() => onEdit(customer)} />}
+    />
   );
 }
 
