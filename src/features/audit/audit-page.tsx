@@ -1,17 +1,19 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
-import { Badge, Box, Card, EmptyState, Flex, HStack, Stack, Text } from '@chakra-ui/react';
+import { Badge, Box, Card, Flex, HStack, Stack, Text } from '@chakra-ui/react';
 import { ArrowRight, History } from 'lucide-react';
 import { useState } from 'react';
 import { CursorPages, LoadMore, PagePending, type PageSlot } from '@/components/cursor-pages';
+import { EmptyNotice } from '@/components/empty-notice';
 import { FilterSelect } from '@/components/filter-select';
 import { productLabel } from '@/lib/validation/catalogue';
 import { ListRow } from '@/components/list-row';
 import { PageHeader } from '@/components/page-header';
 import type { AuditEntityType, AuditLogQuery } from '@/gql/graphql';
 import { AuditLogDocument, AuditNamesDocument } from './documents';
-import { ACTION_LABELS, actorLabel, displayValue, ENTITY_LABELS, fieldLabel, formatTime } from './labels';
+import { formatTime } from '@/lib/time';
+import { ACTION_LABELS, actorLabel, displayValue, ENTITY_LABELS, fieldLabel } from './labels';
 
 const PAGE_SIZE = 50;
 const ENTITY_OPTIONS = (Object.keys(ENTITY_LABELS) as AuditEntityType[]).map((type) => ({
@@ -78,14 +80,10 @@ function AuditChunk({ entityType, slot, nameOf }: AuditChunkProps) {
   const { items, nextCursor } = data.auditLog;
   if (items.length === 0 && after === null) {
     return (
-      <EmptyState.Root>
-        <EmptyState.Content>
-          <EmptyState.Indicator>
-            <History />
-          </EmptyState.Indicator>
-          <EmptyState.Title>No changes recorded yet</EmptyState.Title>
-        </EmptyState.Content>
-      </EmptyState.Root>
+      <EmptyNotice
+        icon={History}
+        title='No changes recorded yet'
+      />
     );
   }
 

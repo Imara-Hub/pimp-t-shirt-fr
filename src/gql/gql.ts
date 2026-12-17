@@ -32,12 +32,21 @@ type Documents = {
     "\n  query Customers($search: String, $first: Int!, $after: ID) {\n    customers(search: $search, first: $first, after: $after) {\n      items {\n        ...CustomerFields\n      }\n      nextCursor\n    }\n  }\n": typeof types.CustomersDocument,
     "\n  mutation CreateCustomer($input: CreateCustomerInput!) {\n    createCustomer(input: $input) {\n      ...CustomerFields\n    }\n  }\n": typeof types.CreateCustomerDocument,
     "\n  mutation UpdateCustomer($id: ID!, $input: UpdateCustomerInput!) {\n    updateCustomer(id: $id, input: $input) {\n      ...CustomerFields\n    }\n  }\n": typeof types.UpdateCustomerDocument,
+    "\n  fragment SaleFields on Sale {\n    id\n    number\n    status\n    cashierName\n    createdAt\n    total\n    customer {\n      id\n      name\n      phone\n    }\n    lines {\n      sku\n      productName\n      colour\n      size\n      quantity\n      unitPrice\n      lineTotal\n    }\n    payments {\n      method\n      amount\n      reference\n    }\n    refund {\n      reason\n      actorName\n      refundedAt\n    }\n  }\n": typeof types.SaleFieldsFragmentDoc,
+    "\n  query Sales($filter: SaleFilter, $first: Int!, $after: ID) {\n    sales(filter: $filter, first: $first, after: $after) {\n      items {\n        ...SaleFields\n      }\n      nextCursor\n    }\n  }\n": typeof types.SalesDocument,
+    "\n  mutation CreateSale($input: CreateSaleInput!) {\n    createSale(input: $input) {\n      ...SaleFields\n    }\n  }\n": typeof types.CreateSaleDocument,
+    "\n  mutation RefundSale($id: ID!, $input: RefundSaleInput!) {\n    refundSale(id: $id, input: $input) {\n      ...SaleFields\n    }\n  }\n": typeof types.RefundSaleDocument,
+    "\n  fragment ShiftFields on Shift {\n    id\n    userName\n    status\n    openedAt\n    closedAt\n    closedByName\n    openingFloat\n    salesCount\n    refundsCount\n    takings {\n      method\n      amount\n    }\n    expectedCash\n    countedCash\n    cashDifference\n    note\n  }\n": typeof types.ShiftFieldsFragmentDoc,
+    "\n  query MyShift {\n    myShift {\n      ...ShiftFields\n    }\n  }\n": typeof types.MyShiftDocument,
+    "\n  query Shifts($filter: ShiftFilter, $first: Int!, $after: ID) {\n    shifts(filter: $filter, first: $first, after: $after) {\n      items {\n        ...ShiftFields\n      }\n      nextCursor\n    }\n  }\n": typeof types.ShiftsDocument,
+    "\n  mutation OpenShift($input: OpenShiftInput!) {\n    openShift(input: $input) {\n      ...ShiftFields\n    }\n  }\n": typeof types.OpenShiftDocument,
+    "\n  mutation CloseShift($id: ID!, $input: CloseShiftInput!) {\n    closeShift(id: $id, input: $input) {\n      ...ShiftFields\n    }\n  }\n": typeof types.CloseShiftDocument,
     "\n  fragment StaffFields on User {\n    id\n    name\n    phone\n    role\n    active\n  }\n": typeof types.StaffFieldsFragmentDoc,
     "\n  query Staff {\n    users {\n      ...StaffFields\n    }\n  }\n": typeof types.StaffDocument,
     "\n  mutation CreateStaff($input: CreateUserInput!) {\n    createUser(input: $input) {\n      ...StaffFields\n    }\n  }\n": typeof types.CreateStaffDocument,
     "\n  mutation UpdateStaff($id: ID!, $input: UpdateUserInput!) {\n    updateUser(id: $id, input: $input) {\n      ...StaffFields\n    }\n  }\n": typeof types.UpdateStaffDocument,
     "\n  mutation DeactivateStaff($id: ID!) {\n    deactivateUser(id: $id) {\n      id\n      active\n    }\n  }\n": typeof types.DeactivateStaffDocument,
-    "\n  fragment VariantFields on Variant {\n    id\n    colour\n    size\n    sku\n    onHand\n    reserved\n    available\n    low\n    product {\n      id\n      name\n      code\n    }\n  }\n": typeof types.VariantFieldsFragmentDoc,
+    "\n  fragment VariantFields on Variant {\n    id\n    colour\n    size\n    sku\n    onHand\n    reserved\n    available\n    low\n    product {\n      id\n      name\n      code\n      price\n    }\n  }\n": typeof types.VariantFieldsFragmentDoc,
     "\n  query Stock($productId: ID, $search: String) {\n    stock(productId: $productId, search: $search) {\n      ...VariantFields\n    }\n  }\n": typeof types.StockDocument,
     "\n  query LowStock {\n    lowStock {\n      ...VariantFields\n    }\n  }\n": typeof types.LowStockDocument,
     "\n  query StockMovements($filter: StockMovementFilter, $first: Int, $after: ID) {\n    stockMovements(filter: $filter, first: $first, after: $after) {\n      items {\n        id\n        reason\n        quantity\n        onHandAfter\n        reservedAfter\n        note\n        actorName\n        createdAt\n        variant {\n          ...VariantFields\n        }\n      }\n      nextCursor\n    }\n  }\n": typeof types.StockMovementsDocument,
@@ -63,12 +72,21 @@ const documents: Documents = {
     "\n  query Customers($search: String, $first: Int!, $after: ID) {\n    customers(search: $search, first: $first, after: $after) {\n      items {\n        ...CustomerFields\n      }\n      nextCursor\n    }\n  }\n": types.CustomersDocument,
     "\n  mutation CreateCustomer($input: CreateCustomerInput!) {\n    createCustomer(input: $input) {\n      ...CustomerFields\n    }\n  }\n": types.CreateCustomerDocument,
     "\n  mutation UpdateCustomer($id: ID!, $input: UpdateCustomerInput!) {\n    updateCustomer(id: $id, input: $input) {\n      ...CustomerFields\n    }\n  }\n": types.UpdateCustomerDocument,
+    "\n  fragment SaleFields on Sale {\n    id\n    number\n    status\n    cashierName\n    createdAt\n    total\n    customer {\n      id\n      name\n      phone\n    }\n    lines {\n      sku\n      productName\n      colour\n      size\n      quantity\n      unitPrice\n      lineTotal\n    }\n    payments {\n      method\n      amount\n      reference\n    }\n    refund {\n      reason\n      actorName\n      refundedAt\n    }\n  }\n": types.SaleFieldsFragmentDoc,
+    "\n  query Sales($filter: SaleFilter, $first: Int!, $after: ID) {\n    sales(filter: $filter, first: $first, after: $after) {\n      items {\n        ...SaleFields\n      }\n      nextCursor\n    }\n  }\n": types.SalesDocument,
+    "\n  mutation CreateSale($input: CreateSaleInput!) {\n    createSale(input: $input) {\n      ...SaleFields\n    }\n  }\n": types.CreateSaleDocument,
+    "\n  mutation RefundSale($id: ID!, $input: RefundSaleInput!) {\n    refundSale(id: $id, input: $input) {\n      ...SaleFields\n    }\n  }\n": types.RefundSaleDocument,
+    "\n  fragment ShiftFields on Shift {\n    id\n    userName\n    status\n    openedAt\n    closedAt\n    closedByName\n    openingFloat\n    salesCount\n    refundsCount\n    takings {\n      method\n      amount\n    }\n    expectedCash\n    countedCash\n    cashDifference\n    note\n  }\n": types.ShiftFieldsFragmentDoc,
+    "\n  query MyShift {\n    myShift {\n      ...ShiftFields\n    }\n  }\n": types.MyShiftDocument,
+    "\n  query Shifts($filter: ShiftFilter, $first: Int!, $after: ID) {\n    shifts(filter: $filter, first: $first, after: $after) {\n      items {\n        ...ShiftFields\n      }\n      nextCursor\n    }\n  }\n": types.ShiftsDocument,
+    "\n  mutation OpenShift($input: OpenShiftInput!) {\n    openShift(input: $input) {\n      ...ShiftFields\n    }\n  }\n": types.OpenShiftDocument,
+    "\n  mutation CloseShift($id: ID!, $input: CloseShiftInput!) {\n    closeShift(id: $id, input: $input) {\n      ...ShiftFields\n    }\n  }\n": types.CloseShiftDocument,
     "\n  fragment StaffFields on User {\n    id\n    name\n    phone\n    role\n    active\n  }\n": types.StaffFieldsFragmentDoc,
     "\n  query Staff {\n    users {\n      ...StaffFields\n    }\n  }\n": types.StaffDocument,
     "\n  mutation CreateStaff($input: CreateUserInput!) {\n    createUser(input: $input) {\n      ...StaffFields\n    }\n  }\n": types.CreateStaffDocument,
     "\n  mutation UpdateStaff($id: ID!, $input: UpdateUserInput!) {\n    updateUser(id: $id, input: $input) {\n      ...StaffFields\n    }\n  }\n": types.UpdateStaffDocument,
     "\n  mutation DeactivateStaff($id: ID!) {\n    deactivateUser(id: $id) {\n      id\n      active\n    }\n  }\n": types.DeactivateStaffDocument,
-    "\n  fragment VariantFields on Variant {\n    id\n    colour\n    size\n    sku\n    onHand\n    reserved\n    available\n    low\n    product {\n      id\n      name\n      code\n    }\n  }\n": types.VariantFieldsFragmentDoc,
+    "\n  fragment VariantFields on Variant {\n    id\n    colour\n    size\n    sku\n    onHand\n    reserved\n    available\n    low\n    product {\n      id\n      name\n      code\n      price\n    }\n  }\n": types.VariantFieldsFragmentDoc,
     "\n  query Stock($productId: ID, $search: String) {\n    stock(productId: $productId, search: $search) {\n      ...VariantFields\n    }\n  }\n": types.StockDocument,
     "\n  query LowStock {\n    lowStock {\n      ...VariantFields\n    }\n  }\n": types.LowStockDocument,
     "\n  query StockMovements($filter: StockMovementFilter, $first: Int, $after: ID) {\n    stockMovements(filter: $filter, first: $first, after: $after) {\n      items {\n        id\n        reason\n        quantity\n        onHandAfter\n        reservedAfter\n        note\n        actorName\n        createdAt\n        variant {\n          ...VariantFields\n        }\n      }\n      nextCursor\n    }\n  }\n": types.StockMovementsDocument,
@@ -165,6 +183,42 @@ export function graphql(source: "\n  mutation UpdateCustomer($id: ID!, $input: U
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  fragment SaleFields on Sale {\n    id\n    number\n    status\n    cashierName\n    createdAt\n    total\n    customer {\n      id\n      name\n      phone\n    }\n    lines {\n      sku\n      productName\n      colour\n      size\n      quantity\n      unitPrice\n      lineTotal\n    }\n    payments {\n      method\n      amount\n      reference\n    }\n    refund {\n      reason\n      actorName\n      refundedAt\n    }\n  }\n"): (typeof documents)["\n  fragment SaleFields on Sale {\n    id\n    number\n    status\n    cashierName\n    createdAt\n    total\n    customer {\n      id\n      name\n      phone\n    }\n    lines {\n      sku\n      productName\n      colour\n      size\n      quantity\n      unitPrice\n      lineTotal\n    }\n    payments {\n      method\n      amount\n      reference\n    }\n    refund {\n      reason\n      actorName\n      refundedAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Sales($filter: SaleFilter, $first: Int!, $after: ID) {\n    sales(filter: $filter, first: $first, after: $after) {\n      items {\n        ...SaleFields\n      }\n      nextCursor\n    }\n  }\n"): (typeof documents)["\n  query Sales($filter: SaleFilter, $first: Int!, $after: ID) {\n    sales(filter: $filter, first: $first, after: $after) {\n      items {\n        ...SaleFields\n      }\n      nextCursor\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateSale($input: CreateSaleInput!) {\n    createSale(input: $input) {\n      ...SaleFields\n    }\n  }\n"): (typeof documents)["\n  mutation CreateSale($input: CreateSaleInput!) {\n    createSale(input: $input) {\n      ...SaleFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RefundSale($id: ID!, $input: RefundSaleInput!) {\n    refundSale(id: $id, input: $input) {\n      ...SaleFields\n    }\n  }\n"): (typeof documents)["\n  mutation RefundSale($id: ID!, $input: RefundSaleInput!) {\n    refundSale(id: $id, input: $input) {\n      ...SaleFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment ShiftFields on Shift {\n    id\n    userName\n    status\n    openedAt\n    closedAt\n    closedByName\n    openingFloat\n    salesCount\n    refundsCount\n    takings {\n      method\n      amount\n    }\n    expectedCash\n    countedCash\n    cashDifference\n    note\n  }\n"): (typeof documents)["\n  fragment ShiftFields on Shift {\n    id\n    userName\n    status\n    openedAt\n    closedAt\n    closedByName\n    openingFloat\n    salesCount\n    refundsCount\n    takings {\n      method\n      amount\n    }\n    expectedCash\n    countedCash\n    cashDifference\n    note\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MyShift {\n    myShift {\n      ...ShiftFields\n    }\n  }\n"): (typeof documents)["\n  query MyShift {\n    myShift {\n      ...ShiftFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Shifts($filter: ShiftFilter, $first: Int!, $after: ID) {\n    shifts(filter: $filter, first: $first, after: $after) {\n      items {\n        ...ShiftFields\n      }\n      nextCursor\n    }\n  }\n"): (typeof documents)["\n  query Shifts($filter: ShiftFilter, $first: Int!, $after: ID) {\n    shifts(filter: $filter, first: $first, after: $after) {\n      items {\n        ...ShiftFields\n      }\n      nextCursor\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation OpenShift($input: OpenShiftInput!) {\n    openShift(input: $input) {\n      ...ShiftFields\n    }\n  }\n"): (typeof documents)["\n  mutation OpenShift($input: OpenShiftInput!) {\n    openShift(input: $input) {\n      ...ShiftFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CloseShift($id: ID!, $input: CloseShiftInput!) {\n    closeShift(id: $id, input: $input) {\n      ...ShiftFields\n    }\n  }\n"): (typeof documents)["\n  mutation CloseShift($id: ID!, $input: CloseShiftInput!) {\n    closeShift(id: $id, input: $input) {\n      ...ShiftFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  fragment StaffFields on User {\n    id\n    name\n    phone\n    role\n    active\n  }\n"): (typeof documents)["\n  fragment StaffFields on User {\n    id\n    name\n    phone\n    role\n    active\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -185,7 +239,7 @@ export function graphql(source: "\n  mutation DeactivateStaff($id: ID!) {\n    d
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment VariantFields on Variant {\n    id\n    colour\n    size\n    sku\n    onHand\n    reserved\n    available\n    low\n    product {\n      id\n      name\n      code\n    }\n  }\n"): (typeof documents)["\n  fragment VariantFields on Variant {\n    id\n    colour\n    size\n    sku\n    onHand\n    reserved\n    available\n    low\n    product {\n      id\n      name\n      code\n    }\n  }\n"];
+export function graphql(source: "\n  fragment VariantFields on Variant {\n    id\n    colour\n    size\n    sku\n    onHand\n    reserved\n    available\n    low\n    product {\n      id\n      name\n      code\n      price\n    }\n  }\n"): (typeof documents)["\n  fragment VariantFields on Variant {\n    id\n    colour\n    size\n    sku\n    onHand\n    reserved\n    available\n    low\n    product {\n      id\n      name\n      code\n      price\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -37,7 +37,6 @@ export function PrintPriceDialog({ slot, onClose }: { slot: PrintSlot; onClose: 
 
   return (
     <FormDialog
-      open
       onClose={onClose}
       title={`${slot.printSize} print, ${sidesLabel(slot.sides).toLowerCase()}`}
       description="Charged per shirt, on top of the shirt's own price."
@@ -80,7 +79,6 @@ export function FeesDialog({ designFee, rushFee, onClose }: { designFee: number;
 
   return (
     <FormDialog
-      open
       onClose={onClose}
       title="Fees"
       description="Fixed amounts added once per print order."

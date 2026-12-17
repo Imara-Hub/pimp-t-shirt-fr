@@ -6,7 +6,6 @@ import {
   Box,
   Button,
   Card,
-  EmptyState,
   Flex,
   HStack,
   Skeleton,
@@ -16,6 +15,7 @@ import {
 } from '@chakra-ui/react';
 import { Pencil, Plus, PowerOff, RotateCcw, Shirt } from 'lucide-react';
 import { useState } from 'react';
+import { EmptyNotice } from '@/components/empty-notice';
 import { ErrorAlert } from '@/components/error-alert';
 import { FilterSelect } from '@/components/filter-select';
 import { PageHeader } from '@/components/page-header';
@@ -88,17 +88,11 @@ export function ProductsPage() {
 
       <Card.Root borderRadius="2xl" borderWidth="0">
         {data && data.products.length === 0 ? (
-          <EmptyState.Root>
-            <EmptyState.Content>
-              <EmptyState.Indicator>
-                <Shirt />
-              </EmptyState.Indicator>
-              <EmptyState.Title>{filtered ? 'No products match' : 'No products yet'}</EmptyState.Title>
-              <EmptyState.Description>
-                {filtered ? 'Try another search or type.' : 'Add your first t-shirt to start selling.'}
-              </EmptyState.Description>
-            </EmptyState.Content>
-          </EmptyState.Root>
+          <EmptyNotice
+            icon={Shirt}
+            title={filtered ? 'No products match' : 'No products yet'}
+            description={filtered ? 'Try another search or type.' : 'Add your first t-shirt to start selling.'}
+          />
         ) : (
           <Stack gap="0" separator={<Box borderBottomWidth="1px" borderColor="border.muted" />}>
             {data

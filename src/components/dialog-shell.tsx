@@ -1,0 +1,65 @@
+'use client';
+
+import { CloseButton, Dialog, Portal, Stack, Text } from '@chakra-ui/react';
+import type { ReactNode } from 'react';
+
+/** The frame every dialog shares: centred, rounded, scrolls when tall, with a close button. Always open while shown. */
+export function DialogShell({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  return (
+    <Dialog.Root
+      open
+      onOpenChange={(details) => {
+        if (!details.open) onClose();
+      }}
+      placement="center"
+      motionPreset="slide-in-bottom"
+    >
+      <Portal>
+        <Dialog.Backdrop />
+        <Dialog.Positioner padding="4">
+          <Dialog.Content borderRadius="3xl" maxHeight="calc(100dvh - 2rem)" overflowY="auto">
+            {children}
+            <Dialog.CloseTrigger asChild>
+              <CloseButton size="sm" />
+            </Dialog.CloseTrigger>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Portal>
+    </Dialog.Root>
+  );
+}
+
+/** The title and optional line under it. */
+export function DialogHeading({ title, description }: { title: string; description?: string | undefined }) {
+  return (
+    <Dialog.Header flexDirection="column" alignItems="flex-start" gap="1">
+      <Dialog.Title fontSize="xl">{title}</Dialog.Title>
+      {description && <Text color="fg.muted">{description}</Text>}
+    </Dialog.Header>
+  );
+}
+
+/** A dialog that shows something, with its own buttons in the footer. */
+export function ViewDialog({
+  title,
+  description,
+  footer,
+  onClose,
+  children,
+}: {
+  title: string;
+  description?: string;
+  footer: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <DialogShell onClose={onClose}>
+      <DialogHeading title={title} description={description} />
+      <Dialog.Body>
+        <Stack gap="5">{children}</Stack>
+      </Dialog.Body>
+      <Dialog.Footer>{footer}</Dialog.Footer>
+    </DialogShell>
+  );
+}

@@ -8,7 +8,7 @@ describe('navGroupsFor', () => {
   it('gives the Owner every group', () => {
     expect(labels('OWNER')).toEqual([
       'Overview: Dashboard',
-      'Sales: Customers',
+      'Sales: Sell, Sales, My shift, Shifts, Customers',
       'Catalogue: Products, Print prices & fees',
       'Stock: Stock levels, Stock history',
       'Admin: Staff, Audit log',
@@ -18,11 +18,11 @@ describe('navGroupsFor', () => {
   it('drops groups a role has no pages in', () => {
     expect(labels('MANAGER')).toEqual([
       'Overview: Dashboard',
-      'Sales: Customers',
+      'Sales: Sell, Sales, My shift, Shifts, Customers',
       'Catalogue: Products, Print prices & fees',
       'Stock: Stock levels, Stock history',
     ]);
-    expect(labels('CASHIER')).toEqual(['Overview: Dashboard', 'Sales: Customers', 'Stock: Stock levels']);
+    expect(labels('CASHIER')).toEqual(['Overview: Dashboard', 'Sales: Sell, Sales, My shift, Customers', 'Stock: Stock levels']);
   });
 });
 

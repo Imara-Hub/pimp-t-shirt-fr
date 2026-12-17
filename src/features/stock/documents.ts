@@ -15,6 +15,7 @@ export const VariantFieldsFragment = graphql(`
       id
       name
       code
+      price
     }
   }
 `);

@@ -1,6 +1,6 @@
 import type { Variant } from '../stock';
 
-const PRODUCT = { __typename: 'Product' as const, id: 'p-1', name: 'Classic round neck', code: 'RN1' };
+const PRODUCT = { __typename: 'Product' as const, id: 'p-1', name: 'Classic round neck', code: 'RN1', price: 15_000 };
 
 /** A variant as the server sends it; 10 on hand, none held, not low. */
 export function variant(overrides: Partial<Variant> = {}): Variant & { __typename: 'Variant' } {

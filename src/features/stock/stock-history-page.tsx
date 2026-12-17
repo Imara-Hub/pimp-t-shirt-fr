@@ -1,14 +1,16 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
-import { Badge, Card, EmptyState, Flex, HStack, Stack, Text } from '@chakra-ui/react';
+import { Badge, Card, Flex, HStack, Stack, Text } from '@chakra-ui/react';
 import { ClipboardList } from 'lucide-react';
 import { useState } from 'react';
 import { CursorPages, LoadMore, PagePending, type PageSlot } from '@/components/cursor-pages';
+import { EmptyNotice } from '@/components/empty-notice';
 import { FilterSelect } from '@/components/filter-select';
 import { ListRow } from '@/components/list-row';
 import { PageHeader } from '@/components/page-header';
-import { actorLabel, formatTime } from '@/features/audit/labels';
+import { actorLabel } from '@/features/audit/labels';
+import { formatTime } from '@/lib/time';
 import { ProductsDocument } from '@/features/catalogue/documents';
 import type { StockMovementsQuery, StockReason } from '@/gql/graphql';
 import { formatAmount } from '@/lib/money';
@@ -67,14 +69,10 @@ function MovementsChunk({ productId, reason, slot }: { productId: string; reason
   const { items, nextCursor } = data.stockMovements;
   if (items.length === 0 && slot.after === null) {
     return (
-      <EmptyState.Root>
-        <EmptyState.Content>
-          <EmptyState.Indicator>
-            <ClipboardList />
-          </EmptyState.Indicator>
-          <EmptyState.Title>No stock changes yet</EmptyState.Title>
-        </EmptyState.Content>
-      </EmptyState.Root>
+      <EmptyNotice
+        icon={ClipboardList}
+        title='No stock changes yet'
+      />
     );
   }
 
