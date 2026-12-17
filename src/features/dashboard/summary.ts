@@ -1,4 +1,3 @@
-import type { PrintSize, Role } from '@/gql/graphql';
 import { SHOP_TIME_ZONE } from '@/lib/time';
 import { PRINT_SIDES, PRINT_SIZES } from '@/lib/validation/catalogue';
 
@@ -21,30 +20,27 @@ export function marginPercent(price: number, cost: number): number | null {
   return Math.round(((price - cost) / price) * 100);
 }
 
-export interface SetupStep {
-  label: string;
-  done: boolean;
-  href: '/products' | '/pricing' | '/staff';
+/** Round gridline amounts from 0 up to just above `max`: 59,000 → 0, 20,000, 40,000, 60,000. An empty week still gets a scale. */
+export function axisTicks(max: number, count = 3): number[] {
+  const top = Math.max(max, 1_000);
+  const rough = top / count;
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 2.5, 5, 10].map((factor) => factor * magnitude).find((candidate) => candidate >= rough) ?? 10 * magnitude;
+  const steps = Math.ceil(top / step);
+  return Array.from({ length: steps + 1 }, (_, index) => index * step);
 }
 
-interface SetupInput {
-  role: Role;
-  productCount: number;
-  printPrices: { printSize: PrintSize; sides: number }[];
-  designFee: number;
-  rushFee: number;
-  /** Everyone who can log in, the Owner included. Only the Owner can see this. */
-  staffCount: number | null;
+/** Short money for chart labels: 59,000 → "59k", 1,250,000 → "1.3M", 800 → "800". */
+export function compactMoney(amount: number): string {
+  if (amount >= 1_000_000) return `${Number((amount / 1_000_000).toFixed(1))}M`;
+  if (amount >= 1_000) return `${Number((amount / 1_000).toFixed(1))}k`;
+  return amount.toString();
 }
 
-/** What still has to be filled in before the shop can sell. Staff is the Owner's job only. */
-export function setupSteps({ role, productCount, printPrices, designFee, rushFee, staffCount }: SetupInput): SetupStep[] {
-  const steps: SetupStep[] = [
-    { label: 'Add your first t-shirt', done: productCount > 0, href: '/products' },
-    { label: `Set all ${PRINT_SLOT_COUNT} print prices`, done: printPrices.length >= PRINT_SLOT_COUNT, href: '/pricing' },
-    { label: 'Set the design fee', done: designFee > 0, href: '/pricing' },
-    { label: 'Set the rush fee', done: rushFee > 0, href: '/pricing' },
-  ];
-  if (role === 'OWNER') steps.push({ label: 'Add your staff', done: (staffCount ?? 0) > 1, href: '/staff' });
-  return steps;
+const dayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/** A shop date for chart labels: "2026-12-17" → "Thu 17 Dec". */
+export function dayLabel(date: string): string {
+  return dayFormat.format(new Date(`${date}T00:00:00Z`)).replace(',', '');
 }
+

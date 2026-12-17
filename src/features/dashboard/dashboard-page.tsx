@@ -8,7 +8,6 @@ import {
   Grid,
   Heading,
   HStack,
-  Progress,
   SimpleGrid,
   Skeleton,
   Stack,
@@ -17,11 +16,13 @@ import {
 } from "@chakra-ui/react";
 import {
   ArrowRight,
-  CircleCheck,
-  Circle,
+  Banknote,
+  CalendarDays,
   Palette,
   Printer,
+  ReceiptText,
   Shirt,
+  TrendingUp,
   Zap,
 } from "lucide-react";
 import NextLink from "next/link";
@@ -57,18 +58,19 @@ import {
   PRODUCT_TYPE_LABELS,
   sidesLabel,
 } from "@/lib/validation/catalogue";
-import {
-  greeting,
-  marginPercent,
-  PRINT_SLOT_COUNT,
-  setupSteps,
-} from "./summary";
+import { ReportDocument } from "@/features/reports/documents";
+import { addDays, marginPercent as profitPercent } from "@/features/reports/ranges";
+import { shopToday } from "@/lib/time";
+import { DailyMoneyChart, PaymentMethodBars } from "./charts";
+import { greeting, marginPercent, PRINT_SLOT_COUNT } from "./summary";
 
-/** What each role needs at a glance: prices for everyone; setup, recent changes and the team for the people who run the shop. */
+/** What each role needs at a glance: prices for everyone; the week's money in charts, recent changes and the team for the people who run the shop. */
 export function DashboardPage() {
   const me = useQuery(MeDocument).data?.me;
   const role = me?.role;
   const isOwner = role === "OWNER";
+  const runsShop = !!role && isManager(role);
+  const today = shopToday();
   // Always refreshed on open: other pages change this data, and the products list here is its own cache entry.
   const products = useQuery(ProductsDocument, {
     skip: !role,
@@ -86,6 +88,12 @@ export function DashboardPage() {
     skip: !role,
     fetchPolicy: "cache-and-network",
   });
+  // The last seven shop days, today included: the chart, the tiles and the payment split.
+  const week = useQuery(ReportDocument, {
+    variables: { input: { from: addDays(today, -6), to: today } },
+    skip: !runsShop,
+    fetchPolicy: "cache-and-network",
+  });
   const audit = useQuery(AuditLogDocument, {
     variables: { first: 5 },
     skip: !isOwner,
@@ -99,11 +107,12 @@ export function DashboardPage() {
     pricing.error ??
     lowStock.error ??
     staff.error ??
+    week.error ??
     audit.error;
   const productList = products.data?.products;
   const prices = pricing.data;
-  // Cashiers and print operators get no side column, so the two tables share the width instead.
-  const hasSideColumn = isManager(role);
+  const report = week.data?.report;
+  const todayRow = report?.days[report.days.length - 1];
 
   return (
     <Stack gap="6">
@@ -111,7 +120,11 @@ export function DashboardPage() {
         <Heading size={{ base: "2xl", md: "3xl" }} letterSpacing="tight">
           {greeting(new Date())}, {me.name.split(" ")[0]}
         </Heading>
-        <Text color="fg.muted">Here is how the shop is set up today.</Text>
+        <Text color="fg.muted">
+          {runsShop
+            ? "Here is how the shop is doing this week."
+            : "Here is how the shop is set up today."}
+        </Text>
       </Stack>
 
       <ErrorAlert
@@ -119,44 +132,99 @@ export function DashboardPage() {
         borderRadius="xl"
       />
 
-      <SimpleGrid columns={{ base: 2, lg: 4 }} gap={{ base: "3", md: "4" }}>
-        <StatTile
-          icon={Shirt}
-          label="T-shirts on sale"
-          value={productList?.length.toString()}
-          hint="Active products"
-        />
-        <StatTile
-          icon={Printer}
-          label="Print prices set"
-          value={
-            prices && `${prices.printPrices.length} of ${PRINT_SLOT_COUNT}`
-          }
-          hint="Sizes A6 to A3"
-        />
-        <StatTile
-          icon={Palette}
-          label="Design fee"
-          value={prices && formatMoney(prices.pricingSettings.designFee)}
-          hint="Per print order"
-        />
-        <StatTile
-          icon={Zap}
-          label="Rush fee"
-          value={prices && formatMoney(prices.pricingSettings.rushFee)}
-          hint="Per rush order"
-        />
-      </SimpleGrid>
+      {runsShop ? (
+        <SimpleGrid columns={{ base: 2, lg: 4 }} gap={{ base: "3", md: "4" }}>
+          <StatTile
+            icon={Banknote}
+            label="Money in today"
+            value={todayRow && formatMoney(todayRow.total)}
+            hint="Till sales and print orders"
+          />
+          <StatTile
+            icon={CalendarDays}
+            label="Last 7 days"
+            value={report && formatMoney(report.money.total)}
+            hint="Money in, less refunds"
+          />
+          <StatTile
+            icon={TrendingUp}
+            label="Profit, 7 days"
+            value={report && formatMoney(report.margin.profit)}
+            hint={
+              report && profitPercent(report.margin.revenue, report.margin.profit) !== null
+                ? `${profitPercent(report.margin.revenue, report.margin.profit)}% of what was sold`
+                : "On what was sold"
+            }
+          />
+          <StatTile
+            icon={ReceiptText}
+            label="Still owed"
+            value={report && formatMoney(report.unpaid.total)}
+            hint={
+              report
+                ? `${report.unpaid.count} unpaid print ${report.unpaid.count === 1 ? "order" : "orders"}`
+                : "Unpaid print orders"
+            }
+          />
+        </SimpleGrid>
+      ) : (
+        <SimpleGrid columns={{ base: 2, lg: 4 }} gap={{ base: "3", md: "4" }}>
+          <StatTile
+            icon={Shirt}
+            label="T-shirts on sale"
+            value={productList?.length.toString()}
+            hint="Active products"
+          />
+          <StatTile
+            icon={Printer}
+            label="Print prices set"
+            value={
+              prices && `${prices.printPrices.length} of ${PRINT_SLOT_COUNT}`
+            }
+            hint="Sizes A6 to A3"
+          />
+          <StatTile
+            icon={Palette}
+            label="Design fee"
+            value={prices && formatMoney(prices.pricingSettings.designFee)}
+            hint="Per print order"
+          />
+          <StatTile
+            icon={Zap}
+            label="Rush fee"
+            value={prices && formatMoney(prices.pricingSettings.rushFee)}
+            hint="Per rush order"
+          />
+        </SimpleGrid>
+      )}
+
+      {runsShop && (
+        <Grid
+          templateColumns={{ base: "1fr", xl: "2fr 1fr" }}
+          gap="6"
+          alignItems="stretch"
+        >
+          <Panel
+            title="Money in, last 7 days"
+            action={<ViewAll href="/reports">Reports</ViewAll>}
+          >
+            <DailyMoneyChart days={report?.days} />
+          </Panel>
+          <Panel title="How customers paid">
+            <PaymentMethodBars methods={report?.byMethod} />
+          </Panel>
+        </Grid>
+      )}
 
       <Grid
         templateColumns={{
           base: "1fr",
-          xl: hasSideColumn ? "2fr 1fr" : "1fr 1fr",
+          xl: runsShop ? "2fr 1fr" : "1fr 1fr",
         }}
         gap="6"
         alignItems="start"
       >
-        {hasSideColumn ? (
+        {runsShop ? (
           <Stack gap="6" minWidth="0">
             <PriceList role={role} products={productList} />
             <PrintPriceTable pricing={prices} />
@@ -168,20 +236,9 @@ export function DashboardPage() {
             <LowStock variants={lowStock.data?.lowStock} />
           </>
         )}
-        {hasSideColumn && (
+        {runsShop && (
           <Stack gap="6" minWidth="0">
             <LowStock variants={lowStock.data?.lowStock} />
-            {/* Waits for the staff list too, so "Add your staff" never shows as not done while it loads. */}
-            {productList && prices && (!isOwner || staff.data) && (
-              <SetupChecklist
-                role={role}
-                products={productList}
-                pricing={prices}
-                staffCount={
-                  staff.data?.users.filter((user) => user.active).length ?? null
-                }
-              />
-            )}
             {isOwner && <RecentChanges entries={audit.data?.auditLog.items} />}
             {isOwner && <Team users={staff.data?.users} />}
           </Stack>
@@ -195,7 +252,7 @@ function ViewAll({
   href,
   children,
 }: {
-  href: "/products" | "/pricing" | "/stock" | "/audit" | "/staff";
+  href: "/products" | "/pricing" | "/stock" | "/audit" | "/staff" | "/reports";
   children: string;
 }) {
   return (
@@ -376,81 +433,6 @@ function PrintPriceTable({ pricing }: { pricing: PricingQuery | undefined }) {
           </Table.Body>
         </Table.Root>
       )}
-    </Panel>
-  );
-}
-
-/** What is still missing before the shop can sell. Gone once everything is done. */
-function SetupChecklist({
-  role,
-  products,
-  pricing,
-  staffCount,
-}: {
-  role: Role;
-  products: ProductsQuery["products"];
-  pricing: PricingQuery;
-  staffCount: number | null;
-}) {
-  const steps = setupSteps({
-    role,
-    productCount: products.length,
-    printPrices: pricing.printPrices,
-    designFee: pricing.pricingSettings.designFee,
-    rushFee: pricing.pricingSettings.rushFee,
-    staffCount,
-  });
-  const done = steps.filter((step) => step.done).length;
-  if (done === steps.length) return null;
-  return (
-    <Panel title="Finish setting up">
-      <Stack gap="4">
-        <Stack gap="1.5">
-          <Text fontSize="sm" color="fg.muted">
-            {done} of {steps.length} done
-          </Text>
-          <Progress.Root
-            value={(done / steps.length) * 100}
-            size="sm"
-            borderRadius="full"
-          >
-            <Progress.Track borderRadius="full">
-              <Progress.Range />
-            </Progress.Track>
-          </Progress.Root>
-        </Stack>
-        <Stack gap="1">
-          {steps.map((step) => (
-            <NextLink key={step.label} href={step.href}>
-              <HStack
-                gap="3"
-                paddingX="2"
-                paddingY="2"
-                borderRadius="lg"
-                _hover={{ background: "bg.muted" }}
-                color={step.done ? "fg.subtle" : "fg"}
-                data-testid="setup-step"
-                data-done={step.done}
-              >
-                <Box
-                  color={step.done ? "green.500" : "fg.subtle"}
-                  flexShrink={0}
-                >
-                  {step.done ? <CircleCheck size={18} /> : <Circle size={18} />}
-                </Box>
-                <Text
-                  fontSize="sm"
-                  flex="1"
-                  textDecoration={step.done ? "line-through" : "none"}
-                >
-                  {step.label}
-                </Text>
-                {!step.done && <ArrowRight size={14} />}
-              </HStack>
-            </NextLink>
-          ))}
-        </Stack>
-      </Stack>
     </Panel>
   );
 }

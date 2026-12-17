@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { greeting, marginPercent, setupSteps } from '../summary';
+import { axisTicks, compactMoney, dayLabel, greeting, marginPercent } from '../summary';
 
 // Tanzania is UTC+3 all year.
 describe('greeting', () => {
@@ -19,29 +19,29 @@ describe('marginPercent', () => {
   });
 });
 
-describe('setupSteps', () => {
-  const empty = { productCount: 0, printPrices: [], designFee: 0, rushFee: 0, staffCount: 1 };
-
-  it('lists staff for the Owner only', () => {
-    expect(setupSteps({ role: 'OWNER', ...empty }).map((step) => step.label)).toContain('Add your staff');
-    expect(setupSteps({ role: 'MANAGER', ...empty, staffCount: null }).map((step) => step.label)).not.toContain('Add your staff');
+describe('axisTicks', () => {
+  it('steps in round amounts to just above the largest day', () => {
+    expect(axisTicks(59_000)).toEqual([0, 20_000, 40_000, 60_000]);
+    expect(axisTicks(250_000)).toEqual([0, 100_000, 200_000, 300_000]);
+    expect(axisTicks(60_000)).toEqual([0, 20_000, 40_000, 60_000]);
   });
 
-  it('ticks off what is filled in', () => {
-    const steps = setupSteps({
-      role: 'OWNER',
-      productCount: 1,
-      printPrices: [{ printSize: 'A4', sides: 1 }],
-      designFee: 5_000,
-      rushFee: 0,
-      staffCount: 3,
-    });
-    expect(Object.fromEntries(steps.map((step) => [step.label, step.done]))).toEqual({
-      'Add your first t-shirt': true,
-      'Set all 8 print prices': false,
-      'Set the design fee': true,
-      'Set the rush fee': false,
-      'Add your staff': true,
-    });
+  it('still draws a scale for a week with no money', () => {
+    expect(axisTicks(0)).toEqual([0, 500, 1_000]);
+  });
+});
+
+describe('compactMoney', () => {
+  it('shortens thousands and millions for chart labels', () => {
+    expect(compactMoney(800)).toBe('800');
+    expect(compactMoney(59_000)).toBe('59k');
+    expect(compactMoney(12_500)).toBe('12.5k');
+    expect(compactMoney(1_250_000)).toBe('1.3M');
+  });
+});
+
+describe('dayLabel', () => {
+  it('names the shop date, whatever the computer clock', () => {
+    expect(dayLabel('2026-12-17')).toBe('Thu 17 Dec');
   });
 });
