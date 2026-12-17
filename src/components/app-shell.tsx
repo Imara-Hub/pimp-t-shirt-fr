@@ -15,7 +15,7 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react';
-import { ChevronRight, LogOut, Menu as MenuIcon } from 'lucide-react';
+import { ChevronDown, LogOut, Menu as MenuIcon } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { MeDocument } from '@/features/auth/documents';
@@ -68,19 +68,20 @@ export function AppShell({ children }: { children: ReactNode }) {
           position="sticky"
           top="0"
           zIndex="sticky"
-          background="rgba(255, 255, 255, 0.75)"
+          background="rgba(255, 255, 255, 0.85)"
           backdropFilter="blur(16px) saturate(180%)"
           borderBottomWidth="1px"
           borderColor="border.muted"
+          boxShadow="0 1px 12px -6px rgba(15, 23, 42, 0.12)"
         >
-          <Flex height="16" alignItems="center" justifyContent="space-between" gap="4" paddingX={{ base: '3', md: '8' }}>
-            <HStack gap="2" display={{ base: 'flex', lg: 'none' }} minWidth="0">
-              <IconButton variant="ghost" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
+          <Flex height="16" alignItems="center" justifyContent="space-between" gap="3" paddingX={{ base: '3', md: '8' }}>
+            <HStack gap="2" minWidth="0">
+              <IconButton variant="ghost" display={{ base: 'flex', lg: 'none' }} aria-label="Open menu" onClick={() => setMenuOpen(true)}>
                 <MenuIcon />
               </IconButton>
-              <Logo size="10" />
+              <Logo size="10" display={{ base: 'none', sm: 'block', lg: 'none' }} />
+              <PageTitle />
             </HStack>
-            <Breadcrumb />
             {me && <UserMenu me={me} onSignOut={signOut} />}
           </Flex>
         </Box>
@@ -138,22 +139,35 @@ function SidebarContent({ me, onSignOut, onNavigate }: { me: Me | undefined; onS
   );
 }
 
-/** Where you are ("Catalogue › Products") and today's date, on large screens. */
-function Breadcrumb() {
+/** The page you are on, with its menu icon, and today's date (the date from tablets up). */
+function PageTitle() {
   const page = findPage(usePathname());
+  if (!page) return null;
+  const Icon = page.icon;
   return (
-    <Stack gap="0" display={{ base: 'none', lg: 'flex' }}>
-      {page && (
-        <HStack gap="1" fontSize="sm">
-          <Text color="fg.muted">{page.group}</Text>
-          <ChevronRight size={14} color="var(--chakra-colors-fg-subtle)" />
-          <Text fontWeight="semibold">{page.item.label}</Text>
-        </HStack>
-      )}
-      <Text fontSize="xs" color="fg.subtle">
-        {dateFormat.format(new Date())}
-      </Text>
-    </Stack>
+    <HStack gap="3" minWidth="0" data-testid="page-title">
+      <Flex
+        width="9"
+        height="9"
+        flexShrink={0}
+        alignItems="center"
+        justifyContent="center"
+        borderRadius="lg"
+        background="brand.subtle"
+        color="brand.solid"
+        display={{ base: 'none', lg: 'flex' }}
+      >
+        <Icon size={18} />
+      </Flex>
+      <Stack gap="0" minWidth="0">
+        <Text fontWeight="bold" fontSize={{ base: 'md', lg: 'lg' }} lineHeight="short" truncate>
+          {page.label}
+        </Text>
+        <Text fontSize="xs" color="fg.subtle" lineHeight="short" display={{ base: 'none', md: 'block' }}>
+          {dateFormat.format(new Date())}
+        </Text>
+      </Stack>
+    </HStack>
   );
 }
 
@@ -187,6 +201,9 @@ function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
               {ROLE_LABELS[me.role]}
             </Text>
           </Stack>
+          <Box as="span" color="fg.subtle" display={{ base: 'none', sm: 'block' }}>
+            <ChevronDown size={16} />
+          </Box>
         </HStack>
       </Menu.Trigger>
       <Portal>

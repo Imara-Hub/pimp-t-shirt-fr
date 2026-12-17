@@ -30,12 +30,12 @@ describe('navGroupsFor', () => {
 });
 
 describe('findPage', () => {
-  it('finds the group and page for an address, including pages under it', () => {
-    expect(findPage('/products')?.group).toBe('Catalogue');
-    expect(findPage('/audit/anything')?.item.label).toBe('Audit log');
-    expect(findPage('/')?.item.label).toBe('Dashboard');
+  it('finds the page for an address, including pages under it', () => {
+    expect(findPage('/products')?.label).toBe('Products');
+    expect(findPage('/audit/anything')?.label).toBe('Audit log');
+    expect(findPage('/')?.label).toBe('Dashboard');
     expect(isActive('/', '/products')).toBe(false);
     expect(isActive('/stock', '/stock-history')).toBe(false);
-    expect(findPage('/stock-history')?.item.label).toBe('Stock history');
+    expect(findPage('/stock-history')?.label).toBe('Stock history');
   });
 });

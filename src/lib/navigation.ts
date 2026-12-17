@@ -89,10 +89,10 @@ export function isActive(path: AppPath, pathname: string): boolean {
 }
 
 /** The group and page for the current address, for the top bar. */
-export function findPage(pathname: string): { group: string; item: NavItem } | null {
+export function findPage(pathname: string): NavItem | null {
   for (const group of NAV_GROUPS) {
     const item = group.items.find((candidate) => isActive(candidate.path, pathname));
-    if (item) return { group: group.label, item };
+    if (item) return item;
   }
   return null;
 }
