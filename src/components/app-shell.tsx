@@ -26,6 +26,7 @@ import { formatPhone } from '@/lib/phone';
 import { SHOP_TIME_ZONE } from '@/lib/time';
 import { ROLE_LABELS } from '@/lib/roles';
 import { Logo } from './logo';
+import { LowStockBell } from './low-stock-bell';
 import { NavLinks } from './nav-links';
 
 const SIDEBAR_WIDTH = '64';
@@ -82,7 +83,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Logo size="10" display={{ base: 'none', sm: 'block', lg: 'none' }} />
               <PageTitle />
             </HStack>
-            {me && <UserMenu me={me} onSignOut={signOut} />}
+            {me && (
+              <HStack gap="2">
+                <LowStockBell />
+                <UserMenu me={me} onSignOut={signOut} />
+              </HStack>
+            )}
           </Flex>
         </Box>
         <Container as="main" maxWidth="6xl" paddingX={{ base: '4', md: '8' }} paddingY={{ base: '6', md: '8' }}>

@@ -3,8 +3,6 @@
 import { useQuery } from "@apollo/client/react";
 import {
   Badge,
-  Box,
-  Flex,
   Grid,
   Heading,
   HStack,
@@ -30,17 +28,11 @@ import { ErrorAlert } from "@/components/error-alert";
 import { Panel } from "@/components/panel";
 import { StatTile } from "@/components/stat-tile";
 import { MeDocument } from "@/features/auth/documents";
-import { AuditLogDocument } from "@/features/audit/documents";
-import { ACTION_LABELS, actorLabel } from "@/features/audit/labels";
-import { formatTime } from "@/lib/time";
 import {
   PricingDocument,
   ProductsDocument,
 } from "@/features/catalogue/documents";
-import { LowStockDocument } from "@/features/stock/documents";
-import { stockLevel, variantLabel, type Variant } from "@/features/stock/stock";
 import type {
-  AuditLogQuery,
   PricingQuery,
   ProductsQuery,
   Role,
@@ -61,11 +53,10 @@ import { shopToday } from "@/lib/time";
 import { DailyMoneyChart, PaymentMethodBars } from "./charts";
 import { greeting, marginPercent, PRINT_SLOT_COUNT } from "./summary";
 
-/** What each role needs at a glance: prices for everyone; the week's money in charts and, for the Owner, recent changes. */
+/** What each role needs at a glance: prices for everyone; the week's money in charts for the people who run the shop. Low stock is the bell in the top bar. */
 export function DashboardPage() {
   const me = useQuery(MeDocument).data?.me;
   const role = me?.role;
-  const isOwner = role === "OWNER";
   const runsShop = !!role && isManager(role);
   const today = shopToday();
   // Always refreshed on open: other pages change this data, and the products list here is its own cache entry.
@@ -77,19 +68,10 @@ export function DashboardPage() {
     skip: !role,
     fetchPolicy: "cache-and-network",
   });
-  const lowStock = useQuery(LowStockDocument, {
-    skip: !role,
-    fetchPolicy: "cache-and-network",
-  });
   // The last seven shop days, today included: the chart, the tiles and the payment split.
   const week = useQuery(ReportDocument, {
     variables: { input: { from: addDays(today, -6), to: today } },
     skip: !runsShop,
-    fetchPolicy: "cache-and-network",
-  });
-  const audit = useQuery(AuditLogDocument, {
-    variables: { first: 5 },
-    skip: !isOwner,
     fetchPolicy: "cache-and-network",
   });
 
@@ -98,9 +80,7 @@ export function DashboardPage() {
   const error =
     products.error ??
     pricing.error ??
-    lowStock.error ??
-    week.error ??
-    audit.error;
+    week.error;
   const productList = products.data?.products;
   const prices = pricing.data;
   const report = week.data?.report;
@@ -209,31 +189,12 @@ export function DashboardPage() {
       )}
 
       <Grid
-        templateColumns={{
-          base: "1fr",
-          xl: runsShop ? "2fr 1fr" : "1fr 1fr",
-        }}
+        templateColumns={{ base: "1fr", xl: "1fr 1fr" }}
         gap="6"
         alignItems="start"
       >
-        {runsShop ? (
-          <Stack gap="6" minWidth="0">
-            <PriceList role={role} products={productList} />
-            <PrintPriceTable pricing={prices} />
-          </Stack>
-        ) : (
-          <>
-            <PriceList role={role} products={productList} />
-            <PrintPriceTable pricing={prices} />
-            <LowStock variants={lowStock.data?.lowStock} />
-          </>
-        )}
-        {runsShop && (
-          <Stack gap="6" minWidth="0">
-            <LowStock variants={lowStock.data?.lowStock} />
-            {isOwner && <RecentChanges entries={audit.data?.auditLog.items} />}
-          </Stack>
-        )}
+        <PriceList role={role} products={productList} />
+        <PrintPriceTable pricing={prices} />
       </Grid>
     </Stack>
   );
@@ -243,7 +204,7 @@ function ViewAll({
   href,
   children,
 }: {
-  href: "/products" | "/pricing" | "/stock" | "/audit" | "/reports";
+  href: "/products" | "/pricing" | "/reports";
   children: string;
 }) {
   return (
@@ -423,103 +384,6 @@ function PrintPriceTable({ pricing }: { pricing: PricingQuery | undefined }) {
             ))}
           </Table.Body>
         </Table.Root>
-      )}
-    </Panel>
-  );
-}
-
-function RecentChanges({
-  entries,
-}: {
-  entries: AuditLogQuery["auditLog"]["items"] | undefined;
-}) {
-  return (
-    <Panel
-      title="Recent changes"
-      action={<ViewAll href="/audit">Audit log</ViewAll>}
-    >
-      {!entries ? (
-        <Skeleton height="24" />
-      ) : entries.length === 0 ? (
-        <Text color="fg.muted" fontSize="sm">
-          Nothing has changed yet.
-        </Text>
-      ) : (
-        <Stack gap="3">
-          {entries.map((entry) => (
-            <HStack key={entry.id} gap="3" alignItems="flex-start">
-              <Box
-                width="2"
-                height="2"
-                marginTop="1.5"
-                borderRadius="full"
-                background="brand.solid"
-                flexShrink={0}
-              />
-              <Stack gap="0" minWidth="0">
-                <Text fontSize="sm" fontWeight="medium">
-                  {ACTION_LABELS[entry.action]}
-                </Text>
-                <Text fontSize="xs" color="fg.muted">
-                  {actorLabel(entry.actorName)} ·{" "}
-                  {formatTime(entry.createdAt)}
-                </Text>
-              </Stack>
-            </HStack>
-          ))}
-        </Stack>
-      )}
-    </Panel>
-  );
-}
-
-/** Most low sizes and colours listed; the rest are counted. */
-const LOW_STOCK_SHOWN = 6;
-
-/** Sizes and colours at or below their low-stock level, emptiest first. */
-function LowStock({ variants }: { variants: Variant[] | undefined }) {
-  return (
-    <Panel
-      title="Low stock"
-      action={<ViewAll href="/stock">Stock levels</ViewAll>}
-    >
-      {!variants ? (
-        <Skeleton height="24" />
-      ) : variants.length === 0 ? (
-        <Text color="fg.muted" fontSize="sm">
-          Every size and colour is above its low-stock level.
-        </Text>
-      ) : (
-        <Stack gap="2">
-          {variants.slice(0, LOW_STOCK_SHOWN).map((variant) => (
-            <Flex
-              key={variant.id}
-              justifyContent="space-between"
-              alignItems="center"
-              gap="3"
-              data-testid="low-stock-row"
-            >
-              <Text fontSize="sm" truncate>
-                {variantLabel(variant)}
-              </Text>
-              <Badge
-                size="sm"
-                variant="subtle"
-                flexShrink={0}
-                colorPalette={stockLevel(variant) === "out" ? "red" : "orange"}
-              >
-                {stockLevel(variant) === "out"
-                  ? "Out"
-                  : `${variant.available} left`}
-              </Badge>
-            </Flex>
-          ))}
-          {variants.length > LOW_STOCK_SHOWN && (
-            <Text fontSize="xs" color="fg.muted">
-              and {variants.length - LOW_STOCK_SHOWN} more
-            </Text>
-          )}
-        </Stack>
       )}
     </Panel>
   );
