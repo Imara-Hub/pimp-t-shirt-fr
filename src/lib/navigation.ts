@@ -3,6 +3,7 @@ import {
   ClipboardList,
   Clock,
   Contact,
+  Factory,
   History,
   LayoutDashboard,
   Printer,
@@ -43,6 +44,10 @@ const NAV_GROUPS: NavGroup[] = [
       { path: '/shifts', label: 'Shifts', icon: CalendarClock },
       { path: '/customers', label: 'Customers', icon: Contact },
     ],
+  },
+  {
+    label: 'Workshop',
+    items: [{ path: '/production', label: 'Production', icon: Factory }],
   },
   {
     label: 'Catalogue',

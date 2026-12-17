@@ -22,6 +22,8 @@ export function printOrder(
     id: 'po-1',
     number: 'P-000001',
     status: 'OPEN',
+    stage: 'WAITING',
+    overdue: false,
     customer: CUSTOMER,
     productName: 'Classic round neck',
     colour: 'Black',

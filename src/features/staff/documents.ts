@@ -8,6 +8,10 @@ export const StaffFieldsFragment = graphql(`
     phone
     role
     active
+    salesThisMonth {
+      count
+      total
+    }
   }
 `);
 

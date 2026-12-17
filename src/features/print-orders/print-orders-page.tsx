@@ -1,13 +1,14 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
-import { Button, Card, Flex, HStack, Stack, Switch, Text } from '@chakra-ui/react';
+import { Button, Card, Flex, HStack, Stack, Text } from '@chakra-ui/react';
 import { Plus, Printer } from 'lucide-react';
 import NextLink from 'next/link';
 import { useState } from 'react';
 import { CursorPages, PageItems, type PageSlot } from '@/components/cursor-pages';
 import { EmptyNotice } from '@/components/empty-notice';
 import { FilterSelect } from '@/components/filter-select';
+import { LabeledSwitch } from '@/components/labeled-switch';
 import { ListRow } from '@/components/list-row';
 import { PageHeader } from '@/components/page-header';
 import { MeDocument } from '@/features/auth/documents';
@@ -58,14 +59,11 @@ export function PrintOrdersPage() {
           options={STATUS_OPTIONS}
           onChange={(status) => setFilter((current) => ({ ...current, status }))}
         />
-        <Switch.Root
+        <LabeledSwitch
+          label="With a balance only"
           checked={filter.unpaidOnly}
-          onCheckedChange={(details) => setFilter((current) => ({ ...current, unpaidOnly: details.checked }))}
-        >
-          <Switch.HiddenInput />
-          <Switch.Control />
-          <Switch.Label whiteSpace="nowrap">With a balance only</Switch.Label>
-        </Switch.Root>
+          onChange={(unpaidOnly) => setFilter((current) => ({ ...current, unpaidOnly }))}
+        />
       </Flex>
       <Card.Root borderRadius="2xl" borderWidth="0">
         <Stack gap="0">

@@ -14,7 +14,7 @@ import { formatMoney } from '@/lib/money';
 import { PAYMENT_LABELS } from '@/lib/payments';
 import { formatPhone } from '@/lib/phone';
 import { formatTime } from '@/lib/time';
-import { refundSchema } from '@/lib/validation/sale';
+import { reasonSchema } from '@/lib/validation/reason';
 import type { Sale } from './cart';
 import { RefundSaleDocument } from './documents';
 
@@ -70,8 +70,18 @@ export function SaleDetails({ sale, change }: { sale: Sale; change?: number | nu
   );
 }
 
-/** A sold sale's details; Owner and Manager can refund it from here. */
-export function SaleDialog({ sale, canRefund, onClose }: { sale: Sale; canRefund: boolean; onClose: () => void }) {
+/** A sold sale's details; Owner and Manager can refund it from here. `onRefunded` lets the opener update its own figures. */
+export function SaleDialog({
+  sale,
+  canRefund,
+  onClose,
+  onRefunded,
+}: {
+  sale: Sale;
+  canRefund: boolean;
+  onClose: () => void;
+  onRefunded?: () => void;
+}) {
   const [refunding, setRefunding] = useState(false);
   return (
     <>
@@ -98,7 +108,10 @@ export function SaleDialog({ sale, canRefund, onClose }: { sale: Sale; canRefund
           sale={sale}
           onClose={() => setRefunding(false)}
           // This dialog shows the sale as it was opened; closing it shows the refunded sale in the list.
-          onRefunded={onClose}
+          onRefunded={() => {
+            onRefunded?.();
+            onClose();
+          }}
         />
       )}
     </>
@@ -113,7 +126,7 @@ function RefundDialog({ sale, onClose, onRefunded }: { sale: Sale; onClose: () =
   const [refund, { loading }] = useMutation(RefundSaleDocument, { refetchQueries: [MyShiftDocument] });
 
   async function submit() {
-    const parsed = refundSchema.safeParse({ reason });
+    const parsed = reasonSchema.safeParse({ reason });
     if (!parsed.success) return errors.showInvalid(parsed.error);
     if (await errors.attempt(() => refund({ variables: { id: sale.id, input: parsed.data } }))) onRefunded();
   }

@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from '@apollo/client/react';
 import { Avatar, Badge, Box, Button, Card, Flex, HStack, Skeleton, Stack, Text } from '@chakra-ui/react';
-import { KeyRound, Pencil, UserCheck, UserMinus, UserPlus } from 'lucide-react';
+import { KeyRound, Pencil, Receipt, UserCheck, UserMinus, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { ErrorAlert } from '@/components/error-alert';
 import { PageHeader } from '@/components/page-header';
@@ -18,8 +18,9 @@ import {
   ResetPinDialog,
   type StaffMember,
 } from './staff-dialogs';
+import { monthSalesLabel, StaffSalesDialog } from './staff-sales-dialog';
 
-type OpenDialog = { kind: 'edit' | 'pin' | 'deactivate'; member: StaffMember } | null;
+type OpenDialog = { kind: 'edit' | 'pin' | 'deactivate' | 'sales'; member: StaffMember } | null;
 
 export function StaffPage() {
   const { data, error } = useQuery(StaffDocument);
@@ -63,6 +64,7 @@ export function StaffPage() {
                   key={member.id}
                   member={member}
                   isMe={member.id === meData?.me.id}
+                  onSales={() => setDialog({ kind: 'sales', member })}
                   onEdit={() => setDialog({ kind: 'edit', member })}
                   onResetPin={() => setDialog({ kind: 'pin', member })}
                   onDeactivate={() => setDialog({ kind: 'deactivate', member })}
@@ -82,6 +84,7 @@ export function StaffPage() {
       {dialog?.kind === 'edit' && <EditStaffDialog member={dialog.member} onClose={close} />}
       {dialog?.kind === 'pin' && <ResetPinDialog member={dialog.member} onClose={close} />}
       {dialog?.kind === 'deactivate' && <DeactivateStaffDialog member={dialog.member} onClose={close} />}
+      {dialog?.kind === 'sales' && <StaffSalesDialog member={dialog.member} onClose={close} />}
     </>
   );
 }
@@ -89,13 +92,16 @@ export function StaffPage() {
 interface StaffRowProps {
   member: StaffMember;
   isMe: boolean;
+  onSales: () => void;
   onEdit: () => void;
   onResetPin: () => void;
   onDeactivate: () => void;
   onReactivate: () => void;
 }
 
-function StaffRow({ member, isMe, onEdit, onResetPin, onDeactivate, onReactivate }: StaffRowProps) {
+function StaffRow({ member, isMe, onSales, onEdit, onResetPin, onDeactivate, onReactivate }: StaffRowProps) {
+  // Print operators do not sell at the till.
+  const sells = member.role !== 'PRINT_OPERATOR';
   return (
     <Flex
       data-testid="staff-row"
@@ -131,10 +137,21 @@ function StaffRow({ member, isMe, onEdit, onResetPin, onDeactivate, onReactivate
           <Text fontSize="sm" color="fg.muted">
             {formatPhone(member.phone)}
           </Text>
+          {sells && member.salesThisMonth && (
+            <Text fontSize="sm" color="fg.muted" data-testid="staff-month-sales">
+              {monthSalesLabel(member.salesThisMonth)}
+            </Text>
+          )}
         </Box>
       </HStack>
 
       <HStack gap="1" flexWrap="wrap" marginLeft={{ base: '-2', md: '0' }} justifyContent={{ base: 'flex-start', md: 'flex-end' }}>
+        {sells && (
+          <Button size="xs" variant="ghost" onClick={onSales} aria-label={`Sales by ${member.name}`}>
+            <Receipt />
+            Sales
+          </Button>
+        )}
         <Button size="xs" variant="ghost" onClick={onEdit} aria-label={`Edit ${member.name}`}>
           <Pencil />
           Edit

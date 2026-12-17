@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery } from '@apollo/client/react';
-import { Box, Button, Card, Flex, Grid, HStack, SimpleGrid, Skeleton, Stack, Switch, Text } from '@chakra-ui/react';
+import { Box, Button, Card, Flex, Grid, HStack, SimpleGrid, Skeleton, Stack, Text } from '@chakra-ui/react';
 import { Printer } from 'lucide-react';
 import NextLink from 'next/link';
 import { useState, type ReactNode } from 'react';
@@ -9,6 +9,7 @@ import { AmountRow } from '@/components/amount-row';
 import { ViewDialog } from '@/components/dialog-shell';
 import { ErrorAlert } from '@/components/error-alert';
 import { CountField, DateField, SegmentedControl, SelectField, TextField } from '@/components/form/fields';
+import { LabeledSwitch } from '@/components/labeled-switch';
 import { PageHeader } from '@/components/page-header';
 import { PaymentRows } from '@/components/payment-rows';
 import type { Customer } from '@/features/customers/customer-dialogs';
@@ -187,11 +188,12 @@ export function NewPrintOrderPage() {
                 onChange={(dueDate) => set({ dueDate })}
                 error={errors.fieldErrors.dueDate}
               />
-              <Switch.Root checked={values.rush} onCheckedChange={(details) => set({ rush: details.checked })} paddingBottom="3">
-                <Switch.HiddenInput />
-                <Switch.Control />
-                <Switch.Label>Rush (adds the rush fee)</Switch.Label>
-              </Switch.Root>
+              <LabeledSwitch
+                label="Rush (adds the rush fee)"
+                checked={values.rush}
+                onChange={(rush) => set({ rush })}
+                paddingBottom="3"
+              />
             </SimpleGrid>
           </Section>
         </Stack>

@@ -1,23 +1,13 @@
 'use client';
 
 import { useMutation, useQuery } from '@apollo/client/react';
-import {
-  Badge,
-  Box,
-  Button,
-  Card,
-  Flex,
-  HStack,
-  Skeleton,
-  Stack,
-  Switch,
-  Text,
-} from '@chakra-ui/react';
+import { Badge, Box, Button, Card, Flex, HStack, Skeleton, Stack, Text } from '@chakra-ui/react';
 import { Pencil, Plus, PowerOff, RotateCcw, Shirt } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyNotice } from '@/components/empty-notice';
 import { ErrorAlert } from '@/components/error-alert';
 import { FilterSelect } from '@/components/filter-select';
+import { LabeledSwitch } from '@/components/labeled-switch';
 import { PageHeader } from '@/components/page-header';
 import { SearchBox } from '@/components/search-box';
 import type { ProductType } from '@/gql/graphql';
@@ -77,11 +67,7 @@ export function ProductsPage() {
           onChange={setType}
           width={{ base: 'full', md: '48' }}
         />
-        <Switch.Root checked={includeInactive} onCheckedChange={(details) => setIncludeInactive(details.checked)}>
-          <Switch.HiddenInput />
-          <Switch.Control />
-          <Switch.Label whiteSpace="nowrap">Show inactive</Switch.Label>
-        </Switch.Root>
+        <LabeledSwitch label="Show inactive" checked={includeInactive} onChange={setIncludeInactive} />
       </Flex>
 
       <ErrorAlert message={actionError ?? (error ? readGraphQLError(error).message : null)} marginBottom="4" />

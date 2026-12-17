@@ -1,7 +1,7 @@
 'use client';
 
 import { useFragment, useMutation } from '@apollo/client/react';
-import { Badge, Box, Button, HStack, Link, Separator, Stack, Text } from '@chakra-ui/react';
+import { Badge, Box, Button, Link, Separator, Stack, Text } from '@chakra-ui/react';
 import { CircleDollarSign, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { AmountRow } from '@/components/amount-row';
@@ -9,35 +9,40 @@ import { ViewDialog } from '@/components/dialog-shell';
 import { FormDialog } from '@/components/form-dialog';
 import { TextField } from '@/components/form/fields';
 import { PaymentRows } from '@/components/payment-rows';
+import { StageBadges } from '@/features/production/stage-badges';
 import { MyShiftDocument } from '@/features/shifts/documents';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { formatMoney } from '@/lib/money';
 import { PAYMENT_LABELS, toPayments, type PaymentRow } from '@/lib/payments';
 import { formatPhone } from '@/lib/phone';
 import { formatDate, formatTime } from '@/lib/time';
-import { refundSchema } from '@/lib/validation/sale';
+import { reasonSchema } from '@/lib/validation/reason';
 import { AddPrintOrderPaymentDocument, CancelPrintOrderDocument, PrintOrderFieldsFragment } from './documents';
 import { lineLabel, paymentProblem, placementsLabel, type PrintOrder } from './print-order';
 
-/** Open or Cancelled, plus Rush when it is. */
+/** Cancelled, or where an open order is in the workshop (with Overdue and Rush). */
 export function PrintOrderBadges({ order }: { order: PrintOrder }) {
+  if (order.status === 'CANCELLED') {
+    return (
+      <Badge colorPalette="red" variant="subtle">
+        Cancelled
+      </Badge>
+    );
+  }
+  return <StageBadges stage={order.stage} overdue={order.overdue} rush={order.rush} />;
+}
+
+/** The customer's design link and the order notes, when there are any. */
+export function DesignAndNotes({ designUrl, notes }: { designUrl?: string | null; notes?: string | null }) {
   return (
-    <HStack gap="1.5">
-      {order.status === 'CANCELLED' ? (
-        <Badge colorPalette="red" variant="subtle">
-          Cancelled
-        </Badge>
-      ) : (
-        <Badge colorPalette="blue" variant="subtle">
-          Open
-        </Badge>
+    <>
+      {designUrl && (
+        <Link href={designUrl} target="_blank" rel="noreferrer" color="brand.fg" fontSize="sm">
+          Open the design
+        </Link>
       )}
-      {order.rush && (
-        <Badge colorPalette="orange" variant="subtle">
-          Rush
-        </Badge>
-      )}
-    </HStack>
+      {notes && <Text fontSize="sm">{notes}</Text>}
+    </>
   );
 }
 
@@ -56,12 +61,7 @@ export function PrintOrderDetails({ order }: { order: PrintOrder }) {
           {placementsLabel(order.placements)}
         </Text>
       </Box>
-      {order.designUrl && (
-        <Link href={order.designUrl} target="_blank" rel="noreferrer" color="brand.fg" fontSize="sm">
-          Open the design
-        </Link>
-      )}
-      {order.notes && <Text fontSize="sm">{order.notes}</Text>}
+      <DesignAndNotes designUrl={order.designUrl} notes={order.notes} />
       <Stack gap="2">
         {order.lines.map((line, index) => (
           <AmountRow key={index} left={lineLabel(line)} right={formatMoney(line.lineTotal)} />
@@ -94,7 +94,7 @@ export function PrintOrderDetails({ order }: { order: PrintOrder }) {
 
 type Action = 'pay' | 'cancel' | null;
 
-/** An order's details, with Add payment while there is a balance and, for Owner and Manager, Cancel. */
+/** An order's details, with Add payment while there is a balance and, for Owner and Manager, Cancel until printing starts. */
 export function PrintOrderDialog({ order: opened, canCancel, onClose }: { order: PrintOrder; canCancel: boolean; onClose: () => void }) {
   const [action, setAction] = useState<Action>(null);
   // The order as it is now in the cache, so a payment taken here shows straight away.
@@ -108,7 +108,7 @@ export function PrintOrderDialog({ order: opened, canCancel, onClose }: { order:
         onClose={onClose}
         footer={
           <>
-            {canCancel && open && (
+            {canCancel && open && order.stage === 'WAITING' && (
               <Button variant="outline" colorPalette="red" onClick={() => setAction('cancel')}>
                 <Undo2 />
                 Cancel order
@@ -170,7 +170,7 @@ function CancelDialog({ order, onClose, onCancelled }: { order: PrintOrder; onCl
   const [cancel, { loading }] = useMutation(CancelPrintOrderDocument, { refetchQueries: [MyShiftDocument] });
 
   async function submit() {
-    const parsed = refundSchema.safeParse({ reason });
+    const parsed = reasonSchema.safeParse({ reason });
     if (!parsed.success) return errors.showInvalid(parsed.error);
     if (await errors.attempt(() => cancel({ variables: { id: order.id, input: parsed.data } }))) onCancelled();
   }

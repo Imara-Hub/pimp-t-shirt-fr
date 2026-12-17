@@ -5,6 +5,8 @@ export const PrintOrderFieldsFragment = graphql(`
     id
     number
     status
+    stage
+    overdue
     customer {
       id
       name

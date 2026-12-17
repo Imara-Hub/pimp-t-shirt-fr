@@ -1,22 +1,12 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
-import {
-  Box,
-  Button,
-  Card,
-  Flex,
-  HStack,
-  Skeleton,
-  Stack,
-  Switch,
-  Table,
-  Text,
-} from '@chakra-ui/react';
+import { Box, Button, Card, Flex, HStack, Skeleton, Stack, Table, Text } from '@chakra-ui/react';
 import { PackagePlus, Warehouse } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyNotice } from '@/components/empty-notice';
 import { ErrorAlert } from '@/components/error-alert';
+import { LabeledSwitch } from '@/components/labeled-switch';
 import { PageHeader } from '@/components/page-header';
 import { SearchBox } from '@/components/search-box';
 import { MeDocument } from '@/features/auth/documents';
@@ -72,11 +62,7 @@ export function StockPage() {
 
       <Flex direction={{ base: 'column', md: 'row' }} gap="3" marginBottom="4" alignItems={{ md: 'center' }}>
         <SearchBox label="Search stock" placeholder="Search by colour or SKU" value={search} onChange={setSearch} flex="1" />
-        <Switch.Root checked={lowOnly} onCheckedChange={(details) => setLowOnly(details.checked)}>
-          <Switch.HiddenInput />
-          <Switch.Control />
-          <Switch.Label whiteSpace="nowrap">Low and out only</Switch.Label>
-        </Switch.Root>
+        <LabeledSwitch label="Low and out only" checked={lowOnly} onChange={setLowOnly} />
       </Flex>
 
       <ErrorAlert message={error ? readGraphQLError(error).message : null} marginBottom="4" />

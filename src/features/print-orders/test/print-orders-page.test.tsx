@@ -60,6 +60,19 @@ describe('PrintOrdersPage', () => {
     expect(await screen.findByText('Paid in full')).toBeDefined();
   });
 
+  it('shows where the order is in the workshop, and offers no Cancel once printing started', async () => {
+    renderWithProviders(<PrintOrdersPage />, [
+      meMock('MANAGER'),
+      listMock({ status: 'OPEN', unpaidOnly: null }, [printOrder({ stage: 'PRINTING', overdue: true })]),
+    ]);
+    const row = await screen.findByTestId('print-order-row');
+    expect(within(row).getByText('Printing')).toBeDefined();
+    expect(within(row).getByText('Overdue')).toBeDefined();
+    await user().click(row);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByRole('button', { name: 'Cancel order' })).toBeNull();
+  });
+
   it('lets a Manager cancel with a reason', async () => {
     const cancelled = vi.fn(() => ({
       data: {
