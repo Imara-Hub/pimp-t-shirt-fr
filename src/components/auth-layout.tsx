@@ -24,7 +24,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
       ].join(', ')}
       backgroundSize="100% 100%, 100% 100%, 100% 100%, 22px 22px"
     >
-      <Logo />
+      <Logo size="24" borderRadius="2xl" boxShadow="md" />
       {children}
     </Flex>
   );

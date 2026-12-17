@@ -78,7 +78,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <IconButton variant="ghost" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
                 <MenuIcon />
               </IconButton>
-              <Logo />
+              <Logo size="10" />
             </HStack>
             <Breadcrumb />
             {me && <UserMenu me={me} onSignOut={signOut} />}
@@ -109,11 +109,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 /** Logo, the grouped menu, and who is logged in at the bottom. */
 function SidebarContent({ me, onSignOut, onNavigate }: { me: Me | undefined; onSignOut: () => void; onNavigate?: () => void }) {
   return (
-    <Flex direction="column" width="full" height="full" paddingX="3" paddingY="5" gap="7">
-      <Box paddingX="3">
-        <Logo />
-      </Box>
-      <Box flex="1" overflowY="auto">
+    <Flex direction="column" width="full" height="full" paddingX="3" paddingY="5" gap="5">
+      <Flex justifyContent="center">
+        <Logo size="24" framed={false} />
+      </Flex>
+      <Box flex="1" overflowY="auto" css={{ scrollbarWidth: 'thin' }}>
         {me && <NavLinks role={me.role} onNavigate={onNavigate} />}
       </Box>
       {me && (
