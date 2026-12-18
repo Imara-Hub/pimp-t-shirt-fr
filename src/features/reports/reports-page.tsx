@@ -95,16 +95,14 @@ function ReportBody({ report }: { report: Report | undefined }) {
       </SimpleGrid>
       {report && (
         <>
-          <SimpleGrid columns={{ base: 1, lg: 2 }} gap="5" alignItems="start">
-            <MethodsPanel byMethod={report.byMethod} total={report.money.total} />
-            <MarginPanel margin={report.margin} />
-          </SimpleGrid>
+          {/* Full-width blocks, in reading order: the money, the drawers it went through, what it earned, who still
+              owes, and the shelf. */}
+          <MethodsPanel byMethod={report.byMethod} total={report.money.total} />
           {report.days.length > 1 && <DaysPanel days={report.days} />}
-          <SimpleGrid columns={{ base: 1, lg: 2 }} gap="5" alignItems="start">
-            <UnpaidPanel unpaid={report.unpaid} />
-            <StockPanel stock={report.stock} />
-          </SimpleGrid>
           <ShiftsPanel shifts={report.shifts} difference={report.cashDifference} />
+          <MarginPanel margin={report.margin} />
+          <UnpaidPanel unpaid={report.unpaid} />
+          <StockPanel stock={report.stock} />
         </>
       )}
     </Stack>

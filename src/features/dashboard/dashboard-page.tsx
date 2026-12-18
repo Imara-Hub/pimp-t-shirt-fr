@@ -33,7 +33,6 @@ import {
   ProductsDocument,
 } from "@/features/catalogue/documents";
 import type {
-  PricingQuery,
   ProductsQuery,
   Role,
 } from "@/gql/graphql";
@@ -42,7 +41,6 @@ import { readGraphQLError } from "@/lib/graphql/errors";
 import { formatMoney } from "@/lib/money";
 import { useT } from "@/lib/i18n/i18n";
 import { DTF_SHEET_PRICE, DTF_SHEET_SIZE } from "@/lib/validation/print-order";
-import { AmountRow } from "@/components/amount-row";
 import { ReportDocument } from "@/features/reports/documents";
 import { addDays, marginPercent as profitPercent } from "@/features/reports/ranges";
 import { shopToday } from "@/lib/time";
@@ -186,14 +184,7 @@ export function DashboardPage() {
         </Grid>
       )}
 
-      <Grid
-        templateColumns={{ base: "1fr", xl: "1fr 1fr" }}
-        gap="6"
-        alignItems="start"
-      >
-        <PriceList role={role} products={productList} />
-        <PrintPrices pricing={prices} />
-      </Grid>
+      <PriceList role={role} products={productList} />
     </Stack>
   );
 }
@@ -335,24 +326,6 @@ function PriceList({
             })}
           </Table.Body>
         </Table.Root>
-      )}
-    </Panel>
-  );
-}
-
-/** What printing costs the customer: the DTF sheet and the order fees. */
-function PrintPrices({ pricing }: { pricing: PricingQuery | undefined }) {
-  const t = useT();
-  return (
-    <Panel title={t("dash.printPrices")}>
-      {!pricing ? (
-        <Skeleton height="24" />
-      ) : (
-        <Stack gap="2" data-testid="print-prices">
-          <AmountRow left={t("dash.sheetLine", { size: DTF_SHEET_SIZE })} right={formatMoney(DTF_SHEET_PRICE)} />
-          <AmountRow left={t("dash.designLine")} right={formatMoney(pricing.pricingSettings.designFee)} />
-          <AmountRow left={t("dash.rushLine")} right={formatMoney(pricing.pricingSettings.rushFee)} />
-        </Stack>
       )}
     </Panel>
   );
