@@ -34,7 +34,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           PIMP MY T-SHIRT
         </Heading>
       </Flex>
-      <Flex direction="column" alignItems="center" justifyContent="center" paddingX="5" paddingY="6" background="bg">
+      <Flex direction="column" alignItems="center" justifyContent="center" paddingX="5" paddingY="6" background={{ base: 'bg', sm: 'bg.subtle' }}>
         <Box display={{ base: 'block', lg: 'none' }} marginBottom="5">
           <Logo size="16" />
         </Box>
