@@ -21,10 +21,11 @@ import { useState, type ReactNode } from 'react';
 import { MeDocument } from '@/features/auth/documents';
 import type { MeQuery } from '@/gql/graphql';
 import { useAuth } from '@/lib/auth/auth-context';
+import { LOCALES, useLanguage, useT } from '@/lib/i18n/i18n';
 import { findPage } from '@/lib/navigation';
 import { formatPhone } from '@/lib/phone';
 import { SHOP_TIME_ZONE } from '@/lib/time';
-import { ROLE_LABELS } from '@/lib/roles';
+import { LanguageSwitch } from './language-switch';
 import { Logo } from './logo';
 import { LowStockBell } from './low-stock-bell';
 import { NavLinks } from './nav-links';
@@ -33,12 +34,6 @@ const SIDEBAR_WIDTH = '64';
 
 type Me = MeQuery['me'];
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  timeZone: SHOP_TIME_ZONE,
-});
 
 /** Light sidebar with the grouped menu on large screens; a glass top bar everywhere, with a menu drawer on phones. */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -46,6 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { data } = useQuery(MeDocument);
   const [menuOpen, setMenuOpen] = useState(false);
   const me = data?.me;
+  const t = useT();
 
   return (
     <Box minHeight="100dvh" background="#f5f7fc">
@@ -77,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           <Flex height="16" alignItems="center" justifyContent="space-between" gap="3" paddingX={{ base: '3', md: '8' }}>
             <HStack gap="2" minWidth="0">
-              <IconButton variant="ghost" display={{ base: 'flex', lg: 'none' }} aria-label="Open menu" onClick={() => setMenuOpen(true)}>
+              <IconButton variant="ghost" display={{ base: 'flex', lg: 'none' }} aria-label={t('shell.openMenu')} onClick={() => setMenuOpen(true)}>
                 <MenuIcon />
               </IconButton>
               <Logo size="10" display={{ base: 'none', sm: 'block', lg: 'none' }} />
@@ -85,6 +81,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             </HStack>
             {me && (
               <HStack gap="2">
+                <Box display={{ base: 'none', sm: 'block' }}>
+                  <LanguageSwitch />
+                </Box>
                 <LowStockBell />
                 <UserMenu me={me} onSignOut={signOut} />
               </HStack>
@@ -115,6 +114,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 /** Logo, the grouped menu, and who is logged in at the bottom. */
 function SidebarContent({ me, onSignOut, onNavigate }: { me: Me | undefined; onSignOut: () => void; onNavigate?: () => void }) {
+  const t = useT();
   return (
     <Flex direction="column" width="full" height="full" paddingX="3" paddingY="5" gap="5">
       <Flex justifyContent="center">
@@ -133,10 +133,10 @@ function SidebarContent({ me, onSignOut, onNavigate }: { me: Me | undefined; onS
               {me.name}
             </Text>
             <Text fontSize="xs" color="fg.muted">
-              {ROLE_LABELS[me.role]}
+              {t(`role.${me.role}`)}
             </Text>
           </Stack>
-          <IconButton variant="ghost" size="sm" color="fg.muted" aria-label="Log out" onClick={onSignOut}>
+          <IconButton variant="ghost" size="sm" color="fg.muted" aria-label={t('shell.logOut')} onClick={onSignOut}>
             <LogOut />
           </IconButton>
         </HStack>
@@ -148,7 +148,15 @@ function SidebarContent({ me, onSignOut, onNavigate }: { me: Me | undefined; onS
 /** The page you are on, with its menu icon, and today's date (the date from tablets up). */
 function PageTitle() {
   const page = findPage(usePathname());
+  const t = useT();
+  const language = useLanguage();
   if (!page) return null;
+  const today = new Intl.DateTimeFormat(LOCALES[language], {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: SHOP_TIME_ZONE,
+  }).format(new Date());
   const Icon = page.icon;
   return (
     <HStack gap="3" minWidth="0" data-testid="page-title">
@@ -167,10 +175,10 @@ function PageTitle() {
       </Flex>
       <Stack gap="0" minWidth="0">
         <Text fontWeight="bold" fontSize={{ base: 'md', lg: 'lg' }} lineHeight="short" truncate>
-          {page.label}
+          {t(page.label)}
         </Text>
         <Text fontSize="xs" color="fg.subtle" lineHeight="short" display={{ base: 'none', md: 'block' }}>
-          {dateFormat.format(new Date())}
+          {today}
         </Text>
       </Stack>
     </HStack>
@@ -179,12 +187,13 @@ function PageTitle() {
 
 /** Avatar button that opens the user's details and Log out. */
 function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
+  const t = useT();
   return (
     <Menu.Root positioning={{ placement: 'bottom-end' }}>
       <Menu.Trigger asChild>
         <HStack
           as="button"
-          aria-label="Account menu"
+          aria-label={t('shell.accountMenu')}
           gap="3"
           paddingY="1"
           paddingStart="1"
@@ -204,7 +213,7 @@ function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
               {me.name}
             </Text>
             <Text fontSize="xs" color="fg.muted" lineHeight="short">
-              {ROLE_LABELS[me.role]}
+              {t(`role.${me.role}`)}
             </Text>
           </Stack>
           <Box as="span" color="fg.subtle" display={{ base: 'none', sm: 'block' }}>
@@ -221,13 +230,16 @@ function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
                 {formatPhone(me.phone)}
               </Text>
               <Text fontSize="xs" color="brand.fg" fontWeight="semibold" marginTop="1">
-                {ROLE_LABELS[me.role]}
+                {t(`role.${me.role}`)}
               </Text>
             </Stack>
+            <Box display={{ base: 'block', sm: 'none' }} paddingX="2" paddingBottom="2">
+              <LanguageSwitch />
+            </Box>
             <Menu.Separator />
             <Menu.Item value="logout" color="fg.error" borderRadius="lg" onClick={onSignOut}>
               <LogOut size={16} />
-              Log out
+              {t('shell.logOut')}
             </Menu.Item>
           </Menu.Content>
         </Menu.Positioner>

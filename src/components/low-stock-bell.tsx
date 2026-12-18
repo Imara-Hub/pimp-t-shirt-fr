@@ -7,12 +7,14 @@ import NextLink from 'next/link';
 import { useState } from 'react';
 import { LowStockDocument } from '@/features/stock/documents';
 import { stockLevel, variantLabel } from '@/features/stock/stock';
+import { useT } from '@/lib/i18n/i18n';
 
 const SHOWN = 8;
 
 /** The bell in the top bar: a count of sizes and colours at or below their low-stock level, listed when opened. */
 export function LowStockBell() {
   const [open, setOpen] = useState(false);
+  const t = useT();
   // Checked again every minute, so a sale elsewhere in the shop shows up without a reload.
   const { data } = useQuery(LowStockDocument, { fetchPolicy: 'cache-and-network', pollInterval: 60_000 });
   const variants = data?.lowStock ?? [];
@@ -25,7 +27,7 @@ export function LowStockBell() {
           variant="ghost"
           borderRadius="full"
           position="relative"
-          aria-label={count === 0 ? 'Low stock: nothing low' : `Low stock: ${count} running low`}
+          aria-label={count === 0 ? t('bell.nothingLow') : t('bell.someLow', { count })}
           data-testid="low-stock-bell"
         >
           <Bell />
@@ -58,7 +60,7 @@ export function LowStockBell() {
             <Popover.Body padding="4">
               <Stack gap="3">
                 <Flex justifyContent="space-between" alignItems="center">
-                  <Text fontWeight="semibold">Low stock</Text>
+                  <Text fontWeight="semibold">{t('bell.title')}</Text>
                   {count > 0 && (
                     <Badge size="sm" colorPalette="red" variant="subtle">
                       {count}
@@ -67,7 +69,7 @@ export function LowStockBell() {
                 </Flex>
                 {count === 0 ? (
                   <Text fontSize="sm" color="fg.muted">
-                    Every size and colour is above its low-stock level.
+                    {t('bell.allFine')}
                   </Text>
                 ) : (
                   <Stack gap="2">
@@ -77,13 +79,13 @@ export function LowStockBell() {
                           {variantLabel(variant)}
                         </Text>
                         <Badge size="sm" variant="subtle" flexShrink={0} colorPalette={stockLevel(variant) === 'out' ? 'red' : 'orange'}>
-                          {stockLevel(variant) === 'out' ? 'Out' : `${variant.available} left`}
+                          {stockLevel(variant) === 'out' ? t('bell.out') : t('bell.left', { count: variant.available })}
                         </Badge>
                       </Flex>
                     ))}
                     {count > SHOWN && (
                       <Text fontSize="xs" color="fg.muted">
-                        and {count - SHOWN} more
+                        {t('bell.more', { count: count - SHOWN })}
                       </Text>
                     )}
                   </Stack>
@@ -91,7 +93,7 @@ export function LowStockBell() {
                 <Box borderTopWidth="1px" borderColor="border.muted" paddingTop="3">
                   <NextLink href="/stock" onClick={() => setOpen(false)}>
                     <Flex alignItems="center" gap="1" fontSize="sm" fontWeight="medium" color="brand.fg">
-                      Stock levels <ArrowRight size={14} />
+                      {t('bell.stockLink')} <ArrowRight size={14} />
                     </Flex>
                   </NextLink>
                 </Box>

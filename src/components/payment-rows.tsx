@@ -3,7 +3,8 @@
 import { Box, Button, Flex, HStack, IconButton, Stack, Text } from '@chakra-ui/react';
 import { Plus, Trash2 } from 'lucide-react';
 import { MoneyField, SelectField, TextField } from '@/components/form/fields';
-import { CASH_ROW, hasReference, PAYMENT_OPTIONS, type PaymentRow } from '@/lib/payments';
+import { useT } from '@/lib/i18n/i18n';
+import { CASH_ROW, hasReference, PAYMENT_METHODS, type PaymentRow } from '@/lib/payments';
 
 interface PaymentRowsProps {
   rows: PaymentRow[];
@@ -18,14 +19,16 @@ export function PaymentRows({ rows, onChange, singlePaysAll = false, error }: Pa
   const update = (index: number, change: Partial<PaymentRow>) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, ...change } : row)));
   const showAmounts = !singlePaysAll || rows.length > 1;
+  const t = useT();
+  const options = PAYMENT_METHODS.map((method) => ({ value: method, label: t(`payment.${method}`) }));
 
   return (
     <Stack gap="4">
       <Flex justifyContent="space-between" alignItems="center">
-        <Text fontWeight="semibold">Payment</Text>
+        <Text fontWeight="semibold">{t('payment.title')}</Text>
         <Button size="xs" variant="ghost" onClick={() => onChange([...rows, { ...CASH_ROW, method: 'MPESA' }])}>
           <Plus />
-          Split payment
+          {t('sell.split')}
         </Button>
       </Flex>
       {rows.map((row, index) => (
@@ -33,9 +36,9 @@ export function PaymentRows({ rows, onChange, singlePaysAll = false, error }: Pa
           <HStack gap="2" alignItems="flex-end">
             <Box flex="1">
               <SelectField
-                label={rows.length === 1 ? 'Paid by' : `Payment ${index + 1}`}
+                label={rows.length === 1 ? t('sell.paidBy') : t('payment.number', { index: index + 1 })}
                 value={row.method}
-                options={PAYMENT_OPTIONS}
+                options={options}
                 onChange={(method) => update(index, { method })}
               />
             </Box>
@@ -43,19 +46,19 @@ export function PaymentRows({ rows, onChange, singlePaysAll = false, error }: Pa
               <IconButton
                 variant="ghost"
                 size="xl"
-                aria-label={`Remove payment ${index + 1}`}
+                aria-label={t('payment.removeRow', { index: index + 1 })}
                 onClick={() => onChange(rows.filter((_, i) => i !== index))}
               >
                 <Trash2 />
               </IconButton>
             )}
           </HStack>
-          {showAmounts && <MoneyField label="Amount" value={row.amount} onChange={(amount) => update(index, { amount })} />}
+          {showAmounts && <MoneyField label={t('payment.amount')} value={row.amount} onChange={(amount) => update(index, { amount })} />}
           {hasReference(row.method) && (
             <TextField
-              label="Transaction ID (optional)"
+              label={t('sell.reference')}
               name={`reference-${index}`}
-              placeholder="e.g. QK12AB34CD"
+              placeholder={t('payment.referencePlaceholder')}
               value={row.reference}
               onChange={(reference) => update(index, { reference })}
             />

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { variant } from '@/features/stock/test/fixtures';
 import type { PaymentRow } from '@/lib/payments';
-import { addToCart, cartTotal, changeDue, leftToAdd, paymentsFor, saleProblem, setQuantity } from '../cart';
+import { addToCart, cartTotal, cashDue, changeDue, leftToAdd, paymentsFor, quickCash, saleProblem, setQuantity } from '../cart';
 
 const blackM = variant({ available: 2 });
 const whiteL = variant({ id: 'v-white-l', colour: 'White', size: 'L', sku: 'RN1-WHITE-L', available: 5 });
@@ -57,15 +57,28 @@ describe('payments', () => {
   });
 
   it('explains what is missing', () => {
-    expect(saleProblem([], [cash()])).toBe('Add a shirt first.');
-    expect(saleProblem(cart, [cash('10000'), cash('')])).toBe('Enter an amount for each payment, or remove it.');
-    expect(saleProblem(cart, [cash('10000'), cash('5000')])).toBe('TZS 15,000 still to pay.');
-    expect(saleProblem(cart, [cash('20000'), cash('20000')])).toBe('The payments are TZS 10,000 more than the total.');
+    expect(saleProblem([], [cash()])).toEqual({ key: 'sell.problemEmpty' });
+    expect(saleProblem(cart, [cash('10000'), cash('')])).toEqual({ key: 'sell.problemAmount' });
+    expect(saleProblem(cart, [cash('10000'), cash('5000')])).toEqual({ key: 'sell.problemRemaining', amount: 15_000 });
+    expect(saleProblem(cart, [cash('20000'), cash('20000')])).toEqual({ key: 'sell.problemOver', amount: 10_000 });
   });
 
   it('works out change from the cash handed over', () => {
     expect(changeDue('50000', [cash()], 30_000)).toBe(20_000);
     expect(changeDue('20000', [cash()], 30_000)).toBeNull();
     expect(changeDue('', [cash()], 30_000)).toBeNull();
+  });
+
+  it('offers round cash amounts above the amount due', () => {
+    expect(quickCash(36_000)).toEqual([40_000, 50_000, 100_000]);
+    expect(quickCash(15_000)).toEqual([20_000, 50_000, 100_000]);
+    expect(quickCash(100_000)).toEqual([]);
+    expect(quickCash(0)).toEqual([]);
+  });
+
+  it('knows how much of the total is cash', () => {
+    expect(cashDue([cash()], 30_000)).toBe(30_000);
+    expect(cashDue([cash('10000'), { method: 'MPESA', amount: '20000', reference: '' }], 30_000)).toBe(10_000);
+    expect(cashDue([{ method: 'MPESA', amount: '', reference: '' }], 30_000)).toBeNull();
   });
 });

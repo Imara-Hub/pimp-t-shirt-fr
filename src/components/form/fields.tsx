@@ -14,6 +14,7 @@ import {
   Text,
   type InputProps,
 } from '@chakra-ui/react';
+import { useT } from '@/lib/i18n/i18n';
 import { Eye, EyeOff, UserRound } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { formatAmount, moneyDigits } from '@/lib/money';
@@ -102,8 +103,9 @@ export function PhoneField({
   error,
   autoComplete = 'username',
 }: Omit<FieldProps, 'label'> & { autoComplete?: 'username' | 'off' }) {
+  const t = useT();
   return (
-    <FieldShell label="Phone number" error={error}>
+    <FieldShell label={t('field.phone')} error={error}>
       <InputGroup startElement={<Prefix>+255</Prefix>} startElementProps={{ paddingStart: '4' }}>
         <Input
           {...INPUT_PROPS}
@@ -212,7 +214,8 @@ export function SegmentedControl<V extends string | number>({
   /** Names the group for screen readers. */
   label: string;
   value: V;
-  options: readonly { value: V; label: string }[];
+  /** `title` is shown on hover, e.g. the full name behind a short label. */
+  options: readonly { value: V; label: string; title?: string }[];
   onChange: (value: V) => void;
 }) {
   return (
@@ -232,6 +235,7 @@ export function SegmentedControl<V extends string | number>({
             boxShadow={selected ? 'xs' : 'none'}
             color={selected ? 'brand.fg' : 'fg.muted'}
             fontWeight={selected ? 'bold' : 'medium'}
+            title={option.title}
             onClick={() => onChange(option.value)}
           >
             {option.label}
@@ -242,11 +246,11 @@ export function SegmentedControl<V extends string | number>({
   );
 }
 
-const PIN_LENGTH_OPTIONS = PIN_LENGTHS.map((length) => ({ value: length, label: `${length} digits` }));
-
 /** The 4 / 6 digits switch that sits beside a PIN label. */
 export function PinLengthToggle({ value, onChange }: { value: PinLength; onChange: (length: PinLength) => void }) {
-  return <SegmentedControl label="PIN length" value={value} options={PIN_LENGTH_OPTIONS} onChange={onChange} />;
+  const t = useT();
+  const options = PIN_LENGTHS.map((length) => ({ value: length, label: t('field.digits', { count: length }) }));
+  return <SegmentedControl label={t('field.pinLength')} value={value} options={options} onChange={onChange} />;
 }
 
 /** One white box per PIN digit, masked like a password, with its own eye button to show it. */
@@ -259,6 +263,7 @@ export function PinField({
   action,
 }: FieldProps & { length: PinLength; /** Shown beside the label, before the eye button. */ action?: ReactNode }) {
   const [shown, setShown] = useState(false);
+  const t = useT();
   return (
     <Field.Root invalid={Boolean(error)} gap="2">
       <Flex width="full" alignItems="center" gap="2">
@@ -272,7 +277,7 @@ export function PinField({
           borderRadius="full"
           color="fg.muted"
           onClick={() => setShown((current) => !current)}
-          aria-label={shown ? `Hide ${label}` : `Show ${label}`}
+          aria-label={t(shown ? 'field.hide' : 'field.show', { label })}
         >
           {shown ? <EyeOff /> : <Eye />}
         </IconButton>
@@ -293,7 +298,7 @@ export function PinField({
             <PinInput.Input
               key={index}
               index={index}
-              aria-label={`${label} digit ${index + 1}`}
+              aria-label={t('field.digit', { label, index: index + 1 })}
               // Start from zero width and share the row: an empty input otherwise asks for ~20 characters.
               flex="1"
               width="0"

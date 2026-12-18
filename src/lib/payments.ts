@@ -18,8 +18,6 @@ export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   BANK: 'Bank',
 };
 
-export const PAYMENT_OPTIONS = PAYMENT_METHODS.map((method) => ({ value: method, label: PAYMENT_LABELS[method] }));
-
 /** A payment as typed: `amount` holds digits only. */
 export interface PaymentRow {
   method: PaymentMethod;

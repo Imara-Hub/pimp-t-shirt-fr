@@ -1,13 +1,11 @@
 'use client';
 
 import { useApolloClient, useFragment, useMutation, useQuery } from '@apollo/client/react';
-import { Button, Card, Flex, Grid, HStack, IconButton, Skeleton, Stack, Text } from '@chakra-ui/react';
-import { Minus, Plus, ShoppingCart, Shirt, Trash2 } from 'lucide-react';
+import { Badge, Box, Button, Card, Flex, Grid, HStack, IconButton, Separator, Skeleton, Stack, Text } from '@chakra-ui/react';
+import { Minus, Plus, ShoppingBag, ShoppingCart, Shirt, Trash2, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { ViewDialog } from '@/components/dialog-shell';
 import { ErrorAlert } from '@/components/error-alert';
-import { MoneyField } from '@/components/form/fields';
-import { PaymentRows } from '@/components/payment-rows';
 import { PageHeader } from '@/components/page-header';
 import type { Customer } from '@/features/customers/customer-dialogs';
 import { MyShiftDocument } from '@/features/shifts/documents';
@@ -16,12 +14,14 @@ import { LowStockDocument, StockDocument, VariantFieldsFragment } from '@/featur
 import type { Variant } from '@/features/stock/stock';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { readGraphQLError } from '@/lib/graphql/errors';
+import { useT } from '@/lib/i18n/i18n';
 import { formatMoney } from '@/lib/money';
 import { CASH_ROW, type PaymentRow } from '@/lib/payments';
 import { useRequestId } from '@/lib/use-request-id';
 import {
   addToCart,
   cartTotal,
+  cashDue,
   changeDue,
   paymentsFor,
   saleProblem,
@@ -30,14 +30,16 @@ import {
   type Sale,
 } from './cart';
 import { AddShirtDialog } from './add-shirt-dialog';
+import { CashReceived, PaymentChoice } from './checkout';
 import { CustomerPicker } from './customer-picker';
 import { CreateSaleDocument } from './documents';
 import { SaleDetails } from './sale-parts';
 
 export function SellPage() {
+  const t = useT();
   return (
     <>
-      <PageHeader title="Sell" description="Add the shirts, take payment, and complete the sale." />
+      <PageHeader title={t('sell.title')} description={t('sell.description')} />
       <WithOpenShift>{() => <Till />}</WithOpenShift>
     </>
   );
@@ -47,8 +49,10 @@ const FIELDS = ['lines', 'payments'] as const;
 
 /** The till: the sale being built on the left, payment on the right. Shirts are added through a dialog. */
 function Till() {
+  const t = useT();
   const [cart, setCart] = useState<CartLine[]>([]);
   const [customer, setCustomer] = useState<Customer | null>(null);
+  const [pickingCustomer, setPickingCustomer] = useState(false);
   const [rows, setRows] = useState<PaymentRow[]>([CASH_ROW]);
   const [received, setReceived] = useState('');
   const [receipt, setReceipt] = useState<{ sale: Sale; change: number | null } | null>(null);
@@ -68,6 +72,9 @@ function Till() {
 
   const total = cartTotal(cart);
   const problem = saleProblem(cart, rows);
+  const cash = cashDue(rows, total);
+  const change = changeDue(received, rows, total);
+  const items = cart.reduce((sum, line) => sum + line.quantity, 0);
 
   async function complete() {
     if (problem) return;
@@ -89,87 +96,120 @@ function Till() {
   function startOver() {
     setCart([]);
     setCustomer(null);
+    setPickingCustomer(false);
     setRows([CASH_ROW]);
     setReceived('');
     setReceipt(null);
     requestId.reset();
   }
 
-  const hasCash = rows.some((row) => row.method === 'CASH');
-  const change = changeDue(received, rows, total);
+  const addButton = stockData ? (
+    <Button size="xl" variant={cart.length === 0 ? 'solid' : 'outline'} fontWeight="bold" onClick={() => setAdding(true)}>
+      <Shirt />
+      {t('sell.addShirt')}
+    </Button>
+  ) : (
+    !stockError && <Skeleton height="12" borderRadius="xl" />
+  );
 
   return (
-    <Grid templateColumns={{ base: '1fr', lg: 'minmax(0, 1fr) 400px' }} gap="5" alignItems="start">
+    <Grid templateColumns={{ base: '1fr', lg: 'minmax(0, 1fr) 420px' }} gap="5" alignItems="start">
       <Card.Root borderRadius="2xl" borderWidth="0">
         <Card.Body gap="4">
-          <Flex justifyContent="space-between" alignItems="center" gap="3">
-            <Text fontWeight="bold" fontSize="lg">
-              Sale
-            </Text>
+          <Flex justifyContent="space-between" alignItems="center" gap="3" minHeight="8">
+            <HStack gap="2">
+              <Text fontWeight="bold" fontSize="lg">
+                {t('sell.sale')}
+              </Text>
+              {items > 0 && (
+                <Badge variant="subtle" borderRadius="full">
+                  {items === 1 ? t('sell.oneItem') : t('sell.items', { count: items })}
+                </Badge>
+              )}
+            </HStack>
             {cart.length > 0 && (
               <Button variant="ghost" size="sm" colorPalette="red" onClick={() => setCart([])}>
                 <Trash2 />
-                Clear sale
+                {t('sell.clear')}
               </Button>
             )}
           </Flex>
           <ErrorAlert message={stockError ? readGraphQLError(stockError).message : null} />
           {cart.length === 0 ? (
-            <Text color="fg.muted">No shirts yet. Tap Add shirt to choose one.</Text>
-          ) : (
-            <Stack gap="3">
-              {cart.map((line) => (
-                <CartRow
-                  key={line.variant.id}
-                  line={line}
-                  onQuantity={(variant, quantity) => setCart((current) => setQuantity(current, variant, quantity))}
-                />
-              ))}
+            <Stack gap="4" alignItems="center" textAlign="center" paddingY="10" borderRadius="xl" borderWidth="2px" borderStyle="dashed" borderColor="border.muted">
+              <Flex boxSize="16" alignItems="center" justifyContent="center" borderRadius="full" background="brand.subtle" color="brand.solid">
+                <ShoppingBag size={28} />
+              </Flex>
+              <Stack gap="1">
+                <Text fontWeight="bold" fontSize="lg">
+                  {t('sell.emptyTitle')}
+                </Text>
+                <Text color="fg.muted">{t('sell.emptyHint')}</Text>
+              </Stack>
+              <Box width={{ base: 'full', sm: '64' }} display="grid">
+                {addButton}
+              </Box>
             </Stack>
-          )}
-          {stockData ? (
-            <Button size="xl" variant={cart.length === 0 ? 'solid' : 'outline'} fontWeight="bold" onClick={() => setAdding(true)}>
-              <Shirt />
-              Add shirt
-            </Button>
           ) : (
-            !stockError && <Skeleton height="12" borderRadius="xl" />
+            <>
+              <Stack gap="0" separator={<Separator borderColor="border.muted" />}>
+                {cart.map((line) => (
+                  <CartRow
+                    key={line.variant.id}
+                    line={line}
+                    onQuantity={(variant, quantity) => setCart((current) => setQuantity(current, variant, quantity))}
+                  />
+                ))}
+              </Stack>
+              {addButton}
+            </>
           )}
-          <Flex justifyContent="space-between" fontWeight="bold" fontSize="2xl" paddingTop="3" borderTopWidth="1px">
-            <Text>Total</Text>
-            <Text data-testid="sale-total">{formatMoney(total)}</Text>
+          <Flex justifyContent="space-between" alignItems="baseline" paddingTop="4" borderTopWidth="1px" borderColor="border.muted">
+            <Text fontWeight="bold" fontSize="lg">
+              {t('sell.total')}
+            </Text>
+            <Text fontWeight="black" fontSize="3xl" data-testid="sale-total">
+              {formatMoney(total)}
+            </Text>
           </Flex>
         </Card.Body>
       </Card.Root>
 
-      <Card.Root borderRadius="2xl" borderWidth="0" position={{ lg: 'sticky' }} top={{ lg: '4' }}>
+      <Card.Root borderRadius="2xl" borderWidth="0" position={{ lg: 'sticky' }} top={{ lg: '20' }}>
         <Card.Body gap="5">
-          <Stack gap="2">
-            <Text fontWeight="semibold">Customer</Text>
-            <CustomerPicker value={customer} onChange={setCustomer} />
+          <Stack gap="0" padding="4" borderRadius="xl" background="brand.solid" color="white">
+            <Text fontSize="sm" opacity={0.85}>
+              {t('sell.toPay')}
+            </Text>
+            <Text fontWeight="black" fontSize="3xl" lineHeight="1.2">
+              {formatMoney(total)}
+            </Text>
           </Stack>
 
-          <Stack gap="4">
-            <PaymentRows rows={rows} onChange={setRows} singlePaysAll />
-            {hasCash && (
-              <MoneyField
-                label="Cash handed over (optional)"
-                value={received}
-                onChange={setReceived}
-                {...(change !== null ? { helper: `Change: ${formatMoney(change)}` } : {})}
-              />
-            )}
-          </Stack>
+          <PaymentChoice rows={rows} onChange={setRows} />
+          {cash !== null && <CashReceived due={cash} received={received} onChange={setReceived} />}
+
+          {customer || pickingCustomer ? (
+            <Stack gap="2">
+              <Text fontWeight="semibold">{t('sell.customer')}</Text>
+              <CustomerPicker value={customer} onChange={setCustomer} />
+            </Stack>
+          ) : (
+            <Button variant="ghost" size="sm" alignSelf="flex-start" onClick={() => setPickingCustomer(true)}>
+              <UserPlus />
+              {t('sell.addCustomer')}
+            </Button>
+          )}
 
           <ErrorAlert message={errors.formError ?? errors.fieldErrors.payments ?? errors.fieldErrors.lines ?? null} />
           <Stack gap="2">
-            <Button size="xl" fontWeight="bold" disabled={problem !== null} loading={loading} onClick={() => void complete()}>
+            <Button size="xl" height="14" fontWeight="bold" disabled={problem !== null} loading={loading} onClick={() => void complete()}>
               <ShoppingCart />
-              Complete sale · {formatMoney(total)}
+              {t('sell.complete', { amount: formatMoney(total) })}
             </Button>
             {problem && cart.length > 0 && (
               <Text fontSize="sm" color="fg.muted" textAlign="center">
-                {problem}
+                {t(problem.key, problem.amount === undefined ? undefined : { amount: formatMoney(problem.amount) })}
               </Text>
             )}
           </Stack>
@@ -187,10 +227,10 @@ function Till() {
 
       {receipt && (
         <ViewDialog
-          title={`Sale ${receipt.sale.number}`}
-          description="Completed. Hand the customer their shirts."
+          title={t('sell.receiptTitle', { number: receipt.sale.number })}
+          description={t('sell.receiptHint')}
           onClose={startOver}
-          footer={<Button onClick={startOver}>New sale</Button>}
+          footer={<Button onClick={startOver}>{t('sell.newSale')}</Button>}
         >
           <SaleDetails sale={receipt.sale} change={receipt.change} />
         </ViewDialog>
@@ -200,45 +240,46 @@ function Till() {
 }
 
 function CartRow({ line, onQuantity }: { line: CartLine; onQuantity: (variant: Variant, quantity: number) => void }) {
+  const t = useT();
   const { quantity } = line;
   // The shirt as it is now in the cache, so sales at other tills (seen when the list refreshes) count.
   const live = useFragment({ fragment: VariantFieldsFragment, from: { __typename: 'Variant', id: line.variant.id } });
   const variant = live.complete ? live.data : line.variant;
   return (
-    <Flex justifyContent="space-between" alignItems="center" gap="3" flexWrap="wrap" data-testid="cart-line">
+    <Flex justifyContent="space-between" alignItems="center" gap="3" flexWrap="wrap" paddingY="3" data-testid="cart-line">
       <Stack gap="0" minWidth="0">
-        <Text fontWeight="medium" truncate>
+        <Text fontWeight="semibold" truncate>
           {variant.product.name}
         </Text>
         <Text fontSize="sm" color="fg.muted">
-          {variant.colour} · {variant.size} · {formatMoney(variant.product.price)}
+          {t('sell.lineDetail', { colour: variant.colour, size: variant.size, price: formatMoney(variant.product.price) })}
         </Text>
         {quantity > variant.available && (
           <Text fontSize="sm" color="red.fg">
-            {variant.available === 0 ? 'None left now' : `Only ${variant.available} left now`}
+            {variant.available === 0 ? t('sell.noneLeft') : t('sell.onlyLeft', { count: variant.available })}
           </Text>
         )}
       </Stack>
       <HStack gap="1" flexShrink={0}>
-        <IconButton size="sm" variant="outline" aria-label={`One less ${variant.sku}`} onClick={() => onQuantity(variant, quantity - 1)}>
+        <IconButton size="sm" variant="outline" aria-label={t('sell.oneLess', { sku: variant.sku })} onClick={() => onQuantity(variant, quantity - 1)}>
           <Minus />
         </IconButton>
-        <Text minWidth="6" textAlign="center" fontWeight="bold">
+        <Text minWidth="7" textAlign="center" fontWeight="bold">
           {quantity}
         </Text>
         <IconButton
           size="sm"
           variant="outline"
-          aria-label={`One more ${variant.sku}`}
+          aria-label={t('sell.oneMore', { sku: variant.sku })}
           disabled={quantity >= variant.available}
           onClick={() => onQuantity(variant, quantity + 1)}
         >
           <Plus />
         </IconButton>
-        <Text minWidth="24" textAlign="right" fontWeight="semibold">
+        <Text minWidth="24" textAlign="right" fontWeight="bold">
           {formatMoney(variant.product.price * quantity)}
         </Text>
-        <IconButton size="sm" variant="ghost" colorPalette="red" aria-label={`Remove ${variant.sku}`} onClick={() => onQuantity(variant, 0)}>
+        <IconButton size="sm" variant="ghost" colorPalette="red" aria-label={t('sell.remove', { sku: variant.sku })} onClick={() => onQuantity(variant, 0)}>
           <Trash2 />
         </IconButton>
       </HStack>

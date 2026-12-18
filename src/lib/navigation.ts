@@ -18,10 +18,12 @@ import {
 } from 'lucide-react';
 import type { Role } from '@/gql/graphql';
 import { canOpen, type AppPath } from './access';
+import type { MessageKey } from './i18n/en';
 
 export interface NavItem {
   path: AppPath;
-  label: string;
+  /** Shown through t(), in the chosen language. */
+  label: MessageKey;
   icon: LucideIcon;
 }
 
@@ -34,44 +36,44 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Overview',
     items: [
-      { path: '/', label: 'Dashboard', icon: LayoutDashboard },
-      { path: '/reports', label: 'Reports', icon: ChartColumn },
+      { path: '/', label: 'nav.dashboard', icon: LayoutDashboard },
+      { path: '/reports', label: 'nav.reports', icon: ChartColumn },
     ],
   },
   {
     label: 'Sales',
     items: [
-      { path: '/sell', label: 'Sell', icon: ShoppingCart },
-      { path: '/sales', label: 'Sales', icon: Receipt },
-      { path: '/print-orders', label: 'Print orders', icon: Printer },
-      { path: '/shift', label: 'My shift', icon: Clock },
-      { path: '/shifts', label: 'Shifts', icon: CalendarClock },
-      { path: '/customers', label: 'Customers', icon: Contact },
+      { path: '/sell', label: 'nav.sell', icon: ShoppingCart },
+      { path: '/sales', label: 'nav.sales', icon: Receipt },
+      { path: '/print-orders', label: 'nav.printOrders', icon: Printer },
+      { path: '/shift', label: 'nav.myShift', icon: Clock },
+      { path: '/shifts', label: 'nav.shifts', icon: CalendarClock },
+      { path: '/customers', label: 'nav.customers', icon: Contact },
     ],
   },
   {
     label: 'Workshop',
-    items: [{ path: '/production', label: 'Production', icon: Factory }],
+    items: [{ path: '/production', label: 'nav.production', icon: Factory }],
   },
   {
     label: 'Catalogue',
     items: [
-      { path: '/products', label: 'Products', icon: Shirt },
-      { path: '/pricing', label: 'Print prices & fees', icon: Tags },
+      { path: '/products', label: 'nav.products', icon: Shirt },
+      { path: '/pricing', label: 'nav.pricing', icon: Tags },
     ],
   },
   {
     label: 'Stock',
     items: [
-      { path: '/stock', label: 'Stock levels', icon: Warehouse },
-      { path: '/stock-history', label: 'Stock history', icon: ClipboardList },
+      { path: '/stock', label: 'nav.stock', icon: Warehouse },
+      { path: '/stock-history', label: 'nav.stockHistory', icon: ClipboardList },
     ],
   },
   {
     label: 'Admin',
     items: [
-      { path: '/staff', label: 'Staff', icon: Users },
-      { path: '/audit', label: 'Activity', icon: History },
+      { path: '/staff', label: 'nav.staff', icon: Users },
+      { path: '/audit', label: 'nav.activity', icon: History },
     ],
   },
 ];

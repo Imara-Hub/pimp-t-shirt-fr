@@ -77,8 +77,11 @@ describe('SellPage', () => {
     expect(within(await screen.findByRole('dialog')).getByText('No shirts left on the shelf')).toBeDefined();
     await u.click(screen.getByRole('button', { name: 'Cancel' }));
 
-    await u.type(screen.getByLabelText('Cash handed over (optional)'), '50000');
-    expect(screen.getByText('Change: TZS 20,000')).toBeDefined();
+    // Too little cash says how much is missing; a quick amount fills in what the customer handed over.
+    await u.type(screen.getByLabelText('Cash received'), '20000');
+    expect(screen.getByText('Not enough cash: TZS 10,000 short')).toBeDefined();
+    await u.click(screen.getByRole('button', { name: 'TZS 50,000' }));
+    expect(screen.getByTestId('change-due').textContent).toContain('TZS 20,000');
     await u.click(screen.getByRole('button', { name: /Complete sale/ }));
 
     const receipt = await screen.findByRole('dialog');

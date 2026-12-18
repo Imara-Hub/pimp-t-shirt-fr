@@ -4,6 +4,7 @@ import { Button, Dialog, Stack } from '@chakra-ui/react';
 import type { FormEvent, ReactNode } from 'react';
 import { DialogHeading, DialogShell } from './dialog-shell';
 import { ErrorAlert } from './error-alert';
+import { useT } from '@/lib/i18n/i18n';
 
 interface FormDialogProps {
   onClose: () => void;
@@ -30,6 +31,7 @@ export function FormDialog({
   danger = false,
   children,
 }: FormDialogProps) {
+  const t = useT();
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     onSubmit();
@@ -47,7 +49,7 @@ export function FormDialog({
         </Dialog.Body>
         <Dialog.Footer>
           <Button variant="outline" onClick={onClose} disabled={loading}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="submit" loading={loading} colorPalette={danger ? 'red' : 'brand'} fontWeight="bold">
             {submitLabel}

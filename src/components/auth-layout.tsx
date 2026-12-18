@@ -1,10 +1,11 @@
 import { Box, Flex, Grid, Heading } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
+import { LanguageSwitch } from './language-switch';
 import { Logo } from './logo';
 
 /**
  * Login and sign-up screens: a black panel with the logo large on a blue glow (large screens only) and the form on
- * white. On phones the panel is hidden and the logo sits above the form.
+ * white, with the language switch in the corner. On phones the panel is hidden and the logo sits above the form.
  */
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
@@ -34,7 +35,18 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           PIMP MY T-SHIRT
         </Heading>
       </Flex>
-      <Flex direction="column" alignItems="center" justifyContent="center" paddingX="5" paddingY="6" background={{ base: 'bg', sm: 'bg.subtle' }}>
+      <Flex
+        position="relative"
+        direction="column"
+        alignItems="center"
+        justifyContent="center"
+        paddingX="5"
+        paddingY="6"
+        background={{ base: 'bg', sm: 'bg.subtle' }}
+      >
+        <Box position="absolute" top="4" right="4">
+          <LanguageSwitch />
+        </Box>
         <Box display={{ base: 'block', lg: 'none' }} marginBottom="5">
           <Logo size="16" />
         </Box>

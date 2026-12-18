@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { en } from '../i18n/en';
 import { findPage, isActive, navGroupsFor } from '../navigation';
 
 const labels = (role: Parameters<typeof navGroupsFor>[0]) =>
-  navGroupsFor(role).map((group) => `${group.label}: ${group.items.map((item) => item.label).join(', ')}`);
+  navGroupsFor(role).map((group) => `${group.label}: ${group.items.map((item) => en[item.label]).join(', ')}`);
+
+/** The English name of the page at `pathname`, or null. */
+const pageName = (pathname: string) => {
+  const page = findPage(pathname);
+  return page ? en[page.label] : null;
+};
 
 describe('navGroupsFor', () => {
   it('gives the Owner every group', () => {
@@ -31,11 +38,11 @@ describe('navGroupsFor', () => {
 
 describe('findPage', () => {
   it('finds the page for an address, including pages under it', () => {
-    expect(findPage('/products')?.label).toBe('Products');
-    expect(findPage('/audit/anything')?.label).toBe('Activity');
-    expect(findPage('/')?.label).toBe('Dashboard');
+    expect(pageName('/products')).toBe('Products');
+    expect(pageName('/audit/anything')).toBe('Activity');
+    expect(pageName('/')).toBe('Dashboard');
     expect(isActive('/', '/products')).toBe(false);
     expect(isActive('/stock', '/stock-history')).toBe(false);
-    expect(findPage('/stock-history')?.label).toBe('Stock history');
+    expect(pageName('/stock-history')).toBe('Stock history');
   });
 });

@@ -10,6 +10,7 @@ import { MoneyField, TextField } from '@/components/form/fields';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { readGraphQLError } from '@/lib/graphql/errors';
 import { formatMoney } from '@/lib/money';
+import { useT } from '@/lib/i18n/i18n';
 import { PAYMENT_LABELS } from '@/lib/payments';
 import { formatTime } from '@/lib/time';
 import { closeShiftSchema, openShiftSchema, type CloseShiftValues } from '@/lib/validation/shift';
@@ -24,6 +25,7 @@ export function OpenShiftCard() {
   const [openingFloat, setOpeningFloat] = useState('');
   const errors = useFormErrors(OPEN_FIELDS);
   const [open, { loading }] = useMutation(OpenShiftDocument, { refetchQueries: [MyShiftDocument], awaitRefetchQueries: true });
+  const t = useT();
 
   async function submit() {
     const parsed = openShiftSchema.safeParse({ openingFloat });
@@ -43,20 +45,20 @@ export function OpenShiftCard() {
       >
         <Stack gap="1">
           <Text fontWeight="bold" fontSize="lg">
-            Open your shift
+            {t('shift.openTitle')}
           </Text>
-          <Text color="fg.muted">Count the cash in the drawer before the first sale. At the end you count it again.</Text>
+          <Text color="fg.muted">{t('shift.openHint')}</Text>
         </Stack>
         <ErrorAlert message={errors.formError} />
         <MoneyField
-          label="Cash in the drawer"
+          label={t('shift.float')}
           value={openingFloat}
           onChange={setOpeningFloat}
           error={errors.fieldErrors.openingFloat}
         />
         <Button type="submit" loading={loading} fontWeight="bold">
           <PlayCircle />
-          Open shift
+          {t('shift.open')}
         </Button>
       </Card.Body>
     </Card.Root>

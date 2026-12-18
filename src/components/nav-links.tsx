@@ -4,13 +4,15 @@ import { Box, Flex, Separator, Stack, Text } from '@chakra-ui/react';
 import NextLink from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Role } from '@/gql/graphql';
+import { useT } from '@/lib/i18n/i18n';
 import { isActive, navGroupsFor } from '@/lib/navigation';
 
 /** The menu, in groups split by a thin line: only the pages this role may open. Used in the sidebar and the phone drawer. */
 export function NavLinks({ role, onNavigate }: { role: Role; onNavigate?: () => void }) {
   const pathname = usePathname();
+  const t = useT();
   return (
-    <Stack as="nav" aria-label="Main" gap="3" separator={<Separator borderColor="border.muted" marginX="3" />}>
+    <Stack as="nav" aria-label={t('nav.main')} gap="3" separator={<Separator borderColor="border.muted" marginX="3" />}>
       {navGroupsFor(role).map((group) => (
         <Stack key={group.label} gap="1">
           {group.items.map(({ path, label, icon: Icon }) => {
@@ -33,7 +35,7 @@ export function NavLinks({ role, onNavigate }: { role: Role; onNavigate?: () => 
                   <Box as="span" flexShrink={0}>
                     <Icon size={18} />
                   </Box>
-                  <Text fontSize="sm">{label}</Text>
+                  <Text fontSize="sm">{t(label)}</Text>
                 </Flex>
               </NextLink>
             );

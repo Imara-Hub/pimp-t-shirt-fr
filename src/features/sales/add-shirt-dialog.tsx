@@ -7,6 +7,7 @@ import { FormDialog } from '@/components/form-dialog';
 import { EmptyNotice } from '@/components/empty-notice';
 import { SelectField } from '@/components/form/fields';
 import { groupStock, type Variant } from '@/features/stock/stock';
+import { useT } from '@/lib/i18n/i18n';
 import { formatMoney } from '@/lib/money';
 import { SIZES } from '@/lib/validation/catalogue';
 import { leftToAdd, type CartLine } from './cart';
@@ -28,6 +29,7 @@ export function AddShirtDialog({ stock, cart, onAdd, onClose }: AddShirtDialogPr
   const [pickedColour, setPickedColour] = useState('');
   const [pickedVariantId, setPickedVariantId] = useState('');
   const [quantity, setQuantity] = useState(1);
+  const t = useT();
 
   const products = groupStock(stock.filter((variant) => leftToAdd(cart, variant) > 0));
   const product = products.find((group) => group.product.id === productId);
@@ -65,24 +67,24 @@ export function AddShirtDialog({ stock, cart, onAdd, onClose }: AddShirtDialogPr
 
   return (
     <FormDialog
-      title="Add shirt"
-      description="Only shirts on the shelf are shown."
-      submitLabel={variant ? `Add to sale · ${formatMoney(variant.product.price * count)}` : 'Add to sale'}
+      title={t('add.title')}
+      description={t('add.hint')}
+      submitLabel={variant ? t('add.submitAmount', { amount: formatMoney(variant.product.price * count) }) : t('add.submit')}
       loading={false}
       formError={null}
       onSubmit={submit}
       onClose={onClose}
     >
       {products.length === 0 ? (
-        <EmptyNotice icon={Warehouse} title="No shirts left on the shelf" />
+        <EmptyNotice icon={Warehouse} title={t('add.empty')} />
       ) : (
         <>
           <SelectField
-            label="Shirt"
+            label={t('add.shirt')}
             value={productId}
             onChange={pickProduct}
             options={[
-              { value: '', label: 'Choose a shirt' },
+              { value: '', label: t('add.choose') },
               ...products.map((group) => ({
                 value: group.product.id,
                 label: `${group.product.name} · ${formatMoney(group.product.price)}`,
@@ -91,7 +93,7 @@ export function AddShirtDialog({ stock, cart, onAdd, onClose }: AddShirtDialogPr
           />
 
           {product && (
-            <Choice label="Colour">
+            <Choice label={t('add.colour')}>
               {colours.map((row) => (
                 <ChoiceButton key={row.colour} selected={colour === row} onClick={() => pickColour(row.colour)}>
                   {row.colour}
@@ -101,7 +103,7 @@ export function AddShirtDialog({ stock, cart, onAdd, onClose }: AddShirtDialogPr
           )}
 
           {colour && (
-            <Choice label="Size">
+            <Choice label={t('add.size')}>
               {sizes.map((candidate) => {
                 const candidateLeft = leftToAdd(cart, candidate);
                 return (
@@ -109,13 +111,13 @@ export function AddShirtDialog({ stock, cart, onAdd, onClose }: AddShirtDialogPr
                     key={candidate.id}
                     selected={variant === candidate}
                     onClick={() => pickSize(candidate.id)}
-                    aria-label={`${candidate.size}, ${candidateLeft} left`}
+                    aria-label={t('add.sizeLeft', { size: candidate.size, count: candidateLeft })}
                   >
                     <Text as="span" fontWeight="bold">
                       {candidate.size}
                     </Text>
                     <Text as="span" fontSize="xs" opacity={0.8}>
-                      {candidateLeft} left
+                      {t('add.left', { count: candidateLeft })}
                     </Text>
                   </ChoiceButton>
                 );
@@ -124,15 +126,15 @@ export function AddShirtDialog({ stock, cart, onAdd, onClose }: AddShirtDialogPr
           )}
 
           {variant && (
-            <Choice label="How many">
+            <Choice label={t('add.howMany')}>
               <HStack gap="3">
-                <IconButton size="lg" variant="outline" aria-label="One fewer" disabled={count <= 1} onClick={() => setQuantity(count - 1)}>
+                <IconButton size="lg" variant="outline" aria-label={t('add.fewer')} disabled={count <= 1} onClick={() => setQuantity(count - 1)}>
                   <Minus />
                 </IconButton>
                 <Text minWidth="8" textAlign="center" fontSize="2xl" fontWeight="bold" data-testid="add-shirt-quantity">
                   {count}
                 </Text>
-                <IconButton size="lg" variant="outline" aria-label="One more" disabled={count >= left} onClick={() => setQuantity(count + 1)}>
+                <IconButton size="lg" variant="outline" aria-label={t('add.more')} disabled={count >= left} onClick={() => setQuantity(count + 1)}>
                   <Plus />
                 </IconButton>
               </HStack>
@@ -151,13 +153,13 @@ export function AddShirtDialog({ stock, cart, onAdd, onClose }: AddShirtDialogPr
             >
               <Stack gap="0">
                 <Text fontSize="sm" color="fg.muted">
-                  Price each
+                  {t('add.priceEach')}
                 </Text>
                 <Text fontWeight="bold">{formatMoney(product.product.price)}</Text>
               </Stack>
               <Stack gap="0" textAlign="right">
                 <Text fontSize="sm" color="fg.muted">
-                  {variant ? `${count} × ${variant.size}` : 'Pick colour and size'}
+                  {variant ? `${count} × ${variant.size}` : t('add.pickSize')}
                 </Text>
                 <Text fontWeight="black" fontSize="2xl" color="brand.fg">
                   {formatMoney(product.product.price * (variant ? count : 1))}
