@@ -124,8 +124,21 @@ export function PrintOrderDetails({ order }: { order: PrintOrder }) {
 
 type Action = 'pay' | 'collect' | 'cancel' | null;
 
-/** An order's details, with Add payment while there is a balance and, for Owner and Manager, Cancel until printing starts. */
-export function PrintOrderDialog({ order: opened, canCancel, onClose }: { order: PrintOrder; canCancel: boolean; onClose: () => void }) {
+/**
+ * An order's details. For the Cashier, Add payment while there is a balance and Hand over once ready; for Owner and
+ * Manager, Cancel until printing starts.
+ */
+export function PrintOrderDialog({
+  order: opened,
+  canCancel,
+  takesPayment,
+  onClose,
+}: {
+  order: PrintOrder;
+  canCancel: boolean;
+  takesPayment: boolean;
+  onClose: () => void;
+}) {
   const [action, setAction] = useState<Action>(null);
   // The order as it is now in the cache, so a payment taken here shows straight away.
   const live = useFragment({ fragment: PrintOrderFieldsFragment, from: { __typename: 'PrintOrder', id: opened.id } });
@@ -145,13 +158,13 @@ export function PrintOrderDialog({ order: opened, canCancel, onClose }: { order:
                 {t('orders.cancel')}
               </Button>
             )}
-            {open && order.stage === 'READY' && (
+            {takesPayment && open && order.stage === 'READY' && (
               <Button variant="outline" colorPalette="green" onClick={() => setAction('collect')}>
                 <PackageCheck />
                 {t('orders.collect')}
               </Button>
             )}
-            {open && order.balance > 0 && (
+            {takesPayment && open && order.balance > 0 && (
               <Button variant="outline" onClick={() => setAction('pay')}>
                 <CircleDollarSign />
                 {t('orders.addPayment')}
@@ -249,7 +262,7 @@ const CANCEL_FIELDS = ['reason'] as const;
 function CancelDialog({ order, onClose, onCancelled }: { order: PrintOrder; onClose: () => void; onCancelled: () => void }) {
   const [reason, setReason] = useState('');
   const errors = useFormErrors(CANCEL_FIELDS);
-  const [cancel, { loading }] = useMutation(CancelPrintOrderDocument, { refetchQueries: [MyShiftDocument] });
+  const [cancel, { loading }] = useMutation(CancelPrintOrderDocument);
   const t = useT();
 
   async function submit() {

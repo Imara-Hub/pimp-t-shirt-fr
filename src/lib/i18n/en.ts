@@ -25,7 +25,6 @@ export const baseEn = {
   'nav.sell': 'Sell',
   'nav.sales': 'Sales',
   'nav.printOrders': 'Print orders',
-  'nav.myShift': 'My shift',
   'nav.shifts': 'Shifts',
   'nav.customers': 'Customers',
   'nav.production': 'Production',
@@ -85,11 +84,6 @@ export const baseEn = {
   'signup.confirmPin': 'Confirm PIN',
   'signup.submit': 'Create account',
   'signup.loading': 'Creating account…',
-
-  'shift.openTitle': 'Open your shift',
-  'shift.openHint': 'Count the cash in the drawer before the first sale. At the end you count it again.',
-  'shift.float': 'Cash in the drawer',
-  'shift.open': 'Open shift',
 
   'sell.title': 'Sell',
   'sell.description': 'Add the shirts, take payment, and complete the sale.',

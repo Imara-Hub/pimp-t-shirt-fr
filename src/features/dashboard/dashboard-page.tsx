@@ -37,7 +37,7 @@ import type {
   ProductsQuery,
   Role,
 } from "@/gql/graphql";
-import { canOpen, isManager } from "@/lib/access";
+import { canOpen, isManager, takesPayment } from "@/lib/access";
 import { readGraphQLError } from "@/lib/graphql/errors";
 import { formatMoney } from "@/lib/money";
 import { useT } from "@/lib/i18n/i18n";
@@ -46,7 +46,9 @@ import { AmountRow } from "@/components/amount-row";
 import { ReportDocument } from "@/features/reports/documents";
 import { addDays, marginPercent as profitPercent } from "@/features/reports/ranges";
 import { shopToday } from "@/lib/time";
+import { CashierToday } from "./cashier-today";
 import { DailyMoneyChart, PaymentMethodBars } from "./charts";
+import { DaySummary } from "./day-summary";
 import { greeting, marginPercent } from "./summary";
 
 /** What each role needs at a glance: prices for everyone; the week's money in charts for the people who run the shop. Low stock is the bell in the top bar. */
@@ -162,6 +164,9 @@ export function DashboardPage() {
           />
         </SimpleGrid>
       )}
+
+      {runsShop && <DaySummary />}
+      {role && takesPayment(role) && <CashierToday />}
 
       {runsShop && (
         <Grid

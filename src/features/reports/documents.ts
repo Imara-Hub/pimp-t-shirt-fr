@@ -29,6 +29,8 @@ export const ReportDocument = graphql(`
         cost
         profit
       }
+      shirtsSold
+      printOrdersTaken
       unpaid {
         count
         total

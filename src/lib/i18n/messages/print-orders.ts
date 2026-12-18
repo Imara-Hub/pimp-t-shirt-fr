@@ -38,7 +38,7 @@ export const printOrders = defineMessages(
     'orders.payAndHandOver': 'Take payment and hand over',
     'orders.handOver': 'Hand over',
     'orders.cancelTitle': 'Cancel {number}?',
-    'orders.cancelPaid': 'The shirts go back on the shelf and {amount} is paid back out of your shift.',
+    'orders.cancelPaid': "The shirts go back on the shelf and {amount} is paid back out of the cashier's drawer.",
     'orders.cancelUnpaid': 'The shirts go back on the shelf.',
     'orders.whyExample': 'e.g. Customer changed their mind',
 
@@ -121,7 +121,7 @@ export const printOrders = defineMessages(
     'orders.payAndHandOver': 'Pokea malipo na kabidhi',
     'orders.handOver': 'Kabidhi',
     'orders.cancelTitle': 'Sitisha {number}?',
-    'orders.cancelPaid': 'Fulana zinarudi rafuni na {amount} inarudishwa kutoka zamu yako.',
+    'orders.cancelPaid': 'Fulana zinarudi rafuni na {amount} inarudishwa kutoka droo ya keshia.',
     'orders.cancelUnpaid': 'Fulana zinarudi rafuni.',
     'orders.whyExample': 'mf. Mteja amebadili mawazo',
 

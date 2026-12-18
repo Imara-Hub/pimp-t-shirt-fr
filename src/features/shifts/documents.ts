@@ -42,9 +42,9 @@ export const ShiftsDocument = graphql(`
   }
 `);
 
-export const OpenShiftDocument = graphql(`
-  mutation OpenShift($input: OpenShiftInput!) {
-    openShift(input: $input) {
+export const StartShiftDocument = graphql(`
+  mutation StartShift {
+    startShift {
       ...ShiftFields
     }
   }

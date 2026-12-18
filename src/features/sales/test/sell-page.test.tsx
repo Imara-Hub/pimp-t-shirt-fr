@@ -55,9 +55,10 @@ async function addShirt(u: ReturnType<typeof user>, quantity: number) {
 }
 
 describe('SellPage', () => {
-  it('asks to open a shift first', async () => {
-    renderWithProviders(<SellPage />, [meMock('CASHIER'), shiftMock(null)]);
-    expect(await screen.findByText('Open your shift')).toBeDefined();
+  it('sells straight away: the shift opens by itself', async () => {
+    renderWithProviders(<SellPage />, [meMock('CASHIER'), shiftMock(null), stockMock, lowStockMock]);
+    expect(await screen.findByRole('button', { name: 'Add shirt' })).toBeDefined();
+    expect(screen.queryByText('Open your shift')).toBeNull();
   });
 
   it('builds a sale, takes cash with change, and shows the receipt', async () => {

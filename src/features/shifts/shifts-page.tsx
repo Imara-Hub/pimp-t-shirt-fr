@@ -79,10 +79,12 @@ function ShiftRow({ shift, onClose }: { shift: Shift; onClose: () => void }) {
               <Badge colorPalette="green" variant="subtle">
                 {t('shifts.OPEN')}
               </Badge>
+            ) : shift.cashDifference === null ? (
+              <Badge colorPalette="gray" variant="subtle">
+                {t('shifts.notCounted')}
+              </Badge>
             ) : (
-              shift.cashDifference !== null && (
-                <DifferenceBadge difference={shift.cashDifference} />
-              )
+              <DifferenceBadge difference={shift.cashDifference} />
             )}
           </HStack>
           <Text fontSize="sm" color="fg.muted">

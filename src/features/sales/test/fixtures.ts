@@ -1,7 +1,7 @@
 import type { SaleFieldsFragment, ShiftFieldsFragment } from '@/gql/graphql';
 import { PAYMENT_METHODS } from '@/lib/payments';
 
-/** An open shift as the server sends it, with nothing taken yet. */
+/** Today's shift as the server sends it, started from 0 with nothing taken yet. */
 export function openShift(overrides: Partial<ShiftFieldsFragment> = {}): ShiftFieldsFragment & { __typename: 'Shift' } {
   return {
     __typename: 'Shift',
@@ -11,11 +11,11 @@ export function openShift(overrides: Partial<ShiftFieldsFragment> = {}): ShiftFi
     openedAt: '2026-12-17T06:00:00.000Z',
     closedAt: null,
     closedByName: null,
-    openingFloat: 50_000,
+    openingFloat: 0,
     salesCount: 0,
     refundsCount: 0,
     takings: PAYMENT_METHODS.map((method) => ({ __typename: 'PaymentTotal' as const, method, amount: 0 })),
-    expectedCash: 50_000,
+    expectedCash: 0,
     countedCash: null,
     cashDifference: null,
     note: null,

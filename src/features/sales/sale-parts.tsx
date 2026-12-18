@@ -8,7 +8,6 @@ import { AmountRow } from '@/components/amount-row';
 import { ViewDialog } from '@/components/dialog-shell';
 import { FormDialog } from '@/components/form-dialog';
 import { TextField } from '@/components/form/fields';
-import { MyShiftDocument } from '@/features/shifts/documents';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { formatMoney } from '@/lib/money';
 import { formatPhone } from '@/lib/phone';
@@ -126,7 +125,7 @@ const REFUND_FIELDS = ['reason'] as const;
 function RefundDialog({ sale, onClose, onRefunded }: { sale: Sale; onClose: () => void; onRefunded: () => void }) {
   const [reason, setReason] = useState('');
   const errors = useFormErrors(REFUND_FIELDS);
-  const [refund, { loading }] = useMutation(RefundSaleDocument, { refetchQueries: [MyShiftDocument] });
+  const [refund, { loading }] = useMutation(RefundSaleDocument);
   const t = useT();
 
   async function submit() {

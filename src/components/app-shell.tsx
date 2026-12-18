@@ -19,6 +19,7 @@ import { ChevronDown, LogOut, Menu as MenuIcon } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { MeDocument } from '@/features/auth/documents';
+import { useStartShift } from '@/features/shifts/use-start-shift';
 import type { MeQuery } from '@/gql/graphql';
 import { useAuth } from '@/lib/auth/auth-context';
 import { LOCALES, useLanguage, useT } from '@/lib/i18n/i18n';
@@ -42,6 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const me = data?.me;
   const t = useT();
+  useStartShift(me?.role);
 
   return (
     <Box minHeight="100dvh" background="#f5f7fc">

@@ -137,7 +137,7 @@ describe('PrintOrdersPage', () => {
     await u.click(await screen.findByRole('button', { name: 'Open P-000001' }));
     await u.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel order' }));
     const confirm = await screen.findByRole('dialog', { name: 'Cancel P-000001?' });
-    expect(within(confirm).getByText(/TZS 52,000 is paid back out of your shift/)).toBeDefined();
+    expect(within(confirm).getByText(/TZS 52,000 is paid back out of the cashier's drawer/)).toBeDefined();
     await u.type(within(confirm).getByLabelText('Why'), 'Changed mind');
     await u.click(within(confirm).getByRole('button', { name: 'Cancel order' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

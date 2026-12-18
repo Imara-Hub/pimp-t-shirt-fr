@@ -13,7 +13,7 @@ import { ListRow } from '@/components/list-row';
 import { PageHeader } from '@/components/page-header';
 import { MeDocument } from '@/features/auth/documents';
 import type { PrintOrderFilter } from '@/gql/graphql';
-import { isManager } from '@/lib/access';
+import { canOpen, isManager, takesPayment } from '@/lib/access';
 import { formatMoney } from '@/lib/money';
 import { useDates, useT } from '@/lib/i18n/i18n';
 import { PrintOrdersDocument } from './documents';
@@ -52,12 +52,15 @@ export function PrintOrdersPage() {
         title={t('nav.printOrders')}
         description={t('orders.description')}
         action={
-          <Button asChild fontWeight="bold">
-            <NextLink href="/print-orders/new">
-              <Plus />
-              {t('orders.new')}
-            </NextLink>
-          </Button>
+          role !== undefined &&
+          canOpen(role, '/print-orders/new') && (
+            <Button asChild fontWeight="bold">
+              <NextLink href="/print-orders/new">
+                <Plus />
+                {t('orders.new')}
+              </NextLink>
+            </Button>
+          )
         }
       />
       <Flex gap="4" marginBottom="4" alignItems="center" flexWrap="wrap">
@@ -83,7 +86,12 @@ export function PrintOrdersPage() {
         </Stack>
       </Card.Root>
       {open && (
-        <PrintOrderDialog order={open} canCancel={role !== undefined && isManager(role)} onClose={() => setOpen(null)} />
+        <PrintOrderDialog
+          order={open}
+          canCancel={role !== undefined && isManager(role)}
+          takesPayment={role !== undefined && takesPayment(role)}
+          onClose={() => setOpen(null)}
+        />
       )}
     </>
   );
@@ -126,7 +134,7 @@ function OrderRow({ order, onOpen }: { order: PrintOrder; onOpen: () => void }) 
     >
       <Flex justifyContent="space-between" gap="3" alignItems="center">
         <Stack gap="0.5" minWidth="0">
-          <HStack gap="2">
+          <HStack gap="2" flexWrap="wrap">
             <Text fontWeight="semibold">{order.number}</Text>
             <PrintOrderBadges order={order} />
           </HStack>

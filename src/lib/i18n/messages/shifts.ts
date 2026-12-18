@@ -2,18 +2,16 @@ import { defineMessages } from './define';
 
 export const shifts = defineMessages(
   {
-    'shifts.description': 'Every shift at the till, newest first, with how the counted cash compared.',
+    'shifts.description': 'Each cashier day at the till, newest first. Count the drawer to close it: a day left open closes by itself, not counted.',
     'shifts.all': 'All shifts',
     'shifts.OPEN': 'Open',
     'shifts.CLOSED': 'Closed',
+    'shifts.notCounted': 'Not counted',
     'shifts.empty': 'No shifts yet',
     'shifts.expectedNow': 'Cash expected now',
     'shifts.expectedCounted': 'Expected · counted',
     'shifts.closeName': "Close {name}'s shift",
-
-    'myShift.description': 'Your time at the till: the cash you started with, what you took, and the count at the end.',
     'myShift.opened': 'Opened',
-    'myShift.float': 'Cash at start',
     'myShift.sales': 'Sales',
     'myShift.expected': 'Expected cash in drawer',
     'myShift.taken': 'Money taken',
@@ -24,21 +22,18 @@ export const shifts = defineMessages(
     'myShift.closeShift': 'Close shift',
     'myShift.countedLabel': 'Cash counted in the drawer',
     'myShift.noteExample': 'e.g. Gave wrong change',
-    'myShift.open': 'Shift open',
   },
   {
-    'shifts.description': 'Kila zamu kaunta, mpya kwanza, na jinsi pesa iliyohesabiwa ilivyolingana.',
+    'shifts.description': 'Kila siku ya keshia kaunta, mpya kwanza. Hesabu droo ili kuifunga: siku iliyoachwa wazi hujifunga yenyewe bila kuhesabiwa.',
     'shifts.all': 'Zamu zote',
     'shifts.OPEN': 'Wazi',
     'shifts.CLOSED': 'Imefungwa',
+    'shifts.notCounted': 'Haijahesabiwa',
     'shifts.empty': 'Bado hakuna zamu',
     'shifts.expectedNow': 'Pesa inayotarajiwa sasa',
     'shifts.expectedCounted': 'Inayotarajiwa · iliyohesabiwa',
     'shifts.closeName': 'Funga zamu ya {name}',
-
-    'myShift.description': 'Muda wako kaunta: pesa uliyoanza nayo, ulichopokea, na hesabu ya mwisho.',
     'myShift.opened': 'Ilifunguliwa',
-    'myShift.float': 'Pesa ya kuanzia',
     'myShift.sales': 'Mauzo',
     'myShift.expected': 'Pesa inayotarajiwa kwenye droo',
     'myShift.taken': 'Pesa iliyopokelewa',
@@ -49,6 +44,5 @@ export const shifts = defineMessages(
     'myShift.closeShift': 'Funga zamu',
     'myShift.countedLabel': 'Pesa iliyohesabiwa kwenye droo',
     'myShift.noteExample': 'mf. Nimetoa chenji isiyo sahihi',
-    'myShift.open': 'Zamu iko wazi',
   },
 );

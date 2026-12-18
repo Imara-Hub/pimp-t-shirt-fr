@@ -9,7 +9,6 @@ import { ErrorAlert } from '@/components/error-alert';
 import { PageHeader } from '@/components/page-header';
 import type { Customer } from '@/features/customers/customer-dialogs';
 import { MyShiftDocument } from '@/features/shifts/documents';
-import { WithOpenShift } from '@/features/shifts/shift-parts';
 import { LowStockDocument, StockDocument, VariantFieldsFragment } from '@/features/stock/documents';
 import type { Variant } from '@/features/stock/stock';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
@@ -40,7 +39,7 @@ export function SellPage() {
   return (
     <>
       <PageHeader title={t('sell.title')} description={t('sell.description')} />
-      <WithOpenShift>{() => <Till />}</WithOpenShift>
+      <Till />
     </>
   );
 }

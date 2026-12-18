@@ -23,7 +23,6 @@ const baseSw: Record<keyof typeof baseEn, string> = {
   'nav.sell': 'Uza',
   'nav.sales': 'Mauzo',
   'nav.printOrders': 'Oda za uchapishaji',
-  'nav.myShift': 'Zamu yangu',
   'nav.shifts': 'Zamu',
   'nav.customers': 'Wateja',
   'nav.production': 'Uzalishaji',
@@ -83,11 +82,6 @@ const baseSw: Record<keyof typeof baseEn, string> = {
   'signup.confirmPin': 'Thibitisha PIN',
   'signup.submit': 'Fungua akaunti',
   'signup.loading': 'Inafungua akaunti…',
-
-  'shift.openTitle': 'Fungua zamu yako',
-  'shift.openHint': 'Hesabu pesa iliyo kwenye droo kabla ya mauzo ya kwanza. Mwishoni utaihesabu tena.',
-  'shift.float': 'Pesa iliyo kwenye droo',
-  'shift.open': 'Fungua zamu',
 
   'sell.title': 'Uza',
   'sell.description': 'Ongeza fulana, pokea malipo, kisha kamilisha mauzo.',
