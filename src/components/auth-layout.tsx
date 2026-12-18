@@ -1,54 +1,41 @@
-import { Box, Flex, Grid, Heading, HStack, Stack, Text } from '@chakra-ui/react';
-import { Printer, ShoppingBag, Wallet } from 'lucide-react';
+import { Box, Flex, Grid, Heading, Stack, Text } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
 import { Logo } from './logo';
 
-const HIGHLIGHTS = [
-  { icon: ShoppingBag, text: 'Sell shirts at the till, cash or mobile money' },
-  { icon: Printer, text: 'Take DTF print orders and track them to pickup' },
-  { icon: Wallet, text: 'Count the cash and close the day in minutes' },
-];
-
 /**
- * Login and sign-up screens: a blue brand panel on the left (large screens only) and the form on white.
- * On phones the panel is hidden and the logo sits above the form.
+ * Login and sign-up screens: a black panel with the logo large on a blue glow (large screens only) and the form on
+ * white. On phones the panel is hidden and the logo sits above the form.
  */
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <Grid minHeight="100dvh" templateColumns={{ base: '1fr', lg: 'minmax(0, 5fr) minmax(0, 6fr)' }}>
+    <Grid minHeight="100dvh" templateColumns={{ base: '1fr', lg: 'minmax(0, 1fr) minmax(0, 1fr)' }}>
       <Flex
         display={{ base: 'none', lg: 'flex' }}
         direction="column"
-        justifyContent="space-between"
+        alignItems="center"
+        justifyContent="center"
         gap="10"
         padding="12"
         color="white"
-        backgroundColor="brand.700"
+        backgroundColor="#05070d"
         backgroundImage={[
-          'radial-gradient(rgba(255, 255, 255, 0.10) 1px, transparent 1px)',
-          'linear-gradient(160deg, var(--chakra-colors-brand-600), var(--chakra-colors-brand-900))',
+          'radial-gradient(26rem 26rem at 50% 42%, rgba(37, 99, 235, 0.55), transparent 70%)',
+          'radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px)',
         ].join(', ')}
-        backgroundSize="22px 22px, 100% 100%"
+        backgroundSize="100% 100%, 22px 22px"
       >
-        <Logo size="16" />
-        <Stack gap="8" maxWidth="md">
-          <Heading size="4xl" letterSpacing="tight" lineHeight="1.1">
-            Everything the shop does, in one place.
+        <Logo
+          size={{ lg: '56', xl: '64' }}
+          borderRadius="4xl"
+          borderWidth="0"
+          boxShadow="0 0 0 6px rgba(255, 255, 255, 0.08), 0 30px 80px -10px rgba(37, 99, 235, 0.7)"
+        />
+        <Stack gap="2" textAlign="center" alignItems="center">
+          <Heading size="4xl" fontWeight="black" letterSpacing="tight">
+            Plain tees. Bold prints.
           </Heading>
-          <Stack gap="4">
-            {HIGHLIGHTS.map(({ icon: Icon, text }) => (
-              <HStack key={text} gap="3">
-                <Flex flexShrink={0} boxSize="9" alignItems="center" justifyContent="center" borderRadius="lg" background="whiteAlpha.200">
-                  <Icon size={18} />
-                </Flex>
-                <Text color="whiteAlpha.900">{text}</Text>
-              </HStack>
-            ))}
-          </Stack>
+          <Text color="whiteAlpha.700">Point of sale for the shop and the print room</Text>
         </Stack>
-        <Text fontSize="sm" color="whiteAlpha.700">
-          Pimp My T-shirt · Point of sale
-        </Text>
       </Flex>
       <Flex direction="column" alignItems="center" justifyContent="center" paddingX="5" paddingY="6" background="bg">
         <Box display={{ base: 'block', lg: 'none' }} marginBottom="5">
