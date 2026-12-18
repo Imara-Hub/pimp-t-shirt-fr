@@ -52,7 +52,7 @@ describe('AuditPage', () => {
     expect(await within(rows[0]!).findByText('Classic round neck (RN1)')).toBeDefined();
     expect(within(rows[0]!).getByText('TZS 15,000')).toBeDefined();
     expect(within(rows[0]!).getByText('TZS 18,000')).toBeDefined();
-    expect(within(rows[1]!).getByText(/^System ·/)).toBeDefined();
+    expect(within(rows[1]!).getByText('System')).toBeDefined();
     expect(within(rows[1]!).getByText('5 wrong PINs in a row')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
   });

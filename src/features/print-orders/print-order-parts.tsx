@@ -28,24 +28,40 @@ import { lineLabel, paymentProblem, placementsLabel, type PrintOrder } from './p
 
 /** Collected or Cancelled, or where an open order is in the workshop (with Overdue, Rush and Uncollected). */
 export function PrintOrderBadges({ order }: { order: PrintOrder }) {
-  const t = useT();
-  if (order.status !== 'OPEN') {
-    return (
-      <Badge colorPalette={order.status === 'COLLECTED' ? 'green' : 'red'} variant="subtle">
-        {order.status === 'COLLECTED' ? t('orders.collected') : t('orders.cancelled')}
-      </Badge>
-    );
-  }
+  if (order.status !== 'OPEN') return <OrderStatusBadge order={order} />;
   return (
     <HStack gap="1.5" flexWrap="wrap">
       <StageBadges stage={order.stage} overdue={order.overdue} rush={order.rush} />
-      {order.uncollected && (
-        <Badge colorPalette="orange" variant="solid">
-          {t('orders.uncollected')}
-        </Badge>
-      )}
+      {order.uncollected && <OrderStatusBadge order={order} />}
     </HStack>
   );
+}
+
+/** Collected, cancelled, ready but not collected in time, or simply open. */
+export function OrderStatusBadge({ order }: { order: PrintOrder }) {
+  const t = useT();
+  if (order.status === 'COLLECTED') {
+    return (
+      <Badge colorPalette="green" variant="subtle">
+        {t('orders.collected')}
+      </Badge>
+    );
+  }
+  if (order.status === 'CANCELLED') {
+    return (
+      <Badge colorPalette="red" variant="subtle">
+        {t('orders.cancelled')}
+      </Badge>
+    );
+  }
+  if (order.uncollected) {
+    return (
+      <Badge colorPalette="orange" variant="solid">
+        {t('orders.uncollected')}
+      </Badge>
+    );
+  }
+  return <Badge variant="subtle">{t('orders.open')}</Badge>;
 }
 
 /** The customer's design link and the order notes, when there are any. */

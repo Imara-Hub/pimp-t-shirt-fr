@@ -1,9 +1,10 @@
 'use client';
 
 import { useMutation, useQuery } from '@apollo/client/react';
-import { Avatar, Badge, Box, Button, Card, Flex, HStack, Skeleton, Stack, Text } from '@chakra-ui/react';
+import { Avatar, Badge, Button, HStack, Table, Text } from '@chakra-ui/react';
 import { KeyRound, Pencil, Receipt, UserCheck, UserMinus, UserPlus } from 'lucide-react';
 import { useState } from 'react';
+import { DataTable, LoadingRows, NoWrapCell } from '@/components/data-table';
 import { ErrorAlert } from '@/components/error-alert';
 import { PageHeader } from '@/components/page-header';
 import { MeDocument } from '@/features/auth/documents';
@@ -57,29 +58,31 @@ export function StaffPage() {
 
       <ErrorAlert message={actionError ?? (error ? readGraphQLError(error).message : null)} marginBottom="4" />
 
-      <Card.Root borderRadius="2xl" borderWidth="0">
-        <Stack gap="0" separator={<Box borderBottomWidth="1px" borderColor="border.muted" />}>
-          {data
-            ? data.users.map((member) => (
-                <StaffRow
-                  key={member.id}
-                  member={member}
-                  isMe={member.id === meData?.me.id}
-                  onSales={() => setDialog({ kind: 'sales', member })}
-                  onEdit={() => setDialog({ kind: 'edit', member })}
-                  onResetPin={() => setDialog({ kind: 'pin', member })}
-                  onDeactivate={() => setDialog({ kind: 'deactivate', member })}
-                  onReactivate={() => void reactivate(member)}
-                />
-              ))
-            : !error &&
-              Array.from({ length: 3 }, (_, index) => (
-                <Box key={index} padding="5">
-                  <Skeleton height="10" />
-                </Box>
-              ))}
-        </Stack>
-      </Card.Root>
+      <DataTable
+        columns={[
+          { label: t('common.name') },
+          { label: t('col.phone') },
+          { label: t('col.role') },
+          { label: t('col.monthSales') },
+          { label: t('common.status') },
+          { label: '' },
+        ]}
+      >
+        {data
+          ? data.users.map((member) => (
+              <StaffRow
+                key={member.id}
+                member={member}
+                isMe={member.id === meData?.me.id}
+                onSales={() => setDialog({ kind: 'sales', member })}
+                onEdit={() => setDialog({ kind: 'edit', member })}
+                onResetPin={() => setDialog({ kind: 'pin', member })}
+                onDeactivate={() => setDialog({ kind: 'deactivate', member })}
+                onReactivate={() => void reactivate(member)}
+              />
+            ))
+          : !error && <LoadingRows />}
+      </DataTable>
 
       {adding && <AddStaffDialog onClose={() => setAdding(false)} />}
       {dialog?.kind === 'edit' && <EditStaffDialog member={dialog.member} onClose={close} />}
@@ -106,83 +109,67 @@ function StaffRow({ member, isMe, onSales, onEdit, onResetPin, onDeactivate, onR
   const t = useT();
   const name = { name: member.name };
   return (
-    <Flex
-      data-testid="staff-row"
-      direction={{ base: 'column', md: 'row' }}
-      alignItems={{ base: 'stretch', md: 'center' }}
-      justifyContent="space-between"
-      gap="3"
-      paddingX={{ base: '4', md: '6' }}
-      paddingY="4"
-      opacity={member.active ? 1 : 0.6}
-    >
-      <HStack gap="3" minWidth="0">
-        <Avatar.Root size="md">
-          <Avatar.Fallback name={member.name} />
-        </Avatar.Root>
-        <Box minWidth="0">
-          <HStack gap="2" flexWrap="wrap">
-            <Text fontWeight="semibold">{member.name}</Text>
-            <Badge size="sm" variant="subtle" colorPalette={member.role === 'OWNER' ? 'brand' : 'gray'}>
-              {t(`role.${member.role}`)}
-            </Badge>
-            {isMe && (
-              <Badge size="sm" variant="outline">
-                {t('staff.you')}
-              </Badge>
-            )}
-            {!member.active && (
-              <Badge size="sm" variant="subtle" colorPalette="red">
-                {t('common.inactive')}
-              </Badge>
-            )}
-          </HStack>
-          <Text fontSize="sm" color="fg.muted">
-            {formatPhone(member.phone)}
+    <Table.Row data-testid="staff-row" opacity={member.active ? 1 : 0.6}>
+      <Table.Cell>
+        <HStack gap="3">
+          <Avatar.Root size="sm">
+            <Avatar.Fallback name={member.name} />
+          </Avatar.Root>
+          <Text fontWeight="semibold" whiteSpace="nowrap">
+            {member.name}
           </Text>
-          {sells && member.salesThisMonth && (
-            <Text fontSize="sm" color="fg.muted" data-testid="staff-month-sales">
-              {monthSalesLabel(t, member.salesThisMonth)}
-            </Text>
+          {isMe && (
+            <Badge size="sm" variant="outline">
+              {t('staff.you')}
+            </Badge>
           )}
-        </Box>
-      </HStack>
-
-      <HStack gap="1" flexWrap="wrap" marginLeft={{ base: '-2', md: '0' }} justifyContent={{ base: 'flex-start', md: 'flex-end' }}>
-        {sells && (
-          <Button size="xs" variant="ghost" onClick={onSales} aria-label={t('staff.salesBy', name)}>
-            <Receipt />
-            {t('staff.sales')}
+        </HStack>
+      </Table.Cell>
+      <NoWrapCell>{formatPhone(member.phone)}</NoWrapCell>
+      <Table.Cell>
+        <Badge size="sm" variant="subtle" colorPalette={member.role === 'OWNER' ? 'brand' : 'gray'}>
+          {t(`role.${member.role}`)}
+        </Badge>
+      </Table.Cell>
+      <NoWrapCell data-testid="staff-month-sales">
+        {sells && member.salesThisMonth && monthSalesLabel(t, member.salesThisMonth)}
+      </NoWrapCell>
+      <Table.Cell>
+        <Badge size="sm" variant="subtle" colorPalette={member.active ? 'green' : 'red'}>
+          {member.active ? t('common.active') : t('common.inactive')}
+        </Badge>
+      </Table.Cell>
+      <Table.Cell>
+        <HStack gap="1" justifyContent="flex-end">
+          {sells && (
+            <Button size="xs" variant="ghost" onClick={onSales} aria-label={t('staff.salesBy', name)}>
+              <Receipt />
+              {t('staff.sales')}
+            </Button>
+          )}
+          <Button size="xs" variant="ghost" onClick={onEdit} aria-label={t('common.editName', name)}>
+            <Pencil />
+            {t('common.edit')}
           </Button>
-        )}
-        <Button size="xs" variant="ghost" onClick={onEdit} aria-label={t('common.editName', name)}>
-          <Pencil />
-          {t('common.edit')}
-        </Button>
-        <Button size="xs" variant="ghost" onClick={onResetPin} aria-label={t('staff.newPinFor', name)}>
-          <KeyRound />
-          {t('staff.newPin')}
-        </Button>
-        {member.active
-          ? !isMe && (
-              <Button
-                size="xs"
-                variant="ghost"
-                colorPalette="red"
-                onClick={onDeactivate}
-                aria-label={t('common.deactivateName', name)}
-              >
-                <UserMinus />
-                {t('common.deactivate')}
-              </Button>
-            )
-          : (
-              <Button size="xs" variant="ghost" onClick={onReactivate} aria-label={t('common.reactivateName', name)}>
-                <UserCheck />
-                {t('common.reactivate')}
-              </Button>
-            )}
-      </HStack>
-    </Flex>
+          <Button size="xs" variant="ghost" onClick={onResetPin} aria-label={t('staff.newPinFor', name)}>
+            <KeyRound />
+            {t('staff.newPin')}
+          </Button>
+          {member.active
+            ? !isMe && (
+                <Button size="xs" variant="ghost" colorPalette="red" onClick={onDeactivate} aria-label={t('common.deactivateName', name)}>
+                  <UserMinus />
+                  {t('common.deactivate')}
+                </Button>
+              )
+            : (
+                <Button size="xs" variant="ghost" onClick={onReactivate} aria-label={t('common.reactivateName', name)}>
+                  <UserCheck />
+                  {t('common.reactivate')}
+                </Button>
+              )}
+        </HStack>
+      </Table.Cell>
+    </Table.Row>
   );
 }

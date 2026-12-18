@@ -1,6 +1,7 @@
 import type { baseEn, MessageKey } from './en';
 import { activity } from './messages/activity';
 import { catalogue } from './messages/catalogue';
+import { columns } from './messages/columns';
 import { dashboard } from './messages/dashboard';
 import { labels } from './messages/labels';
 import { printOrders } from './messages/print-orders';
@@ -164,4 +165,5 @@ export const sw: Record<MessageKey, string> = {
   ...sales.sw,
   ...printOrders.sw,
   ...staff.sw,
+  ...columns.sw,
 };

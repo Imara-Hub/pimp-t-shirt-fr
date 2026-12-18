@@ -21,7 +21,7 @@ describe('ReportsPage', () => {
     expect(screen.getByTestId('report-methods').textContent).toMatch(/Cash.*TZS 134,000.*M-Pesa.*TZS 52,000/);
     expect(screen.getByTestId('report-margin').textContent).toContain('TZS 77,500');
     expect(screen.getByText('58%')).toBeTruthy();
-    expect(screen.getByTestId('report-unpaid').textContent).toContain('P-000002 · Juma Said');
+    expect(screen.getByTestId('report-unpaid').textContent).toContain('P-000002Juma Said20 Dec 2026TZS 52,000');
     expect(screen.getByTestId('report-stock').textContent).toContain('Free to sell9 shirts');
     expect(within(screen.getByTestId('report-shifts')).getByText('Asha Juma')).toBeTruthy();
     // One day needs no day-by-day table.

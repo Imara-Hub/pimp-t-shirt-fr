@@ -4,6 +4,7 @@ import { Box, Button, Flex, Skeleton } from '@chakra-ui/react';
 import { Fragment, useState, type ReactNode } from 'react';
 import { readGraphQLError } from '@/lib/graphql/errors';
 import { useT } from '@/lib/i18n/i18n';
+import { FullWidthRow } from './data-table';
 import { ErrorAlert } from './error-alert';
 
 export interface PageSlot {
@@ -37,22 +38,28 @@ export function LoadMore({ slot, nextCursor }: { slot: PageSlot; nextCursor: str
   const t = useT();
   if (!slot.isLast || !nextCursor) return null;
   return (
-    <Flex justifyContent="center" padding="4">
-      <Button variant="outline" size="sm" onClick={() => slot.loadMore(nextCursor)}>
-        {t('common.loadMore')}
-      </Button>
-    </Flex>
+    <FullWidthRow>
+      <Flex justifyContent="center" padding="4">
+        <Button variant="outline" size="sm" onClick={() => slot.loadMore(nextCursor)}>
+          {t('common.loadMore')}
+        </Button>
+      </Flex>
+    </FullWidthRow>
   );
 }
 
-/** What a page shows until its rows arrive: the error, or a placeholder. */
+/** What a page shows until its rows arrive: the error, or a placeholder. In a table, across the whole of it. */
 export function PagePending({ error }: { error: unknown }) {
-  return error ? (
-    <ErrorAlert message={readGraphQLError(error).message} borderRadius="0" />
-  ) : (
-    <Box padding="5">
-      <Skeleton height="12" />
-    </Box>
+  return (
+    <FullWidthRow>
+      {error ? (
+        <ErrorAlert message={readGraphQLError(error).message} borderRadius="0" />
+      ) : (
+        <Box padding="5">
+          <Skeleton height="12" />
+        </Box>
+      )}
+    </FullWidthRow>
   );
 }
 
@@ -74,7 +81,7 @@ export function PageItems<T extends { id: string }>({
   renderItem: (item: T) => ReactNode;
 }) {
   if (!page) return <PagePending error={error} />;
-  if (page.items.length === 0 && slot.after === null) return empty;
+  if (page.items.length === 0 && slot.after === null) return <FullWidthRow>{empty}</FullWidthRow>;
   return (
     <>
       {page.items.map((item) => (

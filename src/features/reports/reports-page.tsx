@@ -4,7 +4,7 @@ import { useQuery } from '@apollo/client/react';
 import { Badge, Box, Button, Flex, HStack, SimpleGrid, Stack, Table, Text } from '@chakra-ui/react';
 import { Banknote, Printer, Receipt, ShoppingCart } from 'lucide-react';
 import { useState } from 'react';
-import { AmountRow } from '@/components/amount-row';
+import { NoWrapCell, TableView } from '@/components/data-table';
 import { ErrorAlert } from '@/components/error-alert';
 import { DateField } from '@/components/form/fields';
 import { PageHeader } from '@/components/page-header';
@@ -96,14 +96,7 @@ function ReportBody({ report }: { report: Report | undefined }) {
       {report && (
         <>
           <SimpleGrid columns={{ base: 1, lg: 2 }} gap="5" alignItems="start">
-            <Panel title={t('reports.byMethod')}>
-              <Stack gap="2" data-testid="report-methods">
-                {report.byMethod.length === 0 && <Text color="fg.muted">{t('reports.noMoney')}</Text>}
-                {report.byMethod.map((row) => (
-                  <AmountRow key={row.method} left={t(`payment.${row.method}`)} right={formatMoney(row.amount)} />
-                ))}
-              </Stack>
-            </Panel>
+            <MethodsPanel byMethod={report.byMethod} total={report.money.total} />
             <MarginPanel margin={report.margin} />
           </SimpleGrid>
           {report.days.length > 1 && <DaysPanel days={report.days} />}
@@ -118,16 +111,56 @@ function ReportBody({ report }: { report: Report | undefined }) {
   );
 }
 
+/** Rows of a figure and its value, under a two-column heading. */
+function FigureRows({ rows }: { rows: readonly { label: string; value: string; strong?: boolean }[] }) {
+  return rows.map((row) => (
+    <Table.Row key={row.label} fontWeight={row.strong ? 'bold' : undefined}>
+      <Table.Cell>{row.label}</Table.Cell>
+      <NoWrapCell textAlign="end">{row.value}</NoWrapCell>
+    </Table.Row>
+  ));
+}
+
+function MethodsPanel({ byMethod, total }: { byMethod: Report['byMethod']; total: number }) {
+  const t = useT();
+  return (
+    <Panel title={t('reports.byMethod')}>
+      {byMethod.length === 0 ? (
+        <Text color="fg.muted">{t('reports.noMoney')}</Text>
+      ) : (
+        <TableView
+          testId="report-methods"
+          columns={[{ label: t('col.paidBy') }, { label: t('col.amount'), numeric: true }, { label: t('col.share'), numeric: true }]}
+        >
+          {byMethod.map((row) => (
+            <Table.Row key={row.method}>
+              <Table.Cell>{t(`payment.${row.method}`)}</Table.Cell>
+              <NoWrapCell textAlign="end">{formatMoney(row.amount)}</NoWrapCell>
+              <NoWrapCell textAlign="end" color="fg.muted">
+                {total > 0 ? `${Math.round((row.amount / total) * 100)}%` : ''}
+              </NoWrapCell>
+            </Table.Row>
+          ))}
+        </TableView>
+      )}
+    </Panel>
+  );
+}
+
 function MarginPanel({ margin }: { margin: Report['margin'] }) {
   const percent = marginPercent(margin.revenue, margin.profit);
   const t = useT();
   return (
     <Panel title={t('reports.margin')} action={percent !== null && <Badge colorPalette="green">{percent}%</Badge>}>
-      <Stack gap="2" data-testid="report-margin">
-        <AmountRow left={t('reports.sold')} right={formatMoney(margin.revenue)} />
-        <AmountRow left={t('reports.cost')} right={formatMoney(margin.cost)} />
-        <AmountRow left={t('reports.profit')} right={formatMoney(margin.profit)} strong />
-      </Stack>
+      <TableView testId="report-margin" columns={[{ label: t('col.item') }, { label: t('col.amount'), numeric: true }]}>
+        <FigureRows
+          rows={[
+            { label: t('reports.sold'), value: formatMoney(margin.revenue) },
+            { label: t('reports.cost'), value: formatMoney(margin.cost) },
+            { label: t('reports.profit'), value: formatMoney(margin.profit), strong: true },
+          ]}
+        />
+      </TableView>
     </Panel>
   );
 }
@@ -137,32 +170,28 @@ function DaysPanel({ days }: { days: Report['days'] }) {
   const dates = useDates();
   return (
     <Panel title={t('reports.byDay')}>
-      <Table.ScrollArea>
-        <Table.Root size="sm" data-testid="report-days">
-          <Table.Header>
-            <Table.Row>
-              <Table.ColumnHeader>{t('reports.day')}</Table.ColumnHeader>
-              <Table.ColumnHeader textAlign="end">{t('reports.sales')}</Table.ColumnHeader>
-              <Table.ColumnHeader textAlign="end">{t('reports.tillColumn')}</Table.ColumnHeader>
-              <Table.ColumnHeader textAlign="end">{t('reports.print')}</Table.ColumnHeader>
-              <Table.ColumnHeader textAlign="end">{t('common.total')}</Table.ColumnHeader>
-            </Table.Row>
-          </Table.Header>
-          <Table.Body>
-            {days.map((day) => (
-              <Table.Row key={day.date}>
-                <Table.Cell>{dates.date(`${day.date}T12:00:00+03:00`)}</Table.Cell>
-                <Table.Cell textAlign="end">{day.salesCount}</Table.Cell>
-                <Table.Cell textAlign="end">{formatMoney(day.tillNet)}</Table.Cell>
-                <Table.Cell textAlign="end">{formatMoney(day.printNet)}</Table.Cell>
-                <Table.Cell textAlign="end" fontWeight="semibold">
-                  {formatMoney(day.total)}
-                </Table.Cell>
-              </Table.Row>
-            ))}
-          </Table.Body>
-        </Table.Root>
-      </Table.ScrollArea>
+      <TableView
+        testId="report-days"
+        columns={[
+          { label: t('reports.day') },
+          { label: t('reports.sales'), numeric: true },
+          { label: t('reports.tillColumn'), numeric: true },
+          { label: t('reports.print'), numeric: true },
+          { label: t('common.total'), numeric: true },
+        ]}
+      >
+        {days.map((day) => (
+          <Table.Row key={day.date}>
+            <NoWrapCell>{dates.date(`${day.date}T12:00:00+03:00`)}</NoWrapCell>
+            <NoWrapCell textAlign="end">{day.salesCount}</NoWrapCell>
+            <NoWrapCell textAlign="end">{formatMoney(day.tillNet)}</NoWrapCell>
+            <NoWrapCell textAlign="end">{formatMoney(day.printNet)}</NoWrapCell>
+            <NoWrapCell textAlign="end" fontWeight="semibold">
+              {formatMoney(day.total)}
+            </NoWrapCell>
+          </Table.Row>
+        ))}
+      </TableView>
     </Panel>
   );
 }
@@ -172,19 +201,31 @@ function UnpaidPanel({ unpaid }: { unpaid: Report['unpaid'] }) {
   const dates = useDates();
   return (
     <Panel title={t('reports.unpaid')} action={<Text fontWeight="bold">{formatMoney(unpaid.total)}</Text>}>
-      <Stack gap="2" data-testid="report-unpaid">
+      <Stack gap="3" data-testid="report-unpaid">
         <Text fontSize="sm" color="fg.muted">
           {unpaid.count === 0
             ? t('reports.allPaid')
             : t(unpaid.count === 1 ? 'reports.owesOne' : 'reports.owesMany', { count: unpaid.count })}
         </Text>
-        {unpaid.orders.map((order) => (
-          <AmountRow
-            key={order.id}
-            left={t('reports.unpaidLine', { number: order.number, name: order.customer.name, date: dates.date(order.dueDate) })}
-            right={formatMoney(order.balance)}
-          />
-        ))}
+        {unpaid.orders.length > 0 && (
+          <TableView
+            columns={[
+              { label: t('col.number') },
+              { label: t('col.customer') },
+              { label: t('col.due') },
+              { label: t('col.balance'), numeric: true },
+            ]}
+          >
+            {unpaid.orders.map((order) => (
+              <Table.Row key={order.id}>
+                <NoWrapCell fontWeight="semibold">{order.number}</NoWrapCell>
+                <Table.Cell>{order.customer.name}</Table.Cell>
+                <NoWrapCell>{dates.date(order.dueDate)}</NoWrapCell>
+                <NoWrapCell textAlign="end">{formatMoney(order.balance)}</NoWrapCell>
+              </Table.Row>
+            ))}
+          </TableView>
+        )}
       </Stack>
     </Panel>
   );
@@ -194,14 +235,18 @@ function StockPanel({ stock }: { stock: Report['stock'] }) {
   const t = useT();
   return (
     <Panel title={t('reports.stock')}>
-      <Stack gap="2" data-testid="report-stock">
-        <AmountRow left={t('reports.onShelf')} right={t('common.shirtMany', { count: stock.onHand })} />
-        <AmountRow left={t('reports.held')} right={t('common.shirtMany', { count: stock.reserved })} />
-        <AmountRow left={t('reports.free')} right={t('common.shirtMany', { count: stock.available })} strong />
-        <AmountRow left={t('reports.lowOut')} right={`${stock.lowCount} / ${stock.outCount}`} />
-        <AmountRow left={t('reports.atCost')} right={formatMoney(stock.costValue)} />
-        <AmountRow left={t('reports.atPrice')} right={formatMoney(stock.priceValue)} />
-      </Stack>
+      <TableView testId="report-stock" columns={[{ label: t('col.item') }, { label: t('col.amount'), numeric: true }]}>
+        <FigureRows
+          rows={[
+            { label: t('reports.onShelf'), value: t('common.shirtMany', { count: stock.onHand }) },
+            { label: t('reports.held'), value: t('common.shirtMany', { count: stock.reserved }) },
+            { label: t('reports.free'), value: t('common.shirtMany', { count: stock.available }), strong: true },
+            { label: t('reports.lowOut'), value: `${stock.lowCount} / ${stock.outCount}` },
+            { label: t('reports.atCost'), value: formatMoney(stock.costValue) },
+            { label: t('reports.atPrice'), value: formatMoney(stock.priceValue) },
+          ]}
+        />
+      </TableView>
     </Panel>
   );
 }
@@ -214,32 +259,34 @@ function ShiftsPanel({ shifts, difference }: { shifts: Report['shifts']; differe
       {shifts.length === 0 ? (
         <Text color="fg.muted">{t('reports.noShifts')}</Text>
       ) : (
-        <Table.ScrollArea>
-          <Table.Root size="sm" data-testid="report-shifts">
-            <Table.Header>
-              <Table.Row>
-                <Table.ColumnHeader>{t('reports.who')}</Table.ColumnHeader>
-                <Table.ColumnHeader>{t('reports.closed')}</Table.ColumnHeader>
-                <Table.ColumnHeader textAlign="end">{t('reports.expected')}</Table.ColumnHeader>
-                <Table.ColumnHeader textAlign="end">{t('reports.counted')}</Table.ColumnHeader>
-                <Table.ColumnHeader textAlign="end">{t('reports.difference')}</Table.ColumnHeader>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {shifts.map((shift) => (
-                <Table.Row key={shift.id}>
-                  <Table.Cell>{shift.userName}</Table.Cell>
-                  <Table.Cell>{shift.closedAt ? dates.time(shift.closedAt) : ''}</Table.Cell>
-                  <Table.Cell textAlign="end">{formatMoney(shift.expectedCash)}</Table.Cell>
-                  <Table.Cell textAlign="end">{shift.countedCash !== null && formatMoney(shift.countedCash)}</Table.Cell>
-                  <Table.Cell textAlign="end">
-                    {shift.cashDifference !== null && <DifferenceBadge difference={shift.cashDifference} />}
-                  </Table.Cell>
-                </Table.Row>
-              ))}
-            </Table.Body>
-          </Table.Root>
-        </Table.ScrollArea>
+        <TableView
+          testId="report-shifts"
+          columns={[
+            { label: t('reports.who') },
+            { label: t('reports.closed') },
+            { label: t('reports.expected'), numeric: true },
+            { label: t('reports.counted'), numeric: true },
+            { label: t('reports.difference'), numeric: true },
+          ]}
+        >
+          {shifts.map((shift) => (
+            <Table.Row key={shift.id}>
+              <Table.Cell>{shift.userName}</Table.Cell>
+              <NoWrapCell>{shift.closedAt ? dates.time(shift.closedAt) : ''}</NoWrapCell>
+              <NoWrapCell textAlign="end">{formatMoney(shift.expectedCash)}</NoWrapCell>
+              <NoWrapCell textAlign="end">{shift.countedCash !== null && formatMoney(shift.countedCash)}</NoWrapCell>
+              <NoWrapCell textAlign="end">
+                {shift.cashDifference === null ? (
+                  <Badge colorPalette="gray" variant="subtle">
+                    {t('shifts.notCounted')}
+                  </Badge>
+                ) : (
+                  <DifferenceBadge difference={shift.cashDifference} />
+                )}
+              </NoWrapCell>
+            </Table.Row>
+          ))}
+        </TableView>
       )}
     </Panel>
   );

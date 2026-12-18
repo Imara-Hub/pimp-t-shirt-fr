@@ -1,13 +1,13 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
-import { Badge, Card, Flex, HStack, Stack, Text } from '@chakra-ui/react';
+import { Badge, Flex, Table, Text } from '@chakra-ui/react';
 import { ClipboardList } from 'lucide-react';
 import { useState } from 'react';
 import { CursorPages, PageItems, type PageSlot } from '@/components/cursor-pages';
+import { DataTable, NoWrapCell } from '@/components/data-table';
 import { EmptyNotice } from '@/components/empty-notice';
 import { FilterSelect } from '@/components/filter-select';
-import { ListRow } from '@/components/list-row';
 import { PageHeader } from '@/components/page-header';
 import { actorLabel } from '@/features/audit/labels';
 import { useDates, useT } from '@/lib/i18n/i18n';
@@ -47,14 +47,22 @@ export function StockHistoryPage() {
         />
       </Flex>
 
-      <Card.Root borderRadius="2xl" borderWidth="0">
-        <Stack gap="0">
-          <CursorPages
-            key={`${productId}-${reason}`}
-            renderPage={(slot) => <MovementsChunk productId={productId} reason={reason} slot={slot} />}
-          />
-        </Stack>
-      </Card.Root>
+      <DataTable
+        columns={[
+          { label: t('col.time') },
+          { label: t('col.shirt') },
+          { label: t('common.reason') },
+          { label: t('col.change'), numeric: true },
+          { label: t('col.after'), numeric: true },
+          { label: t('col.by') },
+          { label: t('common.note') },
+        ]}
+      >
+        <CursorPages
+          key={`${productId}-${reason}`}
+          renderPage={(slot) => <MovementsChunk productId={productId} reason={reason} slot={slot} />}
+        />
+      </DataTable>
     </>
   );
 }
@@ -90,36 +98,31 @@ function MovementRow({ movement }: { movement: Movement }) {
   const t = useT();
   const dates = useDates();
   return (
-    <ListRow data-testid="movement-row">
-      <Flex justifyContent="space-between" gap="3" flexWrap="wrap" alignItems="baseline">
-        <Stack gap="0.5" minWidth="0">
-          <HStack gap="2" flexWrap="wrap">
-            <Badge variant="subtle" colorPalette={movement.reason === 'SPOILAGE' ? 'red' : 'brand'}>
-              {t(`reason.${movement.reason}`)}
-            </Badge>
-            <Text fontWeight="semibold">{variantLabel(movement.variant)}</Text>
-          </HStack>
-          <Text fontSize="sm" color="fg.muted">
-            {actorLabel(t, movement.actorName)} · {dates.time(movement.createdAt)}
+    <Table.Row data-testid="movement-row">
+      <NoWrapCell>{dates.time(movement.createdAt)}</NoWrapCell>
+      <Table.Cell fontWeight="semibold">{variantLabel(movement.variant)}</Table.Cell>
+      <Table.Cell>
+        <Badge variant="subtle" colorPalette={movement.reason === 'SPOILAGE' ? 'red' : 'brand'}>
+          {t(`reason.${movement.reason}`)}
+        </Badge>
+      </Table.Cell>
+      <NoWrapCell textAlign="end" fontWeight="bold" color={held ? 'fg' : up ? 'green.fg' : 'red.fg'}>
+        {up ? '+' : '−'}
+        {formatAmount(Math.abs(movement.quantity))}
+        {held && t('stockHistory.held')}
+      </NoWrapCell>
+      <NoWrapCell textAlign="end">
+        <Text as="span">{t('stockHistory.onHand', { count: formatAmount(movement.onHandAfter) })}</Text>
+        {movement.reservedAfter > 0 && (
+          <Text as="span" color="fg.muted">
+            {t('stockHistory.heldAfter', { count: formatAmount(movement.reservedAfter) })}
           </Text>
-        </Stack>
-        <Stack gap="0" alignItems="flex-end">
-          <Text fontWeight="bold" color={held ? 'fg' : up ? 'green.fg' : 'red.fg'}>
-            {up ? '+' : '−'}
-            {formatAmount(Math.abs(movement.quantity))}
-            {held && t('stockHistory.held')}
-          </Text>
-          <Text fontSize="xs" color="fg.muted">
-            {t('stockHistory.onHand', { count: formatAmount(movement.onHandAfter) })}
-            {movement.reservedAfter > 0 && t('stockHistory.heldAfter', { count: formatAmount(movement.reservedAfter) })}
-          </Text>
-        </Stack>
-      </Flex>
-      {movement.note && (
-        <Text fontSize="sm" color="fg.muted" marginTop="1">
-          {movement.note}
-        </Text>
-      )}
-    </ListRow>
+        )}
+      </NoWrapCell>
+      <Table.Cell>{actorLabel(t, movement.actorName)}</Table.Cell>
+      <Table.Cell color="fg.muted" minWidth="40">
+        {movement.note}
+      </Table.Cell>
+    </Table.Row>
   );
 }

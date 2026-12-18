@@ -1,19 +1,19 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
-import { Box, Card, Flex, HStack, Stack, Text } from '@chakra-ui/react';
+import { Box, Table, Text } from '@chakra-ui/react';
 import { Receipt } from 'lucide-react';
 import { useState } from 'react';
 import { CursorPages, PageItems, type PageSlot } from '@/components/cursor-pages';
+import { ClickableRow, DataTable, NoWrapCell, OpenButton, type Column } from '@/components/data-table';
 import { EmptyNotice } from '@/components/empty-notice';
 import { FilterSelect } from '@/components/filter-select';
-import { ListRow } from '@/components/list-row';
 import { PageHeader } from '@/components/page-header';
 import { MeDocument } from '@/features/auth/documents';
 import type { SaleFilter, SaleStatus } from '@/gql/graphql';
 import { isManager } from '@/lib/access';
 import { formatMoney } from '@/lib/money';
-import { useDates, useT } from '@/lib/i18n/i18n';
+import { useDates, useT, type Translate } from '@/lib/i18n/i18n';
 import type { Sale } from './cart';
 import { SalesDocument } from './documents';
 import { SaleDialog, SaleStatusBadge } from './sale-parts';
@@ -44,14 +44,12 @@ export function SalesPage() {
           onChange={setStatus}
         />
       </Box>
-      <Card.Root borderRadius="2xl" borderWidth="0">
-        <Stack gap="0">
-          <CursorPages
-            key={status}
-            renderPage={(slot) => <SalesChunk filter={{ status: status || null }} slot={slot} onOpen={setOpen} />}
-          />
-        </Stack>
-      </Card.Root>
+      <DataTable columns={saleColumns(t)}>
+        <CursorPages
+          key={status}
+          renderPage={(slot) => <SalesChunk filter={{ status: status || null }} slot={slot} onOpen={setOpen} />}
+        />
+      </DataTable>
       {open && <SaleDialog sale={open} canRefund={manages} onClose={() => setOpen(null)} />}
     </>
   );
@@ -75,36 +73,43 @@ export function SalesChunk({ filter, slot, onOpen }: { filter: SaleFilter; slot:
   );
 }
 
+/** The columns SalesChunk fills, here and on the Staff page. */
+export function saleColumns(t: Translate): Column[] {
+  return [
+    { label: t('col.number') },
+    { label: t('col.time') },
+    { label: t('col.cashier') },
+    { label: t('col.customer') },
+    { label: t('col.shirts'), numeric: true },
+    { label: t('col.paidBy') },
+    { label: t('common.total'), numeric: true },
+    { label: t('common.status') },
+  ];
+}
+
 function SaleRow({ sale, onOpen }: { sale: Sale; onOpen: () => void }) {
   const items = sale.lines.reduce((sum, line) => sum + line.quantity, 0);
+  const methods = [...new Set(sale.payments.map((payment) => payment.method))];
   const t = useT();
   const dates = useDates();
   return (
-    <ListRow
-      as="button"
-      data-testid="sale-row"
-      width="full"
-      textAlign="start"
-      cursor="pointer"
-      _hover={{ background: 'bg.muted' }}
-      onClick={onOpen}
-      aria-label={t('common.openNumber', { number: sale.number })}
-    >
-      <Flex justifyContent="space-between" gap="3" alignItems="center">
-        <Stack gap="0.5" minWidth="0">
-          <HStack gap="2">
-            <Text fontWeight="semibold">{sale.number}</Text>
-            <SaleStatusBadge sale={sale} />
-          </HStack>
-          <Text fontSize="sm" color="fg.muted" truncate>
-            {dates.time(sale.createdAt)} · {sale.cashierName} · {t(items === 1 ? 'common.shirtOne' : 'common.shirtMany', { count: items })}
-            {sale.customer && ` · ${sale.customer.name}`}
-          </Text>
-        </Stack>
-        <Text fontWeight="bold" flexShrink={0} textDecoration={sale.status === 'REFUNDED' ? 'line-through' : undefined}>
+    <ClickableRow data-testid="sale-row" onOpen={onOpen}>
+      <Table.Cell>
+        <OpenButton label={t('common.openNumber', { number: sale.number })}>{sale.number}</OpenButton>
+      </Table.Cell>
+      <NoWrapCell>{dates.time(sale.createdAt)}</NoWrapCell>
+      <Table.Cell>{sale.cashierName}</Table.Cell>
+      <Table.Cell color={sale.customer ? undefined : 'fg.subtle'}>{sale.customer?.name ?? '—'}</Table.Cell>
+      <NoWrapCell textAlign="end">{items}</NoWrapCell>
+      <Table.Cell>{methods.map((method) => t(`payment.${method}`)).join(', ')}</Table.Cell>
+      <NoWrapCell textAlign="end">
+        <Text as="span" fontWeight="bold" textDecoration={sale.status === 'REFUNDED' ? 'line-through' : undefined}>
           {formatMoney(sale.total)}
         </Text>
-      </Flex>
-    </ListRow>
+      </NoWrapCell>
+      <Table.Cell>
+        <SaleStatusBadge sale={sale} />
+      </Table.Cell>
+    </ClickableRow>
   );
 }

@@ -1,15 +1,15 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
-import { Button, Card, Flex, HStack, Stack, Text } from '@chakra-ui/react';
+import { Button, Flex, Table, Text } from '@chakra-ui/react';
 import { Plus, Printer } from 'lucide-react';
 import NextLink from 'next/link';
 import { useState } from 'react';
 import { CursorPages, PageItems, type PageSlot } from '@/components/cursor-pages';
+import { ClickableRow, DataTable, NoWrapCell, OpenButton } from '@/components/data-table';
 import { EmptyNotice } from '@/components/empty-notice';
 import { FilterSelect } from '@/components/filter-select';
 import { LabeledSwitch } from '@/components/labeled-switch';
-import { ListRow } from '@/components/list-row';
 import { PageHeader } from '@/components/page-header';
 import { MeDocument } from '@/features/auth/documents';
 import type { PrintOrderFilter } from '@/gql/graphql';
@@ -18,7 +18,8 @@ import { formatMoney } from '@/lib/money';
 import { useDates, useT } from '@/lib/i18n/i18n';
 import { PrintOrdersDocument } from './documents';
 import type { PrintOrder } from './print-order';
-import { PrintOrderBadges, PrintOrderDialog } from './print-order-parts';
+import { OrderStatusBadge, PrintOrderDialog } from './print-order-parts';
+import { StageBadges } from '@/features/production/stage-badges';
 
 const PAGE_SIZE = 50;
 
@@ -77,14 +78,23 @@ export function PrintOrdersPage() {
           onChange={(unpaidOnly) => setFilter((current) => ({ ...current, unpaidOnly }))}
         />
       </Flex>
-      <Card.Root borderRadius="2xl" borderWidth="0">
-        <Stack gap="0">
-          <CursorPages
-            key={JSON.stringify(filter)}
-            renderPage={(slot) => <OrdersChunk filter={filter} slot={slot} onOpen={setOpen} />}
-          />
-        </Stack>
-      </Card.Root>
+      <DataTable
+        columns={[
+          { label: t('col.number') },
+          { label: t('col.customer') },
+          { label: t('col.shirts'), numeric: true },
+          { label: t('col.stage') },
+          { label: t('col.due') },
+          { label: t('common.total'), numeric: true },
+          { label: t('col.balance'), numeric: true },
+          { label: t('common.status') },
+        ]}
+      >
+        <CursorPages
+          key={JSON.stringify(filter)}
+          renderPage={(slot) => <OrdersChunk filter={filter} slot={slot} onOpen={setOpen} />}
+        />
+      </DataTable>
       {open && (
         <PrintOrderDialog
           order={open}
@@ -119,40 +129,31 @@ function OrdersChunk({ filter, slot, onOpen }: { filter: Filter; slot: PageSlot;
 }
 
 function OrderRow({ order, onOpen }: { order: PrintOrder; onOpen: () => void }) {
+  const open = order.status === 'OPEN';
   const t = useT();
   const dates = useDates();
   return (
-    <ListRow
-      as="button"
-      data-testid="print-order-row"
-      width="full"
-      textAlign="start"
-      cursor="pointer"
-      _hover={{ background: 'bg.muted' }}
-      onClick={onOpen}
-      aria-label={t('common.openNumber', { number: order.number })}
-    >
-      <Flex justifyContent="space-between" gap="3" alignItems="center">
-        <Stack gap="0.5" minWidth="0">
-          <HStack gap="2" flexWrap="wrap">
-            <Text fontWeight="semibold">{order.number}</Text>
-            <PrintOrderBadges order={order} />
-          </HStack>
-          <Text fontSize="sm" color="fg.muted" truncate>
-            {order.customer.name} ·{' '}
-            {t(order.shirtCount === 1 ? 'common.shirtOne' : 'common.shirtMany', { count: order.shirtCount })} ·{' '}
-            {t('common.due', { date: dates.date(order.dueDate) })}
+    <ClickableRow data-testid="print-order-row" onOpen={onOpen}>
+      <Table.Cell>
+        <OpenButton label={t('common.openNumber', { number: order.number })}>{order.number}</OpenButton>
+      </Table.Cell>
+      <Table.Cell>{order.customer.name}</Table.Cell>
+      <NoWrapCell textAlign="end">{order.shirtCount}</NoWrapCell>
+      <Table.Cell>{open && <StageBadges stage={order.stage} overdue={order.overdue} rush={order.rush} />}</Table.Cell>
+      <NoWrapCell>{dates.date(order.dueDate)}</NoWrapCell>
+      <NoWrapCell textAlign="end" fontWeight="bold">
+        {formatMoney(order.total)}
+      </NoWrapCell>
+      <NoWrapCell textAlign="end">
+        {open && (
+          <Text as="span" color={order.balance > 0 ? 'orange.fg' : 'green.fg'}>
+            {order.balance > 0 ? t('orders.toPay', { amount: formatMoney(order.balance) }) : t('orders.paid')}
           </Text>
-        </Stack>
-        <Stack gap="0" alignItems="flex-end" flexShrink={0}>
-          <Text fontWeight="bold">{formatMoney(order.total)}</Text>
-          {order.status === 'OPEN' && (
-            <Text fontSize="sm" color={order.balance > 0 ? 'orange.fg' : 'green.fg'}>
-              {order.balance > 0 ? t('orders.toPay', { amount: formatMoney(order.balance) }) : t('orders.paid')}
-            </Text>
-          )}
-        </Stack>
-      </Flex>
-    </ListRow>
+        )}
+      </NoWrapCell>
+      <Table.Cell>
+        <OrderStatusBadge order={order} />
+      </Table.Cell>
+    </ClickableRow>
   );
 }

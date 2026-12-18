@@ -1,12 +1,12 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
-import { Avatar, Box, Button, Card, Flex, HStack, Link, Stack, Text } from '@chakra-ui/react';
+import { Avatar, Button, HStack, Link, Table, Text } from '@chakra-ui/react';
 import { Contact, Pencil, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { CursorPages, PageItems, type PageSlot } from '@/components/cursor-pages';
+import { DataTable, NoWrapCell } from '@/components/data-table';
 import { EmptyNotice } from '@/components/empty-notice';
-import { ListRow } from '@/components/list-row';
 import { PageHeader } from '@/components/page-header';
 import { SearchBox } from '@/components/search-box';
 import { useT } from '@/lib/i18n/i18n';
@@ -42,20 +42,14 @@ export function CustomersPage() {
 
       <SearchBox label={t('customers.search')} placeholder={t('customers.searchPlaceholder')} value={search} onChange={setSearch} marginBottom="4" />
 
-      <Card.Root borderRadius="2xl" borderWidth="0">
-        <Stack gap="0">
-          <CursorPages
-            key={`${settledSearch}-${listVersion}`}
-            renderPage={(slot) => (
-              <CustomersChunk
-                search={settledSearch}
-                slot={slot}
-                onEdit={(customer) => setDialog({ kind: 'edit', customer })}
-              />
-            )}
-          />
-        </Stack>
-      </Card.Root>
+      <DataTable columns={[{ label: t('common.name') }, { label: t('col.phone') }, { label: t('common.note') }, { label: '' }]}>
+        <CursorPages
+          key={`${settledSearch}-${listVersion}`}
+          renderPage={(slot) => (
+            <CustomersChunk search={settledSearch} slot={slot} onEdit={(customer) => setDialog({ kind: 'edit', customer })} />
+          )}
+        />
+      </DataTable>
 
       {dialog && (
         <CustomerDialog
@@ -95,31 +89,29 @@ function CustomersChunk({ search, slot, onEdit }: { search: string; slot: PageSl
 function CustomerRow({ customer, onEdit }: { customer: Customer; onEdit: () => void }) {
   const t = useT();
   return (
-    <ListRow data-testid="customer-row">
-      <Flex justifyContent="space-between" alignItems="center" gap="3">
-        <HStack gap="3" minWidth="0">
-          <Avatar.Root size="md">
+    <Table.Row data-testid="customer-row">
+      <Table.Cell>
+        <HStack gap="3">
+          <Avatar.Root size="sm">
             <Avatar.Fallback name={customer.name} />
           </Avatar.Root>
-          <Box minWidth="0">
-            <Text fontWeight="semibold" truncate>
-              {customer.name}
-            </Text>
-            <Link href={`tel:${customer.phone}`} fontSize="sm" color="fg.muted">
-              {formatPhone(customer.phone)}
-            </Link>
-            {customer.note && (
-              <Text fontSize="sm" color="fg.muted" truncate>
-                {customer.note}
-              </Text>
-            )}
-          </Box>
+          <Text fontWeight="semibold">{customer.name}</Text>
         </HStack>
-        <Button size="xs" variant="ghost" onClick={onEdit} aria-label={t('common.editName', { name: customer.name })} flexShrink={0}>
+      </Table.Cell>
+      <NoWrapCell>
+        <Link href={`tel:${customer.phone}`} color="fg.muted">
+          {formatPhone(customer.phone)}
+        </Link>
+      </NoWrapCell>
+      <Table.Cell color="fg.muted" minWidth="40">
+        {customer.note}
+      </Table.Cell>
+      <Table.Cell textAlign="end">
+        <Button size="xs" variant="ghost" onClick={onEdit} aria-label={t('common.editName', { name: customer.name })}>
           <Pencil />
           {t('common.edit')}
         </Button>
-      </Flex>
-    </ListRow>
+      </Table.Cell>
+    </Table.Row>
   );
 }

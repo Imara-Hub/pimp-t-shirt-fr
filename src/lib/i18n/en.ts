@@ -1,5 +1,6 @@
 import { activity } from './messages/activity';
 import { catalogue } from './messages/catalogue';
+import { columns } from './messages/columns';
 import { dashboard } from './messages/dashboard';
 import { labels } from './messages/labels';
 import { printOrders } from './messages/print-orders';
@@ -167,6 +168,7 @@ export const en = {
   ...sales.en,
   ...printOrders.en,
   ...staff.en,
+  ...columns.en,
 };
 
 export type MessageKey = keyof typeof en;

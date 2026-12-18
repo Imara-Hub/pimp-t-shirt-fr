@@ -1,14 +1,14 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
-import { Badge, Box, Card, Flex, HStack, Stack, Text } from '@chakra-ui/react';
+import { Badge, Box, HStack, Stack, Table, Text } from '@chakra-ui/react';
 import { ArrowRight, History } from 'lucide-react';
 import { useState } from 'react';
 import { CursorPages, PageItems, type PageSlot } from '@/components/cursor-pages';
+import { DataTable, NoWrapCell } from '@/components/data-table';
 import { EmptyNotice } from '@/components/empty-notice';
 import { FilterSelect } from '@/components/filter-select';
 import { productLabel } from '@/lib/validation/catalogue';
-import { ListRow } from '@/components/list-row';
 import { PageHeader } from '@/components/page-header';
 import type { AuditEntityType, AuditLogQuery } from '@/gql/graphql';
 import { AuditLogDocument, AuditNamesDocument } from './documents';
@@ -57,14 +57,21 @@ export function AuditPage() {
         />
       </Box>
 
-      <Card.Root borderRadius="2xl" borderWidth="0">
-        <Stack gap="0">
-          <CursorPages
-            key={entityType}
-            renderPage={(slot) => <AuditChunk entityType={entityType} slot={slot} nameOf={nameOf} />}
-          />
-        </Stack>
-      </Card.Root>
+      <DataTable
+        columns={[
+          { label: t('col.time') },
+          { label: t('col.by') },
+          { label: t('col.what') },
+          { label: t('col.item') },
+          { label: t('col.changes') },
+          { label: t('common.why') },
+        ]}
+      >
+        <CursorPages
+          key={entityType}
+          renderPage={(slot) => <AuditChunk entityType={entityType} slot={slot} nameOf={nameOf} />}
+        />
+      </DataTable>
     </>
   );
 }
@@ -98,43 +105,38 @@ function AuditRow({ entry, subject }: { entry: Entry; subject: string | null }) 
   const t = useT();
   const dates = useDates();
   return (
-    <ListRow data-testid="audit-row">
-      <Flex justifyContent="space-between" gap="3" flexWrap="wrap" alignItems="baseline">
-        <HStack gap="2" flexWrap="wrap">
-          <Badge variant="subtle" colorPalette={entry.action === 'USER_LOCKED' ? 'red' : 'brand'}>
-            {t(`audit.action.${entry.action}`)}
-          </Badge>
-          {subject && <Text fontWeight="semibold">{subject}</Text>}
-        </HStack>
-        <Text fontSize="sm" color="fg.muted">
-          {actorLabel(t, entry.actorName)} · {dates.time(entry.createdAt)}
-        </Text>
-      </Flex>
-      {entry.changes.length > 0 && (
-        <Stack gap="1" marginTop="2">
+    <Table.Row data-testid="audit-row" verticalAlign="top">
+      <NoWrapCell>{dates.time(entry.createdAt)}</NoWrapCell>
+      <Table.Cell>{actorLabel(t, entry.actorName)}</Table.Cell>
+      <Table.Cell>
+        <Badge variant="subtle" colorPalette={entry.action === 'USER_LOCKED' ? 'red' : 'brand'}>
+          {t(`audit.action.${entry.action}`)}
+        </Badge>
+      </Table.Cell>
+      <Table.Cell fontWeight="semibold">{subject}</Table.Cell>
+      <Table.Cell>
+        <Stack gap="1">
           {entry.changes.map((change) => (
-            <HStack key={change.field} gap="2" fontSize="sm" flexWrap="wrap">
-              <Text color="fg.muted" minWidth="28">
-                {fieldLabel(t, change.field)}
-              </Text>
+            <HStack key={change.field} gap="2" flexWrap="wrap">
+              <Text color="fg.muted">{fieldLabel(t, change.field)}</Text>
               {change.from !== null && (
                 <>
                   <Text textDecoration="line-through" color="fg.subtle">
                     {displayValue(t, change.field, change.from)}
                   </Text>
-                  <ArrowRight size={14} />
+                  <Box as="span" color="fg.muted">
+                    <ArrowRight size={14} />
+                  </Box>
                 </>
               )}
               <Text fontWeight="medium">{displayValue(t, change.field, change.to)}</Text>
             </HStack>
           ))}
         </Stack>
-      )}
-      {entry.reason && entry.entityType !== 'PRINT_PRICE' && (
-        <Text fontSize="sm" color="fg.muted" marginTop="1">
-          {entry.reason}
-        </Text>
-      )}
-    </ListRow>
+      </Table.Cell>
+      <Table.Cell color="fg.muted" minWidth="40">
+        {entry.entityType !== 'PRINT_PRICE' && entry.reason}
+      </Table.Cell>
+    </Table.Row>
   );
 }

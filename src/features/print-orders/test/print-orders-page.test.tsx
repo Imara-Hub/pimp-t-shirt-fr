@@ -36,8 +36,9 @@ describe('PrintOrdersPage', () => {
   it('lists open orders with what is left to pay, and filters to those with a balance', async () => {
     render('CASHIER', [listMock({ status: 'OPEN', unpaidOnly: true })]);
     const row = await screen.findByTestId('print-order-row');
-    expect(row.textContent).toContain('Juma Ally · 2 shirts · Due 24 Dec 2026');
-    expect(row.textContent).toContain('TZS 19,000 to pay');
+    expect(within(row).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
+      'P-000001', 'Juma Ally', '2', 'Waiting', '24 Dec 2026', 'TZS 71,000', 'TZS 19,000 to pay', 'Open',
+    ]);
     await user().click(screen.getByLabelText('With a balance only'));
     expect(await screen.findByTestId('print-order-row')).toBeDefined();
   });

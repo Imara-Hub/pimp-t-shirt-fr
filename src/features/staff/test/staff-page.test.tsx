@@ -45,7 +45,7 @@ describe('StaffPage', () => {
     ]);
     const rows = await screen.findAllByTestId('staff-row');
     expect(within(rows[1]!).getByTestId('staff-month-sales').textContent).toBe('1 sale this month · TZS 18,000');
-    expect(within(rows[2]!).queryByTestId('staff-month-sales')).toBeNull();
+    expect(within(rows[2]!).getByTestId('staff-month-sales').textContent).toBe('');
     expect(within(rows[2]!).queryByRole('button', { name: /Sales by/ })).toBeNull();
 
     await user().click(within(rows[1]!).getByRole('button', { name: 'Sales by Asha Juma' }));
