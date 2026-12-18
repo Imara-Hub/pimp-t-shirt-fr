@@ -3,6 +3,7 @@
 import { Box, Button, Flex, Skeleton } from '@chakra-ui/react';
 import { Fragment, useState, type ReactNode } from 'react';
 import { readGraphQLError } from '@/lib/graphql/errors';
+import { useT } from '@/lib/i18n/i18n';
 import { ErrorAlert } from './error-alert';
 
 export interface PageSlot {
@@ -33,11 +34,12 @@ export function CursorPages({ renderPage }: { renderPage: (slot: PageSlot) => Re
 
 /** The "Load more" button under the last page, when there is a next page. */
 export function LoadMore({ slot, nextCursor }: { slot: PageSlot; nextCursor: string | null | undefined }) {
+  const t = useT();
   if (!slot.isLast || !nextCursor) return null;
   return (
     <Flex justifyContent="center" padding="4">
       <Button variant="outline" size="sm" onClick={() => slot.loadMore(nextCursor)}>
-        Load more
+        {t('common.loadMore')}
       </Button>
     </Flex>
   );

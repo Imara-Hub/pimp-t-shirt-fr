@@ -10,9 +10,7 @@ import { MoneyField, TextField } from '@/components/form/fields';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { readGraphQLError } from '@/lib/graphql/errors';
 import { formatMoney } from '@/lib/money';
-import { useT } from '@/lib/i18n/i18n';
-import { PAYMENT_LABELS } from '@/lib/payments';
-import { formatTime } from '@/lib/time';
+import { useDates, useT } from '@/lib/i18n/i18n';
 import { closeShiftSchema, openShiftSchema, type CloseShiftValues } from '@/lib/validation/shift';
 import { CloseShiftDocument, MyShiftDocument, OpenShiftDocument } from './documents';
 import { DifferenceBadge } from './difference-badge';
@@ -90,24 +88,26 @@ function Figure({ label, value }: { label: string; value: string }) {
 /** What a shift has taken so far (or took), and the cash the drawer should hold. */
 export function ShiftSummary({ shift }: { shift: Shift }) {
   const takings = usedTakings(shift);
+  const t = useT();
+  const dates = useDates();
   return (
     <Stack gap="5">
       <SimpleGrid columns={{ base: 2, md: 4 }} gap="5">
-        <Figure label="Opened" value={formatTime(shift.openedAt)} />
-        <Figure label="Cash at start" value={formatMoney(shift.openingFloat)} />
-        <Figure label="Sales" value={String(shift.salesCount)} />
-        <Figure label="Expected cash in drawer" value={formatMoney(shift.expectedCash)} />
+        <Figure label={t('myShift.opened')} value={dates.time(shift.openedAt)} />
+        <Figure label={t('myShift.float')} value={formatMoney(shift.openingFloat)} />
+        <Figure label={t('myShift.sales')} value={String(shift.salesCount)} />
+        <Figure label={t('myShift.expected')} value={formatMoney(shift.expectedCash)} />
       </SimpleGrid>
       <Stack gap="2">
-        <Text fontWeight="semibold">Money taken{shift.refundsCount > 0 ? ', less refunds' : ''}</Text>
+        <Text fontWeight="semibold">{shift.refundsCount > 0 ? t('myShift.takenLessRefunds') : t('myShift.taken')}</Text>
         {takings.length === 0 ? (
           <Text color="fg.muted" fontSize="sm">
-            Nothing yet.
+            {t('myShift.nothing')}
           </Text>
         ) : (
           takings.map((taking) => (
             <Flex key={taking.method} justifyContent="space-between" data-testid="shift-taking">
-              <Text>{PAYMENT_LABELS[taking.method]}</Text>
+              <Text>{t(`payment.${taking.method}`)}</Text>
               <Text fontWeight="semibold">{formatMoney(taking.amount)}</Text>
             </Flex>
           ))
@@ -115,7 +115,7 @@ export function ShiftSummary({ shift }: { shift: Shift }) {
       </Stack>
       {shift.countedCash !== null && shift.cashDifference !== null && (
         <Flex gap="3" alignItems="center" flexWrap="wrap">
-          <Text>Counted {formatMoney(shift.countedCash)}</Text>
+          <Text>{t('myShift.counted', { amount: formatMoney(shift.countedCash) })}</Text>
           <DifferenceBadge difference={shift.cashDifference} />
         </Flex>
       )}
@@ -131,6 +131,7 @@ export function CloseShiftDialog({ shift, onClose }: { shift: Shift; onClose: ()
   const errors = useFormErrors(CLOSE_FIELDS);
   const [close, { loading }] = useMutation(CloseShiftDocument, { refetchQueries: [MyShiftDocument] });
   const difference = values.countedCash === '' ? null : Number(values.countedCash) - shift.expectedCash;
+  const t = useT();
 
   async function submit() {
     const parsed = closeShiftSchema.safeParse(values);
@@ -141,24 +142,24 @@ export function CloseShiftDialog({ shift, onClose }: { shift: Shift; onClose: ()
   return (
     <FormDialog
       onClose={onClose}
-      title={`Close ${shift.userName}'s shift`}
-      description={`The drawer should hold ${formatMoney(shift.expectedCash)}.`}
-      submitLabel="Close shift"
+      title={t('shifts.closeName', { name: shift.userName })}
+      description={t('myShift.closeHint', { amount: formatMoney(shift.expectedCash) })}
+      submitLabel={t('myShift.closeShift')}
       loading={loading}
       formError={errors.formError}
       onSubmit={submit}
     >
       <MoneyField
-        label="Cash counted in the drawer"
+        label={t('myShift.countedLabel')}
         value={values.countedCash}
         onChange={(countedCash) => setValues((v) => ({ ...v, countedCash }))}
         error={errors.fieldErrors.countedCash}
-        {...(difference === null ? {} : { helper: differenceLabel(difference) })}
+        {...(difference === null ? {} : { helper: differenceLabel(t, difference) })}
       />
       <TextField
-        label="Note (optional)"
+        label={t('common.noteOptional')}
         name="note"
-        placeholder="e.g. Gave wrong change"
+        placeholder={t('myShift.noteExample')}
         value={values.note}
         onChange={(note) => setValues((v) => ({ ...v, note }))}
         error={errors.fieldErrors.note}
@@ -170,15 +171,16 @@ export function CloseShiftDialog({ shift, onClose }: { shift: Shift; onClose: ()
 /** The person's open shift: the summary and a button to close it. */
 export function OpenShiftPanel({ shift }: { shift: Shift }) {
   const [closing, setClosing] = useState(false);
+  const t = useT();
   return (
     <Card.Root borderRadius="2xl" borderWidth="0">
       <Card.Header flexDirection="row" justifyContent="space-between" alignItems="center">
         <Badge colorPalette="green" variant="subtle" size="lg">
-          Shift open
+          {t('myShift.open')}
         </Badge>
         <Button variant="outline" onClick={() => setClosing(true)}>
           <LockKeyhole />
-          Close shift
+          {t('myShift.closeShift')}
         </Button>
       </Card.Header>
       <Card.Body>

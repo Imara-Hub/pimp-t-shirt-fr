@@ -13,10 +13,10 @@ import { StageBadges } from '@/features/production/stage-badges';
 import { MyShiftDocument } from '@/features/shifts/documents';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { formatMoney } from '@/lib/money';
-import { PAYMENT_LABELS, toPayments, type PaymentRow } from '@/lib/payments';
+import { useDates, useT } from '@/lib/i18n/i18n';
+import { toPayments, type PaymentRow } from '@/lib/payments';
 import { useRequestId } from '@/lib/use-request-id';
 import { formatPhone } from '@/lib/phone';
-import { formatDate, formatTime } from '@/lib/time';
 import { reasonSchema } from '@/lib/validation/reason';
 import {
   AddPrintOrderPaymentDocument,
@@ -28,10 +28,11 @@ import { lineLabel, paymentProblem, placementsLabel, type PrintOrder } from './p
 
 /** Collected or Cancelled, or where an open order is in the workshop (with Overdue, Rush and Uncollected). */
 export function PrintOrderBadges({ order }: { order: PrintOrder }) {
+  const t = useT();
   if (order.status !== 'OPEN') {
     return (
       <Badge colorPalette={order.status === 'COLLECTED' ? 'green' : 'red'} variant="subtle">
-        {order.status === 'COLLECTED' ? 'Collected' : 'Cancelled'}
+        {order.status === 'COLLECTED' ? t('orders.collected') : t('orders.cancelled')}
       </Badge>
     );
   }
@@ -40,7 +41,7 @@ export function PrintOrderBadges({ order }: { order: PrintOrder }) {
       <StageBadges stage={order.stage} overdue={order.overdue} rush={order.rush} />
       {order.uncollected && (
         <Badge colorPalette="orange" variant="solid">
-          Uncollected
+          {t('orders.uncollected')}
         </Badge>
       )}
     </HStack>
@@ -49,11 +50,12 @@ export function PrintOrderBadges({ order }: { order: PrintOrder }) {
 
 /** The customer's design link and the order notes, when there are any. */
 export function DesignAndNotes({ designUrl, notes }: { designUrl?: string | null; notes?: string | null }) {
+  const t = useT();
   return (
     <>
       {designUrl && (
         <Link href={designUrl} target="_blank" rel="noreferrer" color="brand.fg" fontSize="sm">
-          Open the design
+          {t('orders.openDesign')}
         </Link>
       )}
       {notes && <Text fontSize="sm">{notes}</Text>}
@@ -63,49 +65,57 @@ export function DesignAndNotes({ designUrl, notes }: { designUrl?: string | null
 
 /** Everything about an order: who, what, the prints, the money. The body of the receipt and of the order dialog. */
 export function PrintOrderDetails({ order }: { order: PrintOrder }) {
+  const t = useT();
+  const dates = useDates();
   return (
     <Stack gap="3" data-testid="print-order-details">
       <Text fontSize="sm" color="fg.muted">
-        {order.customer.name} ({formatPhone(order.customer.phone)}) · Due {formatDate(order.dueDate)}
+        {order.customer.name} ({formatPhone(order.customer.phone)}) · {t('common.due', { date: dates.date(order.dueDate) })}
       </Text>
       <Box>
         <Text fontWeight="semibold">
           {order.productName} · {order.colour}
         </Text>
         <Text fontSize="sm" color="fg.muted">
-          {placementsLabel(order.placements)}
+          {placementsLabel(t, order.placements)}
         </Text>
       </Box>
       <DesignAndNotes designUrl={order.designUrl} notes={order.notes} />
       <Stack gap="2">
         {order.lines.map((line, index) => (
-          <AmountRow key={index} left={lineLabel(line)} right={formatMoney(line.lineTotal)} />
+          <AmountRow key={index} left={lineLabel(t, line)} right={formatMoney(line.lineTotal)} />
         ))}
       </Stack>
       <Separator />
-      <AmountRow left="Total" right={formatMoney(order.total)} strong />
+      <AmountRow left={t('common.total')} right={formatMoney(order.total)} strong />
       {order.payments.map((payment, index) => (
         <AmountRow
           key={index}
-          left={`${PAYMENT_LABELS[payment.method]}${payment.reference ? ` (${payment.reference})` : ''} · ${formatDate(payment.paidAt)}`}
+          left={`${t(`payment.${payment.method}`)}${payment.reference ? ` (${payment.reference})` : ''} · ${dates.date(payment.paidAt)}`}
           right={formatMoney(payment.amount)}
         />
       ))}
       {order.status === 'OPEN' && (
-        <AmountRow left={order.balance === 0 ? 'Paid in full' : 'Balance to pay'} right={formatMoney(order.balance)} strong />
+        <AmountRow left={order.balance === 0 ? t('orders.paidInFull') : t('orders.balance')} right={formatMoney(order.balance)} strong />
       )}
       {order.collected && (
         <Box background="green.subtle" color="green.fg" borderRadius="xl" padding="3" fontSize="sm">
-          Collected on {formatTime(order.collected.at)}, handed over by {order.collected.actorName}.
+          {t('orders.collectedOn', { date: dates.time(order.collected.at), name: order.collected.actorName })}
         </Box>
       )}
       {order.cancellation && (
         <Box background="red.subtle" color="red.fg" borderRadius="xl" padding="3" fontSize="sm">
-          Cancelled by {order.cancellation.actorName} on {formatTime(order.cancellation.cancelledAt)}: {order.cancellation.reason}
+          {t('orders.cancelledBy', {
+            name: order.cancellation.actorName,
+            date: dates.time(order.cancellation.cancelledAt),
+            reason: order.cancellation.reason,
+          })}
           {order.cancellation.refunds.length > 0 &&
-            `. Paid back ${order.cancellation.refunds
-              .map((refund) => `${formatMoney(refund.amount)} ${PAYMENT_LABELS[refund.method]}`)
-              .join(', ')}.`}
+            t('orders.paidBack', {
+              refunds: order.cancellation.refunds
+                .map((refund) => `${formatMoney(refund.amount)} ${t(`payment.${refund.method}`)}`)
+                .join(', '),
+            })}
         </Box>
       )}
     </Stack>
@@ -121,6 +131,7 @@ export function PrintOrderDialog({ order: opened, canCancel, onClose }: { order:
   const live = useFragment({ fragment: PrintOrderFieldsFragment, from: { __typename: 'PrintOrder', id: opened.id } });
   const order = live.complete ? live.data : opened;
   const open = order.status === 'OPEN';
+  const t = useT();
   return (
     <>
       <ViewDialog
@@ -131,22 +142,22 @@ export function PrintOrderDialog({ order: opened, canCancel, onClose }: { order:
             {canCancel && open && order.stage === 'WAITING' && (
               <Button variant="outline" colorPalette="red" onClick={() => setAction('cancel')}>
                 <Undo2 />
-                Cancel order
+                {t('orders.cancel')}
               </Button>
             )}
             {open && order.stage === 'READY' && (
               <Button variant="outline" colorPalette="green" onClick={() => setAction('collect')}>
                 <PackageCheck />
-                Collect
+                {t('orders.collect')}
               </Button>
             )}
             {open && order.balance > 0 && (
               <Button variant="outline" onClick={() => setAction('pay')}>
                 <CircleDollarSign />
-                Add payment
+                {t('orders.addPayment')}
               </Button>
             )}
-            <Button onClick={onClose}>Done</Button>
+            <Button onClick={onClose}>{t('common.done')}</Button>
           </>
         }
       >
@@ -171,8 +182,9 @@ function AddPaymentDialog({ order, onClose }: { order: PrintOrder; onClose: () =
   const [pay, { loading }] = useMutation(AddPrintOrderPaymentDocument, { refetchQueries: [MyShiftDocument] });
   // Pressing again after a lost answer sends the same id, so the customer is not charged twice.
   const requestId = useRequestId();
+  const t = useT();
   const payments = toPayments(rows, null);
-  const problem = paymentProblem(payments, { min: 1, max: order.balance });
+  const problem = paymentProblem(t, payments, { min: 1, max: order.balance });
 
   async function submit() {
     if (problem) return;
@@ -183,9 +195,9 @@ function AddPaymentDialog({ order, onClose }: { order: PrintOrder; onClose: () =
   return (
     <FormDialog
       onClose={onClose}
-      title={`Payment for ${order.number}`}
-      description={`${formatMoney(order.balance)} is left to pay. It goes into your shift.`}
-      submitLabel="Take payment"
+      title={t('orders.payTitle', { number: order.number })}
+      description={t('orders.payHint', { amount: formatMoney(order.balance) })}
+      submitLabel={t('orders.takePayment')}
       loading={loading}
       formError={errors.formError}
       onSubmit={submit}
@@ -201,8 +213,9 @@ function CollectDialog({ order, onClose }: { order: PrintOrder; onClose: () => v
   const errors = useFormErrors(PAY_FIELDS);
   const [collect, { loading }] = useMutation(CollectPrintOrderDocument, { refetchQueries: [MyShiftDocument] });
   const owing = order.balance > 0;
+  const t = useT();
   const payments = owing ? toPayments(rows, null) : [];
-  const problem = owing ? paymentProblem(payments, { min: order.balance, max: order.balance }) : null;
+  const problem = owing ? paymentProblem(t, payments, { min: order.balance, max: order.balance }) : null;
 
   async function submit() {
     if (problem) return;
@@ -212,13 +225,16 @@ function CollectDialog({ order, onClose }: { order: PrintOrder; onClose: () => v
   return (
     <FormDialog
       onClose={onClose}
-      title={`Hand over ${order.number}?`}
+      title={t('orders.handOverTitle', { number: order.number })}
       description={
         owing
-          ? `Take the ${formatMoney(order.balance)} left to pay first. It goes into your shift.`
-          : `${order.shirtCount} ${order.shirtCount === 1 ? 'shirt' : 'shirts'} for ${order.customer.name}, paid in full.`
+          ? t('orders.handOverOwing', { amount: formatMoney(order.balance) })
+          : t(order.shirtCount === 1 ? 'orders.handOverPaidOne' : 'orders.handOverPaidMany', {
+              count: order.shirtCount,
+              name: order.customer.name,
+            })
       }
-      submitLabel={owing ? 'Take payment and hand over' : 'Hand over'}
+      submitLabel={owing ? t('orders.payAndHandOver') : t('orders.handOver')}
       loading={loading}
       formError={errors.formError}
       onSubmit={submit}
@@ -234,6 +250,7 @@ function CancelDialog({ order, onClose, onCancelled }: { order: PrintOrder; onCl
   const [reason, setReason] = useState('');
   const errors = useFormErrors(CANCEL_FIELDS);
   const [cancel, { loading }] = useMutation(CancelPrintOrderDocument, { refetchQueries: [MyShiftDocument] });
+  const t = useT();
 
   async function submit() {
     const parsed = reasonSchema.safeParse({ reason });
@@ -244,22 +261,20 @@ function CancelDialog({ order, onClose, onCancelled }: { order: PrintOrder; onCl
   return (
     <FormDialog
       onClose={onClose}
-      title={`Cancel ${order.number}?`}
+      title={t('orders.cancelTitle', { number: order.number })}
       description={
-        order.paid > 0
-          ? `The shirts go back on the shelf and ${formatMoney(order.paid)} is paid back out of your shift.`
-          : 'The shirts go back on the shelf.'
+        order.paid > 0 ? t('orders.cancelPaid', { amount: formatMoney(order.paid) }) : t('orders.cancelUnpaid')
       }
-      submitLabel="Cancel order"
+      submitLabel={t('orders.cancel')}
       danger
       loading={loading}
       formError={errors.formError}
       onSubmit={submit}
     >
       <TextField
-        label="Why"
+        label={t('common.why')}
         name="reason"
-        placeholder="e.g. Customer changed their mind"
+        placeholder={t('orders.whyExample')}
         value={reason}
         onChange={setReason}
         error={errors.fieldErrors.reason}

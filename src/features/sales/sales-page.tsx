@@ -13,32 +13,36 @@ import { MeDocument } from '@/features/auth/documents';
 import type { SaleFilter, SaleStatus } from '@/gql/graphql';
 import { isManager } from '@/lib/access';
 import { formatMoney } from '@/lib/money';
-import { formatTime } from '@/lib/time';
+import { useDates, useT } from '@/lib/i18n/i18n';
 import type { Sale } from './cart';
 import { SalesDocument } from './documents';
 import { SaleDialog, SaleStatusBadge } from './sale-parts';
 
 const PAGE_SIZE = 50;
 
-const STATUS_OPTIONS = [
-  { value: 'COMPLETED', label: 'Completed' },
-  { value: 'REFUNDED', label: 'Refunded' },
-] as const satisfies readonly { value: SaleStatus; label: string }[];
+const STATUSES = ['COMPLETED', 'REFUNDED'] as const satisfies readonly SaleStatus[];
 
 export function SalesPage() {
   const role = useQuery(MeDocument).data?.me.role;
   const manages = role !== undefined && isManager(role);
   const [status, setStatus] = useState<SaleStatus | ''>('');
   const [open, setOpen] = useState<Sale | null>(null);
+  const t = useT();
 
   return (
     <>
       <PageHeader
-        title="Sales"
-        description={manages ? 'Every sale at the till, newest first.' : 'Your sales, newest first.'}
+        title={t('nav.sales')}
+        description={manages ? t('sales.allDescription') : t('sales.ownDescription')}
       />
       <Box marginBottom="4">
-        <FilterSelect label="Status" allLabel="All sales" value={status} options={STATUS_OPTIONS} onChange={setStatus} />
+        <FilterSelect
+          label={t('common.status')}
+          allLabel={t('sales.all')}
+          value={status}
+          options={STATUSES.map((value) => ({ value, label: t(`sales.${value}`) }))}
+          onChange={setStatus}
+        />
       </Box>
       <Card.Root borderRadius="2xl" borderWidth="0">
         <Stack gap="0">
@@ -59,12 +63,13 @@ export function SalesChunk({ filter, slot, onOpen }: { filter: SaleFilter; slot:
     variables: { filter, first: PAGE_SIZE, after: slot.after },
     fetchPolicy: 'network-only',
   });
+  const t = useT();
   return (
     <PageItems
       page={data?.sales}
       error={error}
       slot={slot}
-      empty={<EmptyNotice icon={Receipt} title="No sales yet" />}
+      empty={<EmptyNotice icon={Receipt} title={t('sales.empty')} />}
       renderItem={(sale) => <SaleRow sale={sale} onOpen={() => onOpen(sale)} />}
     />
   );
@@ -72,6 +77,8 @@ export function SalesChunk({ filter, slot, onOpen }: { filter: SaleFilter; slot:
 
 function SaleRow({ sale, onOpen }: { sale: Sale; onOpen: () => void }) {
   const items = sale.lines.reduce((sum, line) => sum + line.quantity, 0);
+  const t = useT();
+  const dates = useDates();
   return (
     <ListRow
       as="button"
@@ -81,7 +88,7 @@ function SaleRow({ sale, onOpen }: { sale: Sale; onOpen: () => void }) {
       cursor="pointer"
       _hover={{ background: 'bg.muted' }}
       onClick={onOpen}
-      aria-label={`Open ${sale.number}`}
+      aria-label={t('common.openNumber', { number: sale.number })}
     >
       <Flex justifyContent="space-between" gap="3" alignItems="center">
         <Stack gap="0.5" minWidth="0">
@@ -90,7 +97,7 @@ function SaleRow({ sale, onOpen }: { sale: Sale; onOpen: () => void }) {
             <SaleStatusBadge sale={sale} />
           </HStack>
           <Text fontSize="sm" color="fg.muted" truncate>
-            {formatTime(sale.createdAt)} · {sale.cashierName} · {items} {items === 1 ? 'shirt' : 'shirts'}
+            {dates.time(sale.createdAt)} · {sale.cashierName} · {t(items === 1 ? 'common.shirtOne' : 'common.shirtMany', { count: items })}
             {sale.customer && ` · ${sale.customer.name}`}
           </Text>
         </Stack>

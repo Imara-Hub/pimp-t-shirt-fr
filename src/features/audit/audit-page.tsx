@@ -12,20 +12,26 @@ import { ListRow } from '@/components/list-row';
 import { PageHeader } from '@/components/page-header';
 import type { AuditEntityType, AuditLogQuery } from '@/gql/graphql';
 import { AuditLogDocument, AuditNamesDocument } from './documents';
-import { formatTime } from '@/lib/time';
-import { ACTION_LABELS, actorLabel, displayValue, ENTITY_LABELS, fieldLabel } from './labels';
+import { useDates, useT } from '@/lib/i18n/i18n';
+import { actorLabel, displayValue, fieldLabel } from './labels';
 
 const PAGE_SIZE = 50;
-const ENTITY_OPTIONS = (Object.keys(ENTITY_LABELS) as AuditEntityType[]).map((type) => ({
-  value: type,
-  label: ENTITY_LABELS[type],
-}));
+const ENTITY_TYPES = [
+  'USER',
+  'PRODUCT',
+  'PRINT_PRICE',
+  'PRICING',
+  'VARIANT',
+  'SALE',
+  'PRINT_ORDER',
+] as const satisfies readonly AuditEntityType[];
 
 type Entry = AuditLogQuery['auditLog']['items'][number];
 
 export function AuditPage() {
   const [entityType, setEntityType] = useState<AuditEntityType | ''>('');
   const { data: names } = useQuery(AuditNamesDocument);
+  const t = useT();
 
   const nameOf = (entry: Entry): string | null => {
     if (entry.entityType === 'USER') return names?.users.find((user) => user.id === entry.entityId)?.name ?? null;
@@ -39,14 +45,14 @@ export function AuditPage() {
 
   return (
     <>
-      <PageHeader title="Activity" description="Everything that changed in the shop, such as prices, stock, refunds and staff: who did it, and when." />
+      <PageHeader title={t('nav.activity')} description={t('activity.description')} />
 
       <Box marginBottom="4">
         <FilterSelect
-          label="Show changes to"
-          allLabel="All changes"
+          label={t('activity.showChangesTo')}
+          allLabel={t('activity.allChanges')}
           value={entityType}
-          options={ENTITY_OPTIONS}
+          options={ENTITY_TYPES.map((type) => ({ value: type, label: t(`audit.entity.${type}`) }))}
           onChange={setEntityType}
         />
       </Box>
@@ -71,6 +77,7 @@ interface AuditChunkProps {
 
 function AuditChunk({ entityType, slot, nameOf }: AuditChunkProps) {
   const { after } = slot;
+  const t = useT();
   const { data, error } = useQuery(AuditLogDocument, {
     variables: { filter: entityType ? { entityType } : null, first: PAGE_SIZE, after },
     fetchPolicy: 'network-only',
@@ -81,24 +88,26 @@ function AuditChunk({ entityType, slot, nameOf }: AuditChunkProps) {
       page={data?.auditLog}
       error={error}
       slot={slot}
-      empty={<EmptyNotice icon={History} title="No changes recorded yet" />}
+      empty={<EmptyNotice icon={History} title={t('activity.empty')} />}
       renderItem={(entry) => <AuditRow entry={entry} subject={nameOf(entry)} />}
     />
   );
 }
 
 function AuditRow({ entry, subject }: { entry: Entry; subject: string | null }) {
+  const t = useT();
+  const dates = useDates();
   return (
     <ListRow data-testid="audit-row">
       <Flex justifyContent="space-between" gap="3" flexWrap="wrap" alignItems="baseline">
         <HStack gap="2" flexWrap="wrap">
           <Badge variant="subtle" colorPalette={entry.action === 'USER_LOCKED' ? 'red' : 'brand'}>
-            {ACTION_LABELS[entry.action]}
+            {t(`audit.action.${entry.action}`)}
           </Badge>
           {subject && <Text fontWeight="semibold">{subject}</Text>}
         </HStack>
         <Text fontSize="sm" color="fg.muted">
-          {actorLabel(entry.actorName)} · {formatTime(entry.createdAt)}
+          {actorLabel(t, entry.actorName)} · {dates.time(entry.createdAt)}
         </Text>
       </Flex>
       {entry.changes.length > 0 && (
@@ -106,17 +115,17 @@ function AuditRow({ entry, subject }: { entry: Entry; subject: string | null }) 
           {entry.changes.map((change) => (
             <HStack key={change.field} gap="2" fontSize="sm" flexWrap="wrap">
               <Text color="fg.muted" minWidth="28">
-                {fieldLabel(change.field)}
+                {fieldLabel(t, change.field)}
               </Text>
               {change.from !== null && (
                 <>
                   <Text textDecoration="line-through" color="fg.subtle">
-                    {displayValue(change.field, change.from)}
+                    {displayValue(t, change.field, change.from)}
                   </Text>
                   <ArrowRight size={14} />
                 </>
               )}
-              <Text fontWeight="medium">{displayValue(change.field, change.to)}</Text>
+              <Text fontWeight="medium">{displayValue(t, change.field, change.to)}</Text>
             </HStack>
           ))}
         </Stack>

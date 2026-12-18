@@ -13,6 +13,7 @@ import { MeDocument } from '@/features/auth/documents';
 import { isManager } from '@/lib/access';
 import { readGraphQLError } from '@/lib/graphql/errors';
 import { formatAmount } from '@/lib/money';
+import { useT } from '@/lib/i18n/i18n';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { SIZES } from '@/lib/validation/catalogue';
 import { StockDocument } from './documents';
@@ -38,6 +39,7 @@ export function StockPage() {
     fetchPolicy: 'cache-and-network',
   });
   const [dialog, setDialog] = useState<OpenDialog>(null);
+  const t = useT();
 
   const variants = data?.stock.filter((variant) => !lowOnly || stockLevel(variant) !== 'ok');
   const groups = variants && groupStock(variants);
@@ -48,21 +50,21 @@ export function StockPage() {
   return (
     <>
       <PageHeader
-        title="Stock levels"
-        description="Shirts available to sell, by colour and size. Held shirts are kept for print orders."
+        title={t('nav.stock')}
+        description={t('stock.description')}
         action={
           canChange && (
             <Button onClick={() => setDialog({ kind: 'receive' })} fontWeight="bold">
               <PackagePlus />
-              Receive stock
+              {t('stock.receive')}
             </Button>
           )
         }
       />
 
       <Flex direction={{ base: 'column', md: 'row' }} gap="3" marginBottom="4" alignItems={{ md: 'center' }}>
-        <SearchBox label="Search stock" placeholder="Search by colour or SKU" value={search} onChange={setSearch} flex="1" />
-        <LabeledSwitch label="Low and out only" checked={lowOnly} onChange={setLowOnly} />
+        <SearchBox label={t('stock.search')} placeholder={t('stock.searchPlaceholder')} value={search} onChange={setSearch} flex="1" />
+        <LabeledSwitch label={t('stock.lowOnly')} checked={lowOnly} onChange={setLowOnly} />
       </Flex>
 
       <ErrorAlert message={error ? readGraphQLError(error).message : null} marginBottom="4" />
@@ -73,15 +75,15 @@ export function StockPage() {
         <Card.Root borderRadius="2xl" borderWidth="0">
           <EmptyNotice
             icon={Warehouse}
-            title={filtered ? 'Nothing matches' : 'No stock yet'}
+            title={filtered ? t('stock.noMatch') : t('stock.empty')}
             description={
               filtered
                 ? lowOnly && !settledSearch
-                  ? 'Every size and colour is above its low-stock level.'
-                  : 'Try another search.'
+                  ? t('stock.allAbove')
+                  : t('stock.tryAnother')
                 : canChange
-                  ? 'Receive your first delivery to see it here.'
-                  : 'Stock appears here once a delivery is received.'
+                  ? t('stock.receiveFirst')
+                  : t('stock.appearsHere')
             }
           />
         </Card.Root>
@@ -115,6 +117,7 @@ interface ProductGridProps {
 
 /** One product: a row per colour, a column per size. */
 function ProductGrid({ group, onReceive, onAdjust }: ProductGridProps) {
+  const t = useT();
   return (
     <Card.Root borderRadius="2xl" borderWidth="0" data-testid="stock-product">
       <Card.Header flexDirection="row" alignItems="center" justifyContent="space-between" gap="3" paddingBottom="2">
@@ -127,9 +130,9 @@ function ProductGrid({ group, onReceive, onAdjust }: ProductGridProps) {
           </Text>
         </HStack>
         {onReceive && (
-          <Button size="xs" variant="outline" onClick={onReceive} aria-label={`Receive ${group.product.name}`}>
+          <Button size="xs" variant="outline" onClick={onReceive} aria-label={t('stock.receiveProduct', { name: group.product.name })}>
             <PackagePlus />
-            Receive
+            {t('stock.receiveShort')}
           </Button>
         )}
       </Card.Header>
@@ -138,7 +141,7 @@ function ProductGrid({ group, onReceive, onAdjust }: ProductGridProps) {
           <Table.Root size="sm" variant="line">
             <Table.Header>
               <Table.Row>
-                <Table.ColumnHeader paddingLeft="2">Colour</Table.ColumnHeader>
+                <Table.ColumnHeader paddingLeft="2">{t('stock.colour')}</Table.ColumnHeader>
                 {SIZES.map((size) => (
                   <Table.ColumnHeader key={size} textAlign="center" minWidth={{ base: '9', md: '12' }} paddingX="1">
                     {size}
@@ -173,21 +176,22 @@ function ProductGrid({ group, onReceive, onAdjust }: ProductGridProps) {
 /** Available count, tinted orange when low and red when out; "+N held" under it when some are reserved. */
 function StockCell({ variant, onAdjust }: { variant: Variant; onAdjust: ((variant: Variant) => void) | undefined }) {
   const level = stockLevel(variant);
+  const t = useT();
   const content = (
     <Stack gap="0" alignItems="center">
       <Text fontWeight="bold">{formatAmount(variant.available)}</Text>
       {variant.reserved > 0 && (
         <Text fontSize="2xs" color="fg.muted" whiteSpace="nowrap">
-          +{formatAmount(variant.reserved)} held
+          {t('stock.held', { count: formatAmount(variant.reserved) })}
         </Text>
       )}
     </Stack>
   );
-  const label = `${variant.sku}: ${variant.available} available${level === 'ok' ? '' : `, ${level}`}`;
+  const label = `${t('stock.cellLabel', { sku: variant.sku, count: variant.available })}${level === 'ok' ? '' : `, ${t(`stock.level.${level}`)}`}`;
   const style = { ...LEVEL_STYLE[level], borderRadius: 'lg', paddingY: '1.5', paddingX: '1', width: 'full', minWidth: { base: '9', md: '12' } } as const;
 
   return onAdjust ? (
-    <Button variant="ghost" height="auto" {...style} onClick={() => onAdjust(variant)} aria-label={`Correct ${label}`}>
+    <Button variant="ghost" height="auto" {...style} onClick={() => onAdjust(variant)} aria-label={t('stock.correctLabel', { label })}>
       {content}
     </Button>
   ) : (

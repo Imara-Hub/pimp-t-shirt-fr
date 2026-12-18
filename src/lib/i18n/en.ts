@@ -1,8 +1,20 @@
+import { activity } from './messages/activity';
+import { catalogue } from './messages/catalogue';
+import { dashboard } from './messages/dashboard';
+import { labels } from './messages/labels';
+import { printOrders } from './messages/print-orders';
+import { production } from './messages/production';
+import { reports } from './messages/reports';
+import { sales } from './messages/sales';
+import { shifts } from './messages/shifts';
+import { staff } from './messages/staff';
+import { stock } from './messages/stock';
+
 /**
  * Every English text that can switch to Swahili. `{name}` marks a value filled in when shown.
  * Add a text here and in sw.ts; the build fails if Swahili is missing one.
  */
-export const en = {
+export const baseEn = {
   'lang.label': 'Language',
   'lang.en': 'English',
   'lang.sw': 'Kiswahili',
@@ -65,6 +77,14 @@ export const en = {
   'login.pin': 'Enter PIN',
   'login.submit': 'Log in',
   'login.loading': 'Logging in…',
+  'signup.eyebrow': 'Shop setup',
+  'signup.title': 'Set up your shop',
+  'signup.subtitle': 'Create the owner account. Staff come after.',
+  'signup.name': 'Your name',
+  'signup.namePlaceholder': 'Your full name',
+  'signup.confirmPin': 'Confirm PIN',
+  'signup.submit': 'Create account',
+  'signup.loading': 'Creating account…',
 
   'shift.openTitle': 'Open your shift',
   'shift.openHint': 'Count the cash in the drawer before the first sale. At the end you count it again.',
@@ -138,5 +158,21 @@ export const en = {
   'receipt.total': 'Total',
   'receipt.change': 'Change given',
 } as const;
+
+/** Every text: the shell and till above, and each area's own. */
+export const en = {
+  ...baseEn,
+  ...labels.en,
+  ...production.en,
+  ...activity.en,
+  ...stock.en,
+  ...catalogue.en,
+  ...dashboard.en,
+  ...reports.en,
+  ...shifts.en,
+  ...sales.en,
+  ...printOrders.en,
+  ...staff.en,
+};
 
 export type MessageKey = keyof typeof en;

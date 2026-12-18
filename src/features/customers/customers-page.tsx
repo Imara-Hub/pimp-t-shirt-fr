@@ -9,6 +9,7 @@ import { EmptyNotice } from '@/components/empty-notice';
 import { ListRow } from '@/components/list-row';
 import { PageHeader } from '@/components/page-header';
 import { SearchBox } from '@/components/search-box';
+import { useT } from '@/lib/i18n/i18n';
 import { formatPhone } from '@/lib/phone';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { CustomerDialog, type Customer } from './customer-dialogs';
@@ -24,21 +25,22 @@ export function CustomersPage() {
   const [dialog, setDialog] = useState<OpenDialog>(null);
   // Bumped after adding someone: the list starts again from the top, where they now are.
   const [listVersion, setListVersion] = useState(0);
+  const t = useT();
 
   return (
     <>
       <PageHeader
-        title="Customers"
-        description="People who buy or order prints, and how to reach them."
+        title={t('nav.customers')}
+        description={t('customers.description')}
         action={
           <Button onClick={() => setDialog({ kind: 'add' })} fontWeight="bold">
             <UserPlus />
-            Add customer
+            {t('customers.add')}
           </Button>
         }
       />
 
-      <SearchBox label="Search customers" placeholder="Search by name or phone" value={search} onChange={setSearch} marginBottom="4" />
+      <SearchBox label={t('customers.search')} placeholder={t('customers.searchPlaceholder')} value={search} onChange={setSearch} marginBottom="4" />
 
       <Card.Root borderRadius="2xl" borderWidth="0">
         <Stack gap="0">
@@ -71,6 +73,7 @@ function CustomersChunk({ search, slot, onEdit }: { search: string; slot: PageSl
     variables: { search: search || null, first: PAGE_SIZE, after: slot.after },
     fetchPolicy: 'network-only',
   });
+  const t = useT();
 
   return (
     <PageItems
@@ -80,10 +83,8 @@ function CustomersChunk({ search, slot, onEdit }: { search: string; slot: PageSl
       empty={
         <EmptyNotice
           icon={Contact}
-          title={search ? 'Nobody matches' : 'No customers yet'}
-          description={
-            search ? 'Try part of the name, or the phone number.' : 'Add a customer to keep their number for later orders.'
-          }
+          title={search ? t('customers.noMatch') : t('customers.empty')}
+          description={search ? t('customers.tryAnother') : t('customers.addHint')}
         />
       }
       renderItem={(customer) => <CustomerRow customer={customer} onEdit={() => onEdit(customer)} />}
@@ -92,6 +93,7 @@ function CustomersChunk({ search, slot, onEdit }: { search: string; slot: PageSl
 }
 
 function CustomerRow({ customer, onEdit }: { customer: Customer; onEdit: () => void }) {
+  const t = useT();
   return (
     <ListRow data-testid="customer-row">
       <Flex justifyContent="space-between" alignItems="center" gap="3">
@@ -113,9 +115,9 @@ function CustomerRow({ customer, onEdit }: { customer: Customer; onEdit: () => v
             )}
           </Box>
         </HStack>
-        <Button size="xs" variant="ghost" onClick={onEdit} aria-label={`Edit ${customer.name}`} flexShrink={0}>
+        <Button size="xs" variant="ghost" onClick={onEdit} aria-label={t('common.editName', { name: customer.name })} flexShrink={0}>
           <Pencil />
-          Edit
+          {t('common.edit')}
         </Button>
       </Flex>
     </ListRow>

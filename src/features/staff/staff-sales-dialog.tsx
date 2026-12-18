@@ -8,13 +8,14 @@ import { ViewDialog } from '@/components/dialog-shell';
 import type { Sale } from '@/features/sales/cart';
 import { SaleDialog } from '@/features/sales/sale-parts';
 import { SalesChunk } from '@/features/sales/sales-page';
+import { useT, type Translate } from '@/lib/i18n/i18n';
 import { formatMoney } from '@/lib/money';
 import { StaffDocument, StaffFieldsFragment } from './documents';
 import type { StaffMember } from './staff-dialogs';
 
 /** "12 sales this month · TZS 216,000". */
-export function monthSalesLabel(sales: { count: number; total: number }): string {
-  return `${sales.count} ${sales.count === 1 ? 'sale' : 'sales'} this month · ${formatMoney(sales.total)}`;
+export function monthSalesLabel(t: Translate, sales: { count: number; total: number }): string {
+  return t(sales.count === 1 ? 'staff.monthOne' : 'staff.monthMany', { count: sales.count, amount: formatMoney(sales.total) });
 }
 
 /** Everything one person sold at the till, newest first; open a sale for its receipt. */
@@ -24,13 +25,14 @@ export function StaffSalesDialog({ member: opened, onClose }: { member: StaffMem
   const member = live.complete ? live.data : opened;
   const [open, setOpen] = useState<Sale | null>(null);
   const client = useApolloClient();
+  const t = useT();
   return (
     <>
       <ViewDialog
-        title={`Sales by ${member.name}`}
-        description={member.salesThisMonth ? monthSalesLabel(member.salesThisMonth) : undefined}
+        title={t('staff.salesBy', { name: member.name })}
+        description={member.salesThisMonth ? monthSalesLabel(t, member.salesThisMonth) : undefined}
         onClose={onClose}
-        footer={<Button onClick={onClose}>Done</Button>}
+        footer={<Button onClick={onClose}>{t('common.done')}</Button>}
       >
         <Card.Root borderRadius="xl" borderWidth="1px" borderColor="border.muted" overflow="hidden">
           <Stack gap="0">

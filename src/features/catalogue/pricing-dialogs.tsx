@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { FormDialog } from '@/components/form-dialog';
 import { MoneyField } from '@/components/form/fields';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
+import { useT } from '@/lib/i18n/i18n';
 import { feesSchema } from '@/lib/validation/catalogue';
 import { PricingDocument, UpdateFeesDocument } from './documents';
 
@@ -15,6 +16,7 @@ export function FeesDialog({ designFee, rushFee, onClose }: { designFee: number;
   const [values, setValues] = useState({ designFee: String(designFee), rushFee: String(rushFee) });
   const errors = useFormErrors(FEE_FIELDS);
   const [updateFees, { loading }] = useMutation(UpdateFeesDocument, { refetchQueries: [PricingDocument] });
+  const t = useT();
 
   async function submit() {
     const parsed = feesSchema.safeParse(values);
@@ -25,24 +27,24 @@ export function FeesDialog({ designFee, rushFee, onClose }: { designFee: number;
   return (
     <FormDialog
       onClose={onClose}
-      title="Fees"
-      description="Fixed amounts added once per print order."
-      submitLabel="Save fees"
+      title={t('pricing.fees')}
+      description={t('pricing.feesHint')}
+      submitLabel={t('pricing.saveFees')}
       loading={loading}
       formError={errors.formError}
       onSubmit={submit}
     >
       <SimpleGrid columns={{ base: 1, sm: 2 }} gap="5">
         <MoneyField
-          label="Design fee"
-          helper="Every print order"
+          label={t('print.designFee')}
+          helper={t('pricing.everyOrder')}
           value={values.designFee}
           onChange={(designFee) => setValues((v) => ({ ...v, designFee }))}
           error={errors.fieldErrors.designFee}
         />
         <MoneyField
-          label="Rush fee"
-          helper="Rush orders only"
+          label={t('print.rushFee')}
+          helper={t('pricing.rushOnly')}
           value={values.rushFee}
           onChange={(rushFee) => setValues((v) => ({ ...v, rushFee }))}
           error={errors.fieldErrors.rushFee}

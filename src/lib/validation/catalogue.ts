@@ -5,14 +5,6 @@ import type { ProductType, Size } from '@/gql/graphql';
 
 export const PRODUCT_TYPES = ['ROUND_NECK', 'POLO', 'V_NECK'] as const satisfies readonly ProductType[];
 
-export const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
-  ROUND_NECK: 'Round neck',
-  POLO: 'Polo',
-  V_NECK: 'V-neck',
-};
-
-export const PRODUCT_TYPE_OPTIONS = PRODUCT_TYPES.map((type) => ({ value: type, label: PRODUCT_TYPE_LABELS[type] }));
-
 /** Shirt sizes, smallest first. */
 export const SIZES = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'] as const satisfies readonly Size[];
 

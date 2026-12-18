@@ -12,13 +12,15 @@ import { MeDocument } from '@/features/auth/documents';
 import { isManager } from '@/lib/access';
 import { PrintJobsDocument } from './documents';
 import { JobCard, JobDialog, type PrintJob } from './production-parts';
-import { PRINT_STAGES, STAGE_LABELS } from './stages';
+import { useT } from '@/lib/i18n/i18n';
+import { PRINT_STAGES } from './stages';
 
 /** New orders from the counter show up without reloading. */
 const POLL_MS = 30_000;
 
 export function ProductionPage() {
   const role = useQuery(MeDocument).data?.me.role;
+  const t = useT();
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const { data, error } = useQuery(PrintJobsDocument, {
@@ -30,9 +32,9 @@ export function ProductionPage() {
 
   return (
     <>
-      <PageHeader title="Production" description="Every open print order, rush first, then by due date." />
+      <PageHeader title={t('production.title')} description={t('production.description')} />
       <Flex marginBottom="4">
-        <LabeledSwitch label="Overdue only" checked={overdueOnly} onChange={setOverdueOnly} />
+        <LabeledSwitch label={t('production.overdueOnly')} checked={overdueOnly} onChange={setOverdueOnly} />
       </Flex>
       {!jobs || jobs.length === 0 ? (
         <Box background="bg" borderRadius="2xl">
@@ -41,8 +43,8 @@ export function ProductionPage() {
           ) : (
             <EmptyNotice
               icon={Factory}
-              title={overdueOnly ? 'Nothing is overdue' : 'No print jobs'}
-              description={overdueOnly ? undefined : 'Orders taken at the counter show up here.'}
+              title={overdueOnly ? t('production.noneOverdue') : t('production.none')}
+              description={overdueOnly ? undefined : t('production.noneHint')}
             />
           )}
         </Box>
@@ -51,7 +53,7 @@ export function ProductionPage() {
           {PRINT_STAGES.map((stage) => (
             <StageColumn
               key={stage}
-              title={STAGE_LABELS[stage]}
+              title={t(`stage.${stage}`)}
               jobs={jobs.filter((job) => job.stage === stage)}
               onOpen={setOpenId}
             />
@@ -66,6 +68,7 @@ export function ProductionPage() {
 }
 
 function StageColumn({ title, jobs, onOpen }: { title: string; jobs: PrintJob[]; onOpen: (id: string) => void }) {
+  const t = useT();
   return (
     <Stack gap="3" background="bg.muted" borderRadius="2xl" padding="3" aria-label={title} role="region">
       <HStack justifyContent="space-between" paddingX="1">
@@ -74,7 +77,7 @@ function StageColumn({ title, jobs, onOpen }: { title: string; jobs: PrintJob[];
       </HStack>
       {jobs.length === 0 ? (
         <Text fontSize="sm" color="fg.muted" paddingX="1" paddingBottom="1">
-          Nothing here
+          {t('production.nothingHere')}
         </Text>
       ) : (
         jobs.map((job) => <JobCard key={job.id} job={job} onOpen={() => onOpen(job.id)} />)

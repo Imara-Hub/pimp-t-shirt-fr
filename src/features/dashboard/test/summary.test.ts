@@ -4,9 +4,9 @@ import { axisTicks, compactMoney, dayLabel, greeting, marginPercent } from '../s
 // Tanzania is UTC+3 all year.
 describe('greeting', () => {
   it('follows the time in Tanzania, not the computer clock', () => {
-    expect(greeting(new Date('2026-12-17T05:00:00Z'))).toBe('Good morning'); // 08:00 EAT
-    expect(greeting(new Date('2026-12-17T09:00:00Z'))).toBe('Good afternoon'); // 12:00 EAT
-    expect(greeting(new Date('2026-12-17T14:00:00Z'))).toBe('Good evening'); // 17:00 EAT
+    expect(greeting(new Date('2026-12-17T05:00:00Z'))).toBe('dash.morning'); // 08:00 EAT
+    expect(greeting(new Date('2026-12-17T09:00:00Z'))).toBe('dash.afternoon'); // 12:00 EAT
+    expect(greeting(new Date('2026-12-17T14:00:00Z'))).toBe('dash.evening'); // 17:00 EAT
   });
 });
 

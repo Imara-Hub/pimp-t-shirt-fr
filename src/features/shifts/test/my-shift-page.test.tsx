@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { openShift } from '@/features/sales/test/fixtures';
+import { translatorFor } from '@/lib/i18n/i18n';
 import { renderWithProviders } from '@/test/render';
 import { CloseShiftDocument, MyShiftDocument, OpenShiftDocument } from '../documents';
 import { MyShiftPage } from '../my-shift-page';
@@ -16,9 +17,10 @@ const myShift = (shift: ReturnType<typeof openShift> | null): MockLink.MockedRes
 const user = () => userEvent.setup();
 
 it('labels a counted drawer as right, over or short', () => {
-  expect(differenceLabel(0)).toBe('Exactly right');
-  expect(differenceLabel(2_000)).toBe('Over by TZS 2,000');
-  expect(differenceLabel(-1_500)).toBe('Short by TZS 1,500');
+  const t = translatorFor('en');
+  expect(differenceLabel(t, 0)).toBe('Exactly right');
+  expect(differenceLabel(t, 2_000)).toBe('Over by TZS 2,000');
+  expect(differenceLabel(t, -1_500)).toBe('Short by TZS 1,500');
 });
 
 describe('MyShiftPage', () => {

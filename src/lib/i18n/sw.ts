@@ -1,7 +1,18 @@
-import type { MessageKey } from './en';
+import type { baseEn, MessageKey } from './en';
+import { activity } from './messages/activity';
+import { catalogue } from './messages/catalogue';
+import { dashboard } from './messages/dashboard';
+import { labels } from './messages/labels';
+import { printOrders } from './messages/print-orders';
+import { production } from './messages/production';
+import { reports } from './messages/reports';
+import { sales } from './messages/sales';
+import { shifts } from './messages/shifts';
+import { staff } from './messages/staff';
+import { stock } from './messages/stock';
 
 /** Swahili for every text in en.ts. A missing key fails the build. */
-export const sw: Record<MessageKey, string> = {
+const baseSw: Record<keyof typeof baseEn, string> = {
   'lang.label': 'Lugha',
   'lang.en': 'English',
   'lang.sw': 'Kiswahili',
@@ -64,6 +75,14 @@ export const sw: Record<MessageKey, string> = {
   'login.pin': 'Weka PIN',
   'login.submit': 'Ingia',
   'login.loading': 'Inaingia…',
+  'signup.eyebrow': 'Kuanzisha duka',
+  'signup.title': 'Anzisha duka lako',
+  'signup.subtitle': 'Fungua akaunti ya mmiliki. Wafanyakazi wanafuata baadaye.',
+  'signup.name': 'Jina lako',
+  'signup.namePlaceholder': 'Jina lako kamili',
+  'signup.confirmPin': 'Thibitisha PIN',
+  'signup.submit': 'Fungua akaunti',
+  'signup.loading': 'Inafungua akaunti…',
 
   'shift.openTitle': 'Fungua zamu yako',
   'shift.openHint': 'Hesabu pesa iliyo kwenye droo kabla ya mauzo ya kwanza. Mwishoni utaihesabu tena.',
@@ -138,13 +157,17 @@ export const sw: Record<MessageKey, string> = {
   'receipt.change': 'Chenji iliyotolewa',
 };
 
-/**
- * The server's most common messages in Swahili, matched word for word. Others are shown as the server sent them.
- */
-export const swServerMessages: Record<string, string> = {
-  'Invalid phone number or PIN.': 'Namba ya simu au PIN si sahihi.',
-  'Too many attempts, try again in a minute.': 'Majaribio mengi mno, jaribu tena baada ya dakika moja.',
-  'Open a shift before taking money.': 'Fungua zamu kabla ya kupokea pesa.',
-  'Open a shift first: the refund is paid out of your till.': 'Fungua zamu kwanza: marejesho yanalipwa kutoka droo yako.',
-  'You already have an open shift.': 'Tayari una zamu iliyo wazi.',
+export const sw: Record<MessageKey, string> = {
+  ...baseSw,
+  ...labels.sw,
+  ...production.sw,
+  ...activity.sw,
+  ...stock.sw,
+  ...catalogue.sw,
+  ...dashboard.sw,
+  ...reports.sw,
+  ...shifts.sw,
+  ...sales.sw,
+  ...printOrders.sw,
+  ...staff.sw,
 };

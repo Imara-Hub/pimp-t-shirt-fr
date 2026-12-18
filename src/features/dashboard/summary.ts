@@ -1,13 +1,14 @@
+import { LOCALES, type Language } from '@/lib/i18n/i18n';
 import { SHOP_TIME_ZONE } from '@/lib/time';
 
 const hourFormat = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: SHOP_TIME_ZONE });
 
 /** "Good morning" and so on, by the time in Tanzania. */
-export function greeting(now: Date): string {
+export function greeting(now: Date): 'dash.morning' | 'dash.afternoon' | 'dash.evening' {
   const hour = Number(hourFormat.format(now));
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
+  if (hour < 12) return 'dash.morning';
+  if (hour < 17) return 'dash.afternoon';
+  return 'dash.evening';
 }
 
 /** Profit on one sale as a share of the price, rounded: 15,000 sold, 9,000 cost → 40. */
@@ -33,10 +34,9 @@ export function compactMoney(amount: number): string {
   return amount.toString();
 }
 
-const dayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-
 /** A shop date for chart labels: "2026-12-17" → "Thu 17 Dec". */
-export function dayLabel(date: string): string {
-  return dayFormat.format(new Date(`${date}T00:00:00Z`)).replace(',', '');
+export function dayLabel(date: string, language: Language = 'en'): string {
+  const format = new Intl.DateTimeFormat(LOCALES[language], { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return format.format(new Date(`${date}T00:00:00Z`)).replace(',', '');
 }
 

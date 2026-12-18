@@ -12,21 +12,17 @@ import { MyShiftDocument } from '@/features/shifts/documents';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { formatMoney } from '@/lib/money';
 import { formatPhone } from '@/lib/phone';
-import { useT } from '@/lib/i18n/i18n';
-import { formatTime } from '@/lib/time';
+import { useDates, useT } from '@/lib/i18n/i18n';
 import { reasonSchema } from '@/lib/validation/reason';
 import type { Sale } from './cart';
 import { RefundSaleDocument } from './documents';
 
 /** "Completed" or "Refunded" as a badge. */
 export function SaleStatusBadge({ sale }: { sale: Sale }) {
-  return sale.status === 'REFUNDED' ? (
-    <Badge colorPalette="red" variant="subtle">
-      Refunded
-    </Badge>
-  ) : (
-    <Badge colorPalette="green" variant="subtle">
-      Completed
+  const t = useT();
+  return (
+    <Badge colorPalette={sale.status === 'REFUNDED' ? 'red' : 'green'} variant="subtle">
+      {t(`sales.${sale.status}`)}
     </Badge>
   );
 }
@@ -34,10 +30,11 @@ export function SaleStatusBadge({ sale }: { sale: Sale }) {
 /** What was sold and how it was paid: the body of the receipt and of the sale details. */
 export function SaleDetails({ sale, change }: { sale: Sale; change?: number | null }) {
   const t = useT();
+  const dates = useDates();
   return (
     <Stack gap="3" data-testid="sale-details">
       <Text fontSize="sm" color="fg.muted">
-        {formatTime(sale.createdAt)} · {sale.cashierName}
+        {dates.time(sale.createdAt)} · {sale.cashierName}
         {sale.customer && ` · ${sale.customer.name} (${formatPhone(sale.customer.phone)})`}
       </Text>
       <Stack gap="2">
@@ -64,7 +61,11 @@ export function SaleDetails({ sale, change }: { sale: Sale; change?: number | nu
       {change != null && change > 0 && <AmountRow left={t('receipt.change')} right={formatMoney(change)} strong />}
       {sale.refund && (
         <Box background="red.subtle" color="red.fg" borderRadius="xl" padding="3" fontSize="sm">
-          Refunded by {sale.refund.actorName} on {formatTime(sale.refund.refundedAt)}: {sale.refund.reason}
+          {t('sales.refundedBy', {
+            name: sale.refund.actorName,
+            date: dates.time(sale.refund.refundedAt),
+            reason: sale.refund.reason,
+          })}
         </Box>
       )}
     </Stack>
@@ -84,6 +85,7 @@ export function SaleDialog({
   onRefunded?: () => void;
 }) {
   const [refunding, setRefunding] = useState(false);
+  const t = useT();
   return (
     <>
       <ViewDialog
@@ -94,10 +96,10 @@ export function SaleDialog({
             {canRefund && sale.status === 'COMPLETED' && (
               <Button variant="outline" colorPalette="red" onClick={() => setRefunding(true)}>
                 <Undo2 />
-                Refund
+                {t('sales.refund')}
               </Button>
             )}
-            <Button onClick={onClose}>Done</Button>
+            <Button onClick={onClose}>{t('common.done')}</Button>
           </>
         }
       >
@@ -125,6 +127,7 @@ function RefundDialog({ sale, onClose, onRefunded }: { sale: Sale; onClose: () =
   const [reason, setReason] = useState('');
   const errors = useFormErrors(REFUND_FIELDS);
   const [refund, { loading }] = useMutation(RefundSaleDocument, { refetchQueries: [MyShiftDocument] });
+  const t = useT();
 
   async function submit() {
     const parsed = reasonSchema.safeParse({ reason });
@@ -135,18 +138,18 @@ function RefundDialog({ sale, onClose, onRefunded }: { sale: Sale; onClose: () =
   return (
     <FormDialog
       onClose={onClose}
-      title={`Refund ${sale.number}?`}
-      description={`${formatMoney(sale.total)} is paid back out of your shift the way it came in, and the shirts go back on the shelf.`}
-      submitLabel="Refund"
+      title={t('sales.refundTitle', { number: sale.number })}
+      description={t('sales.refundHint', { amount: formatMoney(sale.total) })}
+      submitLabel={t('sales.refund')}
       danger
       loading={loading}
       formError={errors.formError}
       onSubmit={submit}
     >
       <TextField
-        label="Why"
+        label={t('common.why')}
         name="reason"
-        placeholder="e.g. Wrong size"
+        placeholder={t('sales.whyExample')}
         value={reason}
         onChange={setReason}
         error={errors.fieldErrors.reason}

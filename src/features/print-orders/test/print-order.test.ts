@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dueDateTime, printOrderSchema, priceSpec, type PrintOrderValues } from '@/lib/validation/print-order';
+import { translatorFor } from '@/lib/i18n/i18n';
 import { shopToday } from '@/lib/time';
 import { lineLabel, paymentProblem, paymentsToSend, placementsLabel } from '../print-order';
 
@@ -51,26 +52,28 @@ describe('print order form', () => {
   });
 });
 
+const t = translatorFor('en');
+
 describe('print order labels and payments', () => {
   it('labels lines and prints', () => {
-    expect(lineLabel({ kind: 'SHIRT', size: 'M', quantity: 2 })).toBe('2 × M');
-    expect(lineLabel({ kind: 'RUSH_FEE', size: null, quantity: 1 })).toBe('Rush fee');
-    expect(lineLabel({ kind: 'DTF_SHEETS', size: null, quantity: 1 })).toBe('1 DTF sheet (57 × 100 cm)');
-    expect(lineLabel({ kind: 'DTF_SHEETS', size: null, quantity: 3 })).toBe('3 DTF sheets (57 × 100 cm)');
-    expect(placementsLabel([{ position: 'FRONT', printSize: 'A4' }, { position: 'SLEEVE', printSize: 'A6' }])).toBe(
+    expect(lineLabel(t, { kind: 'SHIRT', size: 'M', quantity: 2 })).toBe('2 × M');
+    expect(lineLabel(t, { kind: 'RUSH_FEE', size: null, quantity: 1 })).toBe('Rush fee');
+    expect(lineLabel(t, { kind: 'DTF_SHEETS', size: null, quantity: 1 })).toBe('1 DTF sheet (57 × 100 cm)');
+    expect(lineLabel(t, { kind: 'DTF_SHEETS', size: null, quantity: 3 })).toBe('3 DTF sheets (57 × 100 cm)');
+    expect(placementsLabel(t, [{ position: 'FRONT', printSize: 'A4' }, { position: 'SLEEVE', printSize: 'A6' }])).toBe(
       'Front A4 · Sleeve A6',
     );
   });
 
   it('needs at least the deposit and at most what is due', () => {
     const cash = (amount: number) => ({ method: 'CASH' as const, amount, reference: null });
-    expect(paymentProblem([cash(30_000)], { min: 35_500, max: 71_000 })).toBe('Take at least TZS 35,500.');
-    expect(paymentProblem([cash(80_000)], { min: 35_500, max: 71_000 })).toBe('Only TZS 71,000 can be paid.');
-    expect(paymentProblem([cash(40_000), cash(0)], { min: 35_500, max: 71_000 })).toBe(
+    expect(paymentProblem(t, [cash(30_000)], { min: 35_500, max: 71_000 })).toBe('Take at least TZS 35,500.');
+    expect(paymentProblem(t, [cash(80_000)], { min: 35_500, max: 71_000 })).toBe('Only TZS 71,000 can be paid.');
+    expect(paymentProblem(t, [cash(40_000), cash(0)], { min: 35_500, max: 71_000 })).toBe(
       'Enter an amount for each payment, or remove it.',
     );
-    expect(paymentProblem([cash(0)], { min: 0, max: 71_000 })).toBeNull();
-    expect(paymentProblem([cash(0)], { min: 35_500, max: 71_000 })).toBe('Take at least TZS 35,500.');
+    expect(paymentProblem(t, [cash(0)], { min: 0, max: 71_000 })).toBeNull();
+    expect(paymentProblem(t, [cash(0)], { min: 35_500, max: 71_000 })).toBe('Take at least TZS 35,500.');
     expect(paymentsToSend([cash(0)])).toEqual([]);
     expect(paymentsToSend([cash(5)])).toEqual([cash(5)]);
   });

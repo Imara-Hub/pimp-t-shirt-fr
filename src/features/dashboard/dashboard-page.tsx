@@ -40,7 +40,7 @@ import type {
 import { canOpen, isManager } from "@/lib/access";
 import { readGraphQLError } from "@/lib/graphql/errors";
 import { formatMoney } from "@/lib/money";
-import { PRODUCT_TYPE_LABELS } from "@/lib/validation/catalogue";
+import { useT } from "@/lib/i18n/i18n";
 import { DTF_SHEET_PRICE, DTF_SHEET_SIZE } from "@/lib/validation/print-order";
 import { AmountRow } from "@/components/amount-row";
 import { ReportDocument } from "@/features/reports/documents";
@@ -52,6 +52,7 @@ import { greeting, marginPercent } from "./summary";
 /** What each role needs at a glance: prices for everyone; the week's money in charts for the people who run the shop. Low stock is the bell in the top bar. */
 export function DashboardPage() {
   const me = useQuery(MeDocument).data?.me;
+  const t = useT();
   const role = me?.role;
   const runsShop = !!role && isManager(role);
   const today = shopToday();
@@ -86,12 +87,10 @@ export function DashboardPage() {
     <Stack gap="6">
       <Stack gap="1">
         <Heading size={{ base: "2xl", md: "3xl" }} letterSpacing="tight">
-          {greeting(new Date())}, {me.name.split(" ")[0]}
+          {t("dash.greeting", { greeting: t(greeting(new Date())), name: me.name.split(" ")[0] ?? me.name })}
         </Heading>
         <Text color="fg.muted">
-          {runsShop
-            ? "Here is how the shop is doing this week."
-            : "Here is how the shop is set up today."}
+          {runsShop ? t("dash.week") : t("dash.setup")}
         </Text>
       </Stack>
 
@@ -104,34 +103,34 @@ export function DashboardPage() {
         <SimpleGrid columns={{ base: 2, lg: 4 }} gap={{ base: "3", md: "4" }}>
           <StatTile
             icon={Banknote}
-            label="Money in today"
+            label={t("dash.today")}
             value={todayRow && formatMoney(todayRow.total)}
-            hint="Till sales and print orders"
+            hint={t("dash.todayHint")}
           />
           <StatTile
             icon={CalendarDays}
-            label="Last 7 days"
+            label={t("dash.last7")}
             value={report && formatMoney(report.money.total)}
-            hint="Money in, less refunds"
+            hint={t("dash.last7Hint")}
           />
           <StatTile
             icon={TrendingUp}
-            label="Profit, 7 days"
+            label={t("dash.profit")}
             value={report && formatMoney(report.margin.profit)}
             hint={
               report && profitPercent(report.margin.revenue, report.margin.profit) !== null
-                ? `${profitPercent(report.margin.revenue, report.margin.profit)}% of what was sold`
-                : "On what was sold"
+                ? t("dash.profitShare", { percent: profitPercent(report.margin.revenue, report.margin.profit) ?? 0 })
+                : t("dash.profitHint")
             }
           />
           <StatTile
             icon={ReceiptText}
-            label="Still owed"
+            label={t("dash.owed")}
             value={report && formatMoney(report.unpaid.total)}
             hint={
               report
-                ? `${report.unpaid.count} unpaid print ${report.unpaid.count === 1 ? "order" : "orders"}`
-                : "Unpaid print orders"
+                ? t(report.unpaid.count === 1 ? "dash.unpaidOne" : "dash.unpaidMany", { count: report.unpaid.count })
+                : t("dash.unpaidHint")
             }
           />
         </SimpleGrid>
@@ -139,27 +138,27 @@ export function DashboardPage() {
         <SimpleGrid columns={{ base: 2, lg: 4 }} gap={{ base: "3", md: "4" }}>
           <StatTile
             icon={Shirt}
-            label="T-shirts on sale"
+            label={t("dash.onSale")}
             value={productList?.length.toString()}
-            hint="Active products"
+            hint={t("dash.activeProducts")}
           />
           <StatTile
             icon={Printer}
-            label="DTF sheet"
+            label={t("dash.sheet")}
             value={formatMoney(DTF_SHEET_PRICE)}
-            hint={`Per sheet of ${DTF_SHEET_SIZE}`}
+            hint={t("dash.perSheet", { size: DTF_SHEET_SIZE })}
           />
           <StatTile
             icon={Palette}
-            label="Design fee"
+            label={t("print.designFee")}
             value={prices && formatMoney(prices.pricingSettings.designFee)}
-            hint="Per print order"
+            hint={t("dash.perOrder")}
           />
           <StatTile
             icon={Zap}
-            label="Rush fee"
+            label={t("print.rushFee")}
             value={prices && formatMoney(prices.pricingSettings.rushFee)}
-            hint="Per rush order"
+            hint={t("dash.perRush")}
           />
         </SimpleGrid>
       )}
@@ -171,12 +170,12 @@ export function DashboardPage() {
           alignItems="stretch"
         >
           <Panel
-            title="Money in, last 7 days"
-            action={<ViewAll href="/reports">Reports</ViewAll>}
+            title={t("dash.moneyChart")}
+            action={<ViewAll href="/reports">{t("nav.reports")}</ViewAll>}
           >
             <DailyMoneyChart days={report?.days} />
           </Panel>
-          <Panel title="How customers paid">
+          <Panel title={t("dash.howPaid")}>
             <PaymentMethodBars methods={report?.byMethod} />
           </Panel>
         </Grid>
@@ -242,33 +241,34 @@ function PriceList({
   products: ProductsQuery["products"] | undefined;
 }) {
   const showCost = products?.some((product) => product.cost !== null) ?? false;
+  const t = useT();
   return (
     <Panel
-      title="T-shirt prices"
+      title={t("dash.prices")}
       action={
-        canOpen(role, "/products") && <ViewAll href="/products">Manage</ViewAll>
+        canOpen(role, "/products") && <ViewAll href="/products">{t("dash.manage")}</ViewAll>
       }
     >
       {!products ? (
         <Skeleton height="24" />
       ) : products.length === 0 ? (
         <Text color="fg.muted" fontSize="sm">
-          No t-shirts yet.
+          {t("dash.noShirts")}
         </Text>
       ) : (
         <Table.Root size="sm" variant="line">
           <Table.Header>
             <Table.Row>
-              <Table.ColumnHeader>T-shirt</Table.ColumnHeader>
-              <Table.ColumnHeader textAlign="end">Price</Table.ColumnHeader>
+              <Table.ColumnHeader>{t("dash.shirt")}</Table.ColumnHeader>
+              <Table.ColumnHeader textAlign="end">{t("dash.price")}</Table.ColumnHeader>
               {showCost && (
                 <Table.ColumnHeader textAlign="end" {...WIDE_ONLY}>
-                  Cost
+                  {t("dash.cost")}
                 </Table.ColumnHeader>
               )}
               {showCost && (
                 <Table.ColumnHeader textAlign="end" {...WIDE_ONLY}>
-                  Margin
+                  {t("dash.margin")}
                 </Table.ColumnHeader>
               )}
             </Table.Row>
@@ -289,7 +289,7 @@ function PriceList({
                       </Badge>
                     </HStack>
                     <Text fontSize="xs" color="fg.muted">
-                      {PRODUCT_TYPE_LABELS[product.type]}
+                      {t(`productType.${product.type}`)}
                     </Text>
                   </Table.Cell>
                   <Table.Cell textAlign="end" whiteSpace="nowrap">
@@ -304,7 +304,7 @@ function PriceList({
                         display={{ base: "flex", md: "none" }}
                       >
                         <Text fontSize="xs" color="fg.muted">
-                          Cost {formatMoney(product.cost)}
+                          {t("dash.costAmount", { amount: formatMoney(product.cost) })}
                         </Text>
                         {margin !== null && <MarginBadge margin={margin} />}
                       </HStack>
@@ -337,15 +337,16 @@ function PriceList({
 
 /** What printing costs the customer: the DTF sheet and the order fees. */
 function PrintPrices({ pricing }: { pricing: PricingQuery | undefined }) {
+  const t = useT();
   return (
-    <Panel title="Print prices">
+    <Panel title={t("dash.printPrices")}>
       {!pricing ? (
         <Skeleton height="24" />
       ) : (
         <Stack gap="2" data-testid="print-prices">
-          <AmountRow left={`DTF sheet (${DTF_SHEET_SIZE})`} right={formatMoney(DTF_SHEET_PRICE)} />
-          <AmountRow left="Design fee, per order" right={formatMoney(pricing.pricingSettings.designFee)} />
-          <AmountRow left="Rush fee, rush orders" right={formatMoney(pricing.pricingSettings.rushFee)} />
+          <AmountRow left={t("dash.sheetLine", { size: DTF_SHEET_SIZE })} right={formatMoney(DTF_SHEET_PRICE)} />
+          <AmountRow left={t("dash.designLine")} right={formatMoney(pricing.pricingSettings.designFee)} />
+          <AmountRow left={t("dash.rushLine")} right={formatMoney(pricing.pricingSettings.rushFee)} />
         </Stack>
       )}
     </Panel>

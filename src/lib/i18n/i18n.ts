@@ -1,8 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
+import { SHOP_TIME_ZONE } from '@/lib/time';
 import { en, type MessageKey } from './en';
-import { sw, swServerMessages } from './sw';
+import { swahiliMessage } from './messages/errors';
+import { sw } from './sw';
 
 export const LANGUAGES = ['en', 'sw'] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -21,9 +23,20 @@ export function translate(language: Language, key: MessageKey, values?: Values):
   return values ? text.replace(/\{(\w+)\}/g, (match, name: string) => String(values[name] ?? match)) : text;
 }
 
-/** A message from the server in the chosen language, when it is one we know; otherwise as sent. */
-export function translateServer(language: Language, message: string): string {
-  return language === 'sw' ? (swServerMessages[message] ?? message) : message;
+/** A `t` for `language`, for code outside components (and tests). */
+export function translatorFor(language: Language): Translate {
+  return (key, values) => translate(language, key, values);
+}
+
+/** A form-check or server message in the chosen language, when it is one we know; otherwise as it came. */
+export function translateMessage(language: Language, message: string): string {
+  return language === 'sw' ? (swahiliMessage(message) ?? message) : message;
+}
+
+/** `translateMessage` in the chosen language, for showing error text. */
+export function useMessage(): (message: string) => string {
+  const language = useLanguage();
+  return useCallback((message) => translateMessage(language, message), [language]);
 }
 
 const listeners = new Set<() => void>();
@@ -74,5 +87,25 @@ export function useLanguage(): Language {
 /** `t('sell.total')` in the chosen language. */
 export function useT(): Translate {
   const language = useLanguage();
-  return useCallback((key, values) => translate(language, key, values), [language]);
+  return useMemo(() => translatorFor(language), [language]);
+}
+
+export interface DateFormat {
+  /** Shop time (Tanzania), e.g. "16 Dec 2026, 21:15". */
+  time: (iso: string) => string;
+  /** Shop date (Tanzania), e.g. "16 Dec 2026". */
+  date: (iso: string) => string;
+}
+
+/** Dates and times in the shop's time zone, written in `language`. */
+export function dateFormatFor(language: Language): DateFormat {
+  const timeFormat = new Intl.DateTimeFormat(LOCALES[language], { dateStyle: 'medium', timeStyle: 'short', timeZone: SHOP_TIME_ZONE });
+  const dateFormat = new Intl.DateTimeFormat(LOCALES[language], { dateStyle: 'medium', timeZone: SHOP_TIME_ZONE });
+  return { time: (iso) => timeFormat.format(new Date(iso)), date: (iso) => dateFormat.format(new Date(iso)) };
+}
+
+/** `dates.time(sale.createdAt)` in the chosen language. */
+export function useDates(): DateFormat {
+  const language = useLanguage();
+  return useMemo(() => dateFormatFor(language), [language]);
 }

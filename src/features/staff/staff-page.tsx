@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/page-header';
 import { MeDocument } from '@/features/auth/documents';
 import { readGraphQLError } from '@/lib/graphql/errors';
 import { formatPhone } from '@/lib/phone';
-import { ROLE_LABELS } from '@/lib/roles';
+import { useT } from '@/lib/i18n/i18n';
 import { StaffDocument, UpdateStaffDocument } from './documents';
 import {
   AddStaffDialog,
@@ -29,6 +29,7 @@ export function StaffPage() {
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [updateStaff] = useMutation(UpdateStaffDocument);
+  const t = useT();
 
   async function reactivate(member: StaffMember) {
     setActionError(null);
@@ -44,12 +45,12 @@ export function StaffPage() {
   return (
     <>
       <PageHeader
-        title="Staff"
-        description="Everyone who logs in to the POS, and what they are allowed to do."
+        title={t('nav.staff')}
+        description={t('staff.description')}
         action={
           <Button onClick={() => setAdding(true)} fontWeight="bold">
             <UserPlus />
-            Add staff
+            {t('staff.add')}
           </Button>
         }
       />
@@ -102,6 +103,8 @@ interface StaffRowProps {
 function StaffRow({ member, isMe, onSales, onEdit, onResetPin, onDeactivate, onReactivate }: StaffRowProps) {
   // Print operators do not sell at the till.
   const sells = member.role !== 'PRINT_OPERATOR';
+  const t = useT();
+  const name = { name: member.name };
   return (
     <Flex
       data-testid="staff-row"
@@ -121,16 +124,16 @@ function StaffRow({ member, isMe, onSales, onEdit, onResetPin, onDeactivate, onR
           <HStack gap="2" flexWrap="wrap">
             <Text fontWeight="semibold">{member.name}</Text>
             <Badge size="sm" variant="subtle" colorPalette={member.role === 'OWNER' ? 'brand' : 'gray'}>
-              {ROLE_LABELS[member.role]}
+              {t(`role.${member.role}`)}
             </Badge>
             {isMe && (
               <Badge size="sm" variant="outline">
-                You
+                {t('staff.you')}
               </Badge>
             )}
             {!member.active && (
               <Badge size="sm" variant="subtle" colorPalette="red">
-                Inactive
+                {t('common.inactive')}
               </Badge>
             )}
           </HStack>
@@ -139,7 +142,7 @@ function StaffRow({ member, isMe, onSales, onEdit, onResetPin, onDeactivate, onR
           </Text>
           {sells && member.salesThisMonth && (
             <Text fontSize="sm" color="fg.muted" data-testid="staff-month-sales">
-              {monthSalesLabel(member.salesThisMonth)}
+              {monthSalesLabel(t, member.salesThisMonth)}
             </Text>
           )}
         </Box>
@@ -147,18 +150,18 @@ function StaffRow({ member, isMe, onSales, onEdit, onResetPin, onDeactivate, onR
 
       <HStack gap="1" flexWrap="wrap" marginLeft={{ base: '-2', md: '0' }} justifyContent={{ base: 'flex-start', md: 'flex-end' }}>
         {sells && (
-          <Button size="xs" variant="ghost" onClick={onSales} aria-label={`Sales by ${member.name}`}>
+          <Button size="xs" variant="ghost" onClick={onSales} aria-label={t('staff.salesBy', name)}>
             <Receipt />
-            Sales
+            {t('staff.sales')}
           </Button>
         )}
-        <Button size="xs" variant="ghost" onClick={onEdit} aria-label={`Edit ${member.name}`}>
+        <Button size="xs" variant="ghost" onClick={onEdit} aria-label={t('common.editName', name)}>
           <Pencil />
-          Edit
+          {t('common.edit')}
         </Button>
-        <Button size="xs" variant="ghost" onClick={onResetPin} aria-label={`New PIN for ${member.name}`}>
+        <Button size="xs" variant="ghost" onClick={onResetPin} aria-label={t('staff.newPinFor', name)}>
           <KeyRound />
-          New PIN
+          {t('staff.newPin')}
         </Button>
         {member.active
           ? !isMe && (
@@ -167,16 +170,16 @@ function StaffRow({ member, isMe, onSales, onEdit, onResetPin, onDeactivate, onR
                 variant="ghost"
                 colorPalette="red"
                 onClick={onDeactivate}
-                aria-label={`Deactivate ${member.name}`}
+                aria-label={t('common.deactivateName', name)}
               >
                 <UserMinus />
-                Deactivate
+                {t('common.deactivate')}
               </Button>
             )
           : (
-              <Button size="xs" variant="ghost" onClick={onReactivate} aria-label={`Reactivate ${member.name}`}>
+              <Button size="xs" variant="ghost" onClick={onReactivate} aria-label={t('common.reactivateName', name)}>
                 <UserCheck />
-                Reactivate
+                {t('common.reactivate')}
               </Button>
             )}
       </HStack>

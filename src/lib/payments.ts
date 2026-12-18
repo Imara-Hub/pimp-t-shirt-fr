@@ -9,15 +9,6 @@ export const PAYMENT_METHODS = [
   'BANK',
 ] as const satisfies readonly PaymentMethod[];
 
-export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
-  CASH: 'Cash',
-  MPESA: 'M-Pesa',
-  MIXX_BY_YAS: 'Mixx by Yas',
-  AIRTEL_MONEY: 'Airtel Money',
-  HALOPESA: 'HaloPesa',
-  BANK: 'Bank',
-};
-
 /** A payment as typed: `amount` holds digits only. */
 export interface PaymentRow {
   method: PaymentMethod;

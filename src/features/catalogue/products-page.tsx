@@ -14,7 +14,8 @@ import type { ProductType } from '@/gql/graphql';
 import { readGraphQLError } from '@/lib/graphql/errors';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { formatMoney } from '@/lib/money';
-import { PRODUCT_TYPE_LABELS, PRODUCT_TYPE_OPTIONS as TYPE_OPTIONS } from '@/lib/validation/catalogue';
+import { useT } from '@/lib/i18n/i18n';
+import { PRODUCT_TYPES } from '@/lib/validation/catalogue';
 import { ProductsDocument, UpdateProductDocument } from './documents';
 import { DeactivateProductDialog, ProductDialog, type Product } from './product-dialogs';
 
@@ -31,6 +32,7 @@ export function ProductsPage() {
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [updateProduct] = useMutation(UpdateProductDocument, { refetchQueries: [ProductsDocument] });
+  const t = useT();
 
   async function reactivate(product: Product) {
     setActionError(null);
@@ -47,27 +49,27 @@ export function ProductsPage() {
   return (
     <>
       <PageHeader
-        title="Products"
-        description="The plain t-shirts you sell. Each one has one price for every size and colour."
+        title={t('nav.products')}
+        description={t('products.description')}
         action={
           <Button onClick={() => setDialog({ kind: 'add' })} fontWeight="bold">
             <Plus />
-            Add product
+            {t('products.add')}
           </Button>
         }
       />
 
       <Flex direction={{ base: 'column', md: 'row' }} gap="3" marginBottom="4" alignItems={{ md: 'center' }}>
-        <SearchBox label="Search products" placeholder="Search by name or code" value={search} onChange={setSearch} flex="1" />
+        <SearchBox label={t('products.search')} placeholder={t('products.searchPlaceholder')} value={search} onChange={setSearch} flex="1" />
         <FilterSelect
-          label="Type"
-          allLabel="All types"
+          label={t('products.type')}
+          allLabel={t('products.allTypes')}
           value={type}
-          options={TYPE_OPTIONS}
+          options={PRODUCT_TYPES.map((value) => ({ value, label: t(`productType.${value}`) }))}
           onChange={setType}
           width={{ base: 'full', md: '48' }}
         />
-        <LabeledSwitch label="Show inactive" checked={includeInactive} onChange={setIncludeInactive} />
+        <LabeledSwitch label={t('products.showInactive')} checked={includeInactive} onChange={setIncludeInactive} />
       </Flex>
 
       <ErrorAlert message={actionError ?? (error ? readGraphQLError(error).message : null)} marginBottom="4" />
@@ -76,8 +78,8 @@ export function ProductsPage() {
         {data && data.products.length === 0 ? (
           <EmptyNotice
             icon={Shirt}
-            title={filtered ? 'No products match' : 'No products yet'}
-            description={filtered ? 'Try another search or type.' : 'Add your first t-shirt to start selling.'}
+            title={filtered ? t('products.noMatch') : t('products.empty')}
+            description={filtered ? t('products.tryAnother') : t('products.addFirst')}
           />
         ) : (
           <Stack gap="0" separator={<Box borderBottomWidth="1px" borderColor="border.muted" />}>
@@ -116,6 +118,7 @@ interface ProductRowProps {
 }
 
 function ProductRow({ product, onEdit, onDeactivate, onReactivate }: ProductRowProps) {
+  const t = useT();
   return (
     <Flex
       data-testid="product-row"
@@ -133,12 +136,12 @@ function ProductRow({ product, onEdit, onDeactivate, onReactivate }: ProductRowP
           <Badge variant="outline">{product.code}</Badge>
           {!product.active && (
             <Badge variant="subtle" colorPalette="red">
-              Inactive
+              {t('common.inactive')}
             </Badge>
           )}
         </HStack>
         <Text fontSize="sm" color="fg.muted">
-          {PRODUCT_TYPE_LABELS[product.type]} · Low stock at {product.lowStockLevel}
+          {t('products.lowAt', { type: t(`productType.${product.type}`), count: product.lowStockLevel })}
         </Text>
       </Box>
 
@@ -147,14 +150,14 @@ function ProductRow({ product, onEdit, onDeactivate, onReactivate }: ProductRowP
           <Text fontWeight="bold">{formatMoney(product.price)}</Text>
           {product.cost != null && (
             <Text fontSize="sm" color="fg.muted">
-              Cost {formatMoney(product.cost)}
+              {t('products.cost', { amount: formatMoney(product.cost) })}
             </Text>
           )}
         </Box>
         <HStack gap="1">
-          <Button size="xs" variant="ghost" onClick={onEdit} aria-label={`Edit ${product.name}`}>
+          <Button size="xs" variant="ghost" onClick={onEdit} aria-label={t('common.editName', { name: product.name })}>
             <Pencil />
-            Edit
+            {t('common.edit')}
           </Button>
           {product.active ? (
             <Button
@@ -162,15 +165,15 @@ function ProductRow({ product, onEdit, onDeactivate, onReactivate }: ProductRowP
               variant="ghost"
               colorPalette="red"
               onClick={onDeactivate}
-              aria-label={`Deactivate ${product.name}`}
+              aria-label={t('common.deactivateName', { name: product.name })}
             >
               <PowerOff />
-              Deactivate
+              {t('common.deactivate')}
             </Button>
           ) : (
-            <Button size="xs" variant="ghost" onClick={onReactivate} aria-label={`Reactivate ${product.name}`}>
+            <Button size="xs" variant="ghost" onClick={onReactivate} aria-label={t('common.reactivateName', { name: product.name })}>
               <RotateCcw />
-              Reactivate
+              {t('common.reactivate')}
             </Button>
           )}
         </HStack>

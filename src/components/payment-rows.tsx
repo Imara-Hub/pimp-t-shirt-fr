@@ -3,7 +3,7 @@
 import { Box, Button, Flex, HStack, IconButton, Stack, Text } from '@chakra-ui/react';
 import { Plus, Trash2 } from 'lucide-react';
 import { MoneyField, SelectField, TextField } from '@/components/form/fields';
-import { useT } from '@/lib/i18n/i18n';
+import { useMessage, useT } from '@/lib/i18n/i18n';
 import { CASH_ROW, hasReference, PAYMENT_METHODS, type PaymentRow } from '@/lib/payments';
 
 interface PaymentRowsProps {
@@ -20,6 +20,7 @@ export function PaymentRows({ rows, onChange, singlePaysAll = false, error }: Pa
     onChange(rows.map((row, i) => (i === index ? { ...row, ...change } : row)));
   const showAmounts = !singlePaysAll || rows.length > 1;
   const t = useT();
+  const translated = useMessage();
   const options = PAYMENT_METHODS.map((method) => ({ value: method, label: t(`payment.${method}`) }));
 
   return (
@@ -67,7 +68,7 @@ export function PaymentRows({ rows, onChange, singlePaysAll = false, error }: Pa
       ))}
       {error && (
         <Text color="fg.error" fontSize="sm">
-          {error}
+          {translated(error)}
         </Text>
       )}
     </Stack>

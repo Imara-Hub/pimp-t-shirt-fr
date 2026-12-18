@@ -8,6 +8,7 @@ import { ErrorAlert } from '@/components/error-alert';
 import { PageHeader } from '@/components/page-header';
 import { readGraphQLError } from '@/lib/graphql/errors';
 import { formatMoney } from '@/lib/money';
+import { useT } from '@/lib/i18n/i18n';
 import { DTF_SHEET_PRICE, DTF_SHEET_SIZE } from '@/lib/validation/print-order';
 import { PricingDocument } from './documents';
 import { FeesDialog } from './pricing-dialogs';
@@ -15,10 +16,11 @@ import { FeesDialog } from './pricing-dialogs';
 export function PricingPage() {
   const { data, error } = useQuery(PricingDocument);
   const [editingFees, setEditingFees] = useState(false);
+  const t = useT();
 
   return (
     <>
-      <PageHeader title="Print prices & fees" description="What DTF printing costs the customer, and the fixed order fees." />
+      <PageHeader title={t('nav.pricing')} description={t('pricing.description')} />
 
       <ErrorAlert message={error ? readGraphQLError(error).message : null} marginBottom="4" />
 
@@ -26,16 +28,16 @@ export function PricingPage() {
         <Card.Root borderRadius="2xl" borderWidth="0">
           <Card.Body gap="4">
             <Flex justifyContent="space-between" alignItems="center" gap="3">
-              <Heading size="md">DTF printing</Heading>
-              <Badge variant="subtle">Fixed price</Badge>
+              <Heading size="md">{t('pricing.dtf')}</Heading>
+              <Badge variant="subtle">{t('pricing.fixed')}</Badge>
             </Flex>
             <Box borderWidth="1px" borderColor="border.muted" borderRadius="xl" padding="4" maxWidth="md" data-testid="dtf-sheet-price">
-              <Text fontWeight="semibold">Per sheet of {DTF_SHEET_SIZE}</Text>
+              <Text fontWeight="semibold">{t('pricing.perSheet', { size: DTF_SHEET_SIZE })}</Text>
               <Text fontSize="2xl" fontWeight="extrabold" letterSpacing="tight">
                 {formatMoney(DTF_SHEET_PRICE)}
               </Text>
               <Text fontSize="sm" color="fg.muted">
-                Charged by whole sheets, for all the designs on an order, wherever they go on the shirt.
+                {t('pricing.sheetHint')}
               </Text>
             </Box>
           </Card.Body>
@@ -44,15 +46,15 @@ export function PricingPage() {
         <Card.Root borderRadius="2xl" borderWidth="0">
           <Card.Body gap="4">
             <Flex justifyContent="space-between" alignItems="center" gap="3">
-              <Heading size="md">Fees</Heading>
+              <Heading size="md">{t('pricing.fees')}</Heading>
               <Button size="sm" variant="outline" disabled={!data} onClick={() => setEditingFees(true)}>
                 <Pencil />
-                Edit fees
+                {t('pricing.editFees')}
               </Button>
             </Flex>
             <SimpleGrid columns={{ base: 1, sm: 2 }} gap="3">
-              <Fee label="Design fee" note="Added to every print order" amount={data?.pricingSettings.designFee} />
-              <Fee label="Rush fee" note="Added to rush print orders" amount={data?.pricingSettings.rushFee} />
+              <Fee label={t('print.designFee')} note={t('pricing.designNote')} amount={data?.pricingSettings.designFee} />
+              <Fee label={t('print.rushFee')} note={t('pricing.rushNote')} amount={data?.pricingSettings.rushFee} />
             </SimpleGrid>
           </Card.Body>
         </Card.Root>

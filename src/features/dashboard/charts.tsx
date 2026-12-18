@@ -1,17 +1,19 @@
 import { Box, Flex, HStack, Skeleton, Stack, Text } from '@chakra-ui/react';
 import type { ReportQuery } from '@/gql/graphql';
 import { formatMoney } from '@/lib/money';
-import { PAYMENT_LABELS } from '@/lib/payments';
+import { useLanguage, useT, type Translate } from '@/lib/i18n/i18n';
 import { axisTicks, compactMoney, dayLabel } from './summary';
 
 type Report = ReportQuery['report'];
 
 const PLOT_HEIGHT = 180;
 
-const salesLabel = (count: number) => `${count} ${count === 1 ? 'sale' : 'sales'}`;
+const salesLabel = (t: Translate, count: number) => t(count === 1 ? 'common.saleOne' : 'common.saleMany', { count });
 
 /** Money in for each day, one bar a day; hover or focus a bar for its figures. Today's bar is labelled. */
 export function DailyMoneyChart({ days }: { days: Report['days'] | undefined }) {
+  const t = useT();
+  const language = useLanguage();
   if (!days) return <Skeleton height={`${PLOT_HEIGHT + 28}px`} borderRadius="xl" />;
   const ticks = axisTicks(Math.max(...days.map((day) => day.total)));
   // axisTicks always ends above zero, so the bars never divide by it.
@@ -52,7 +54,7 @@ export function DailyMoneyChart({ days }: { days: Report['days'] | undefined }) 
             {days.map((day, index) => {
               const isToday = index === days.length - 1;
               const height = (day.total / top) * PLOT_HEIGHT;
-              const summary = `${dayLabel(day.date)}: ${formatMoney(day.total)}, ${salesLabel(day.salesCount)}`;
+              const summary = `${dayLabel(day.date, language)}: ${formatMoney(day.total)}, ${salesLabel(t, day.salesCount)}`;
               return (
                 <Flex
                   key={day.date}
@@ -111,13 +113,13 @@ export function DailyMoneyChart({ days }: { days: Report['days'] | undefined }) 
                     aria-hidden
                   >
                     <Text fontSize="2xs" color="gray.300">
-                      {dayLabel(day.date)}
+                      {dayLabel(day.date, language)}
                     </Text>
                     <Text fontSize="sm" fontWeight="semibold">
                       {formatMoney(day.total)}
                     </Text>
                     <Text fontSize="2xs" color="gray.300">
-                      {salesLabel(day.salesCount)}
+                      {salesLabel(t, day.salesCount)}
                     </Text>
                   </Stack>
                 </Flex>
@@ -136,7 +138,7 @@ export function DailyMoneyChart({ days }: { days: Report['days'] | undefined }) 
               fontWeight={index === days.length - 1 ? 'semibold' : 'normal'}
               truncate
             >
-              {index === days.length - 1 ? 'Today' : dayLabel(day.date).split(' ')[0]}
+              {index === days.length - 1 ? t('dash.todayBar') : dayLabel(day.date, language).split(' ')[0]}
             </Text>
           ))}
         </Flex>
@@ -147,10 +149,11 @@ export function DailyMoneyChart({ days }: { days: Report['days'] | undefined }) 
 
 /** How the money came in, largest first: one bar a payment method, its length the share of the total. */
 export function PaymentMethodBars({ methods }: { methods: Report['byMethod'] | undefined }) {
+  const t = useT();
   if (!methods) return <Skeleton height="40" borderRadius="xl" />;
   const rows = methods.filter((row) => row.amount > 0).sort((a, b) => b.amount - a.amount);
   const total = rows.reduce((sum, row) => sum + row.amount, 0);
-  if (rows.length === 0) return <Text color="fg.muted">No money taken yet.</Text>;
+  if (rows.length === 0) return <Text color="fg.muted">{t('dash.noMoney')}</Text>;
   return (
     <Stack gap="4" data-testid="payment-method-bars">
       {rows.map((row) => {
@@ -158,7 +161,7 @@ export function PaymentMethodBars({ methods }: { methods: Report['byMethod'] | u
         return (
           <Stack key={row.method} gap="1.5">
             <HStack justifyContent="space-between" fontSize="sm">
-              <Text fontWeight="medium">{PAYMENT_LABELS[row.method]}</Text>
+              <Text fontWeight="medium">{t(`payment.${row.method}`)}</Text>
               <HStack gap="2">
                 <Text fontWeight="semibold">{formatMoney(row.amount)}</Text>
                 <Text color="fg.muted" width="9" textAlign="end">

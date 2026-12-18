@@ -2,6 +2,7 @@ import type { MockLink } from '@apollo/client/testing';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { translatorFor } from '@/lib/i18n/i18n';
 import { renderWithProviders } from '@/test/render';
 import { AuditPage } from '../audit-page';
 import { AuditLogDocument, AuditNamesDocument } from '../documents';
@@ -66,13 +67,15 @@ describe('AuditPage', () => {
   });
 });
 
+const t = translatorFor('en');
+
 describe('audit labels', () => {
   it('reads stored values the way people do', () => {
-    expect(displayValue('price', '15000')).toBe('TZS 15,000');
-    expect(displayValue('role', 'PRINT_OPERATOR')).toBe('Print operator');
-    expect(displayValue('type', 'V_NECK')).toBe('V-neck');
-    expect(displayValue('active', 'false')).toBe('No');
-    expect(displayValue('name', null)).toBe('—');
+    expect(displayValue(t, 'price', '15000')).toBe('TZS 15,000');
+    expect(displayValue(t, 'role', 'PRINT_OPERATOR')).toBe('Print operator');
+    expect(displayValue(t, 'type', 'V_NECK')).toBe('V-neck');
+    expect(displayValue(t, 'active', 'false')).toBe('No');
+    expect(displayValue(t, 'name', null)).toBe('—');
   });
 
   it('shows times in Tanzania time', () => {

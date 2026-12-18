@@ -4,8 +4,6 @@ import { SIZES } from './catalogue';
 
 export const PRINT_POSITIONS = ['FRONT', 'BACK', 'SLEEVE'] as const satisfies readonly PrintPosition[];
 
-export const POSITION_LABELS: Record<PrintPosition, string> = { FRONT: 'Front', BACK: 'Back', SLEEVE: 'Sleeve' };
-
 export const PRINT_SIZES = ['A6', 'A5', 'A4', 'A3'] as const satisfies readonly PrintSize[];
 
 /** DTF printing is sold by the sheet: whole sheets of film, a fixed price each (the server prices them too). */

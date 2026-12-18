@@ -1,12 +1,14 @@
 'use client';
 
 import { PageHeader } from '@/components/page-header';
+import { useT } from '@/lib/i18n/i18n';
 import { OpenShiftPanel, WithOpenShift } from './shift-parts';
 
 export function MyShiftPage() {
+  const t = useT();
   return (
     <>
-      <PageHeader title="My shift" description="Your time at the till: the cash you started with, what you took, and the count at the end." />
+      <PageHeader title={t('nav.myShift')} description={t('myShift.description')} />
       <WithOpenShift>{(shift) => <OpenShiftPanel shift={shift} />}</WithOpenShift>
     </>
   );

@@ -14,7 +14,7 @@ import {
   Text,
   type InputProps,
 } from '@chakra-ui/react';
-import { useT } from '@/lib/i18n/i18n';
+import { useMessage, useT } from '@/lib/i18n/i18n';
 import { Eye, EyeOff, UserRound } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { formatAmount, moneyDigits } from '@/lib/money';
@@ -55,12 +55,13 @@ interface FieldProps {
 }
 
 function FieldShell({ label, error, helper, children }: { label: string; error?: string | undefined; helper?: string; children: ReactNode }) {
+  const translated = useMessage();
   return (
     <Field.Root invalid={Boolean(error)}>
       <Field.Label fontWeight="semibold">{label}</Field.Label>
       {children}
       {helper && !error && <Field.HelperText>{helper}</Field.HelperText>}
-      <Field.ErrorText>{error}</Field.ErrorText>
+      <Field.ErrorText>{error && translated(error)}</Field.ErrorText>
     </Field.Root>
   );
 }
@@ -264,6 +265,7 @@ export function PinField({
 }: FieldProps & { length: PinLength; /** Shown beside the label, before the eye button. */ action?: ReactNode }) {
   const [shown, setShown] = useState(false);
   const t = useT();
+  const translated = useMessage();
   return (
     <Field.Root invalid={Boolean(error)} gap="2">
       <Flex width="full" alignItems="center" gap="2">
@@ -311,7 +313,7 @@ export function PinField({
           ))}
         </PinInput.Control>
       </PinInput.Root>
-      <Field.ErrorText>{error}</Field.ErrorText>
+      <Field.ErrorText>{error && translated(error)}</Field.ErrorText>
     </Field.Root>
   );
 }

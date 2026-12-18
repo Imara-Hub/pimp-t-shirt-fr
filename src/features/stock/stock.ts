@@ -1,16 +1,6 @@
-import type { Size, StockReason, VariantFieldsFragment } from '@/gql/graphql';
+import type { Size, VariantFieldsFragment } from '@/gql/graphql';
 
 export type Variant = VariantFieldsFragment;
-
-export const REASON_LABELS: Record<StockReason, string> = {
-  RECEIVE: 'Received',
-  SALE: 'Sold',
-  ADJUST: 'Count corrected',
-  SPOILAGE: 'Spoiled',
-  RESERVE: 'Held for an order',
-  RELEASE: 'Hold freed',
-  RETURN: 'Returned',
-};
 
 /** "Classic round neck · Navy blue · M". */
 export function variantLabel(variant: Variant): string {

@@ -15,22 +15,15 @@ import { MeDocument } from '@/features/auth/documents';
 import type { PrintOrderFilter } from '@/gql/graphql';
 import { isManager } from '@/lib/access';
 import { formatMoney } from '@/lib/money';
-import { formatDate } from '@/lib/time';
+import { useDates, useT } from '@/lib/i18n/i18n';
 import { PrintOrdersDocument } from './documents';
 import type { PrintOrder } from './print-order';
 import { PrintOrderBadges, PrintOrderDialog } from './print-order-parts';
 
 const PAGE_SIZE = 50;
 
-type View = 'OPEN' | 'READY' | 'UNCOLLECTED' | 'COLLECTED' | 'CANCELLED';
-
-const VIEW_OPTIONS = [
-  { value: 'OPEN', label: 'Open' },
-  { value: 'READY', label: 'Ready to collect' },
-  { value: 'UNCOLLECTED', label: 'Uncollected (14+ days)' },
-  { value: 'COLLECTED', label: 'Collected' },
-  { value: 'CANCELLED', label: 'Cancelled' },
-] as const satisfies readonly { value: View; label: string }[];
+const VIEWS = ['OPEN', 'READY', 'UNCOLLECTED', 'COLLECTED', 'CANCELLED'] as const;
+type View = (typeof VIEWS)[number];
 
 /** What each choice asks the server for; "" is every order. */
 const VIEW_FILTERS: Record<View | '', PrintOrderFilter> = {
@@ -51,31 +44,32 @@ export function PrintOrdersPage() {
   const role = useQuery(MeDocument).data?.me.role;
   const [filter, setFilter] = useState<Filter>({ view: 'OPEN', unpaidOnly: false });
   const [open, setOpen] = useState<PrintOrder | null>(null);
+  const t = useT();
 
   return (
     <>
       <PageHeader
-        title="Print orders"
-        description="Shirts printed with a customer's design: deposit now, the rest when they collect."
+        title={t('nav.printOrders')}
+        description={t('orders.description')}
         action={
           <Button asChild fontWeight="bold">
             <NextLink href="/print-orders/new">
               <Plus />
-              New order
+              {t('orders.new')}
             </NextLink>
           </Button>
         }
       />
       <Flex gap="4" marginBottom="4" alignItems="center" flexWrap="wrap">
         <FilterSelect
-          label="Show"
-          allLabel="All orders"
+          label={t('orders.show')}
+          allLabel={t('orders.all')}
           value={filter.view}
-          options={VIEW_OPTIONS}
+          options={VIEWS.map((value) => ({ value, label: t(`orders.view.${value}`) }))}
           onChange={(view) => setFilter((current) => ({ ...current, view }))}
         />
         <LabeledSwitch
-          label="With a balance only"
+          label={t('orders.balanceOnly')}
           checked={filter.unpaidOnly}
           onChange={(unpaidOnly) => setFilter((current) => ({ ...current, unpaidOnly }))}
         />
@@ -104,18 +98,21 @@ function OrdersChunk({ filter, slot, onOpen }: { filter: Filter; slot: PageSlot;
     },
     fetchPolicy: 'network-only',
   });
+  const t = useT();
   return (
     <PageItems
       page={data?.printOrders}
       error={error}
       slot={slot}
-      empty={<EmptyNotice icon={Printer} title="No print orders here" description="New orders show up here once taken." />}
+      empty={<EmptyNotice icon={Printer} title={t('orders.empty')} description={t('orders.emptyHint')} />}
       renderItem={(order) => <OrderRow order={order} onOpen={() => onOpen(order)} />}
     />
   );
 }
 
 function OrderRow({ order, onOpen }: { order: PrintOrder; onOpen: () => void }) {
+  const t = useT();
+  const dates = useDates();
   return (
     <ListRow
       as="button"
@@ -125,7 +122,7 @@ function OrderRow({ order, onOpen }: { order: PrintOrder; onOpen: () => void }) 
       cursor="pointer"
       _hover={{ background: 'bg.muted' }}
       onClick={onOpen}
-      aria-label={`Open ${order.number}`}
+      aria-label={t('common.openNumber', { number: order.number })}
     >
       <Flex justifyContent="space-between" gap="3" alignItems="center">
         <Stack gap="0.5" minWidth="0">
@@ -134,15 +131,16 @@ function OrderRow({ order, onOpen }: { order: PrintOrder; onOpen: () => void }) 
             <PrintOrderBadges order={order} />
           </HStack>
           <Text fontSize="sm" color="fg.muted" truncate>
-            {order.customer.name} · {order.shirtCount} {order.shirtCount === 1 ? 'shirt' : 'shirts'} · Due{' '}
-            {formatDate(order.dueDate)}
+            {order.customer.name} ·{' '}
+            {t(order.shirtCount === 1 ? 'common.shirtOne' : 'common.shirtMany', { count: order.shirtCount })} ·{' '}
+            {t('common.due', { date: dates.date(order.dueDate) })}
           </Text>
         </Stack>
         <Stack gap="0" alignItems="flex-end" flexShrink={0}>
           <Text fontWeight="bold">{formatMoney(order.total)}</Text>
           {order.status === 'OPEN' && (
             <Text fontSize="sm" color={order.balance > 0 ? 'orange.fg' : 'green.fg'}>
-              {order.balance > 0 ? `${formatMoney(order.balance)} to pay` : 'Paid'}
+              {order.balance > 0 ? t('orders.toPay', { amount: formatMoney(order.balance) }) : t('orders.paid')}
             </Text>
           )}
         </Stack>
