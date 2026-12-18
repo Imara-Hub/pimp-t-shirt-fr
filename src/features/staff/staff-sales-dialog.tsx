@@ -33,7 +33,7 @@ export function StaffSalesDialog({ member: opened, onClose }: { member: StaffMem
         onClose={onClose}
         footer={<Button onClick={onClose}>{t('common.done')}</Button>}
       >
-        <SalesTable filter={{ cashierId: member.id }} onOpen={setOpen} outlined />
+        <SalesTable filter={{ cashierId: member.id }} onOpen={setOpen} />
       </ViewDialog>
       {open && (
         <SaleDialog

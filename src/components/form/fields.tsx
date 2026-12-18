@@ -20,20 +20,7 @@ import { formatAmount, moneyDigits } from '@/lib/money';
 import { groupPhone, phoneDigits } from '@/lib/phone';
 import { PIN_LENGTHS, type PinLength } from '@/lib/validation/auth';
 import { AppSelect } from '../select';
-
-/** One look for every box: white, a clear border, rounded corners, and a soft blue ring while typing. */
-const BOX_STYLE = {
-  background: 'bg',
-  borderWidth: '1.5px',
-  borderColor: 'border',
-  borderRadius: 'xl',
-  _hover: { borderColor: 'border.emphasized' },
-  _focusVisible: {
-    borderColor: 'brand.solid',
-    outline: 'none',
-    boxShadow: '0 0 0 3px var(--chakra-colors-brand-muted)',
-  },
-} as const;
+import { BOX_STYLE } from './box-style';
 
 const INPUT_PROPS = { size: 'xl', variant: 'outline', ...BOX_STYLE } satisfies InputProps;
 

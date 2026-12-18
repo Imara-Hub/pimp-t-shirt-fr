@@ -1,9 +1,9 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
-import { Avatar, Badge, Flex, HStack, SimpleGrid, Table, Text } from '@chakra-ui/react';
+import { Avatar, Badge, HStack, SimpleGrid, Table, Text } from '@chakra-ui/react';
 import { Banknote, Receipt, RotateCcw, Shirt } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ClickableRow, DataTable, NoWrapCell, OpenButton } from '@/components/data-table';
 import { EmptyNotice } from '@/components/empty-notice';
 import { FilterSelect } from '@/components/filter-select';
@@ -51,35 +51,40 @@ export function SalesPage() {
   return (
     <>
       <PageHeader title={t('nav.sales')} description={manages ? t('sales.allDescription') : t('sales.ownDescription')} />
-      <Flex gap="3" marginBottom="5" flexWrap="wrap">
-        <FilterSelect
-          label={t('sales.period')}
-          allLabel={t('sales.anyDay')}
-          value={period}
-          options={presets.map((preset) => ({ value: preset.key, label: preset.label }))}
-          onChange={setPeriod}
-        />
-        <FilterSelect
-          label={t('common.status')}
-          allLabel={t('sales.all')}
-          value={status}
-          options={STATUSES.map((value) => ({ value, label: t(`sales.${value}`) }))}
-          onChange={setStatus}
-        />
-        {staff && (
-          <FilterSelect
-            label={t('col.cashier')}
-            allLabel={t('sales.allCashiers')}
-            value={cashierId}
-            options={staff
-              .filter((member) => member.role !== 'PRINT_OPERATOR')
-              .map((member) => ({ value: member.id, label: member.name }))}
-            onChange={setCashierId}
-          />
-        )}
-      </Flex>
       <SalesFigures filter={filter} />
-      <SalesTable filter={filter} onOpen={setOpen} />
+      <SalesTable
+        filter={filter}
+        onOpen={setOpen}
+        toolbar={
+          <>
+            <FilterSelect
+              label={t('sales.period')}
+              allLabel={t('sales.anyDay')}
+              value={period}
+              options={presets.map((preset) => ({ value: preset.key, label: preset.label }))}
+              onChange={setPeriod}
+            />
+            <FilterSelect
+              label={t('common.status')}
+              allLabel={t('sales.all')}
+              value={status}
+              options={STATUSES.map((value) => ({ value, label: t(`sales.${value}`) }))}
+              onChange={setStatus}
+            />
+            {staff && (
+              <FilterSelect
+                label={t('col.cashier')}
+                allLabel={t('sales.allCashiers')}
+                value={cashierId}
+                options={staff
+                  .filter((member) => member.role !== 'PRINT_OPERATOR')
+                  .map((member) => ({ value: member.id, label: member.name }))}
+                onChange={setCashierId}
+              />
+            )}
+          </>
+        }
+      />
       {open && <SaleDialog sale={open} canRefund={manages} onClose={() => setOpen(null)} />}
     </>
   );
@@ -99,18 +104,21 @@ function SalesFigures({ filter }: { filter: SaleFilter }) {
         hint={t('sales.shirtsHint', { count: summary?.shirtsSold ?? 0 })}
       />
       <StatTile
+        accent="green"
         icon={Banknote}
         label={t('sales.moneyTaken')}
         value={summary && formatMoney(summary.completedTotal)}
         hint={t('sales.moneyHint')}
       />
       <StatTile
+        accent="teal"
         icon={Shirt}
         label={t('sales.average')}
         value={summary && formatMoney(summary.completedCount ? Math.round(summary.completedTotal / summary.completedCount) : 0)}
         hint={t('sales.averageHint')}
       />
       <StatTile
+        accent="red"
         icon={RotateCcw}
         label={t('sales.refundedTotal')}
         value={summary && formatMoney(summary.refundedTotal)}
@@ -120,8 +128,8 @@ function SalesFigures({ filter }: { filter: SaleFilter }) {
   );
 }
 
-/** The sales matching `filter`, a page at a time; here and, `outlined`, for one person's sales on the Staff page. */
-export function SalesTable({ filter, onOpen, outlined }: { filter: SaleFilter; onOpen: (sale: Sale) => void; outlined?: boolean }) {
+/** The sales matching `filter`, a page at a time, under the filters in `toolbar`; here and for one person's sales on the Staff page. */
+export function SalesTable({ filter, onOpen, toolbar }: { filter: SaleFilter; onOpen: (sale: Sale) => void; toolbar?: ReactNode }) {
   const paging = usePaging(JSON.stringify(filter));
   const { data, previousData, error } = useQuery(SalesDocument, {
     variables: { filter, first: paging.size, offset: paging.offset },
@@ -141,8 +149,8 @@ export function SalesTable({ filter, onOpen, outlined }: { filter: SaleFilter; o
         { label: t('common.total'), numeric: true },
         { label: t('common.status') },
       ]}
+      toolbar={toolbar}
       footer={<PagingBar paging={paging} total={page?.total} />}
-      outlined={outlined}
     >
       <PageRows
         page={page}

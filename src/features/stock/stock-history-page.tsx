@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
-import { Badge, Flex, Table, Text } from '@chakra-ui/react';
+import { Badge, Table, Text } from '@chakra-ui/react';
 import { ClipboardList } from 'lucide-react';
 import { useState } from 'react';
 import { DataTable, NoWrapCell } from '@/components/data-table';
@@ -44,18 +44,19 @@ export function StockHistoryPage() {
     <>
       <PageHeader title={t('nav.stockHistory')} description={t('stockHistory.description')} />
 
-      <Flex direction={{ base: 'column', sm: 'row' }} gap="3" marginBottom="4">
-        <FilterSelect label={t('stock.product')} allLabel={t('stockHistory.allProducts')} value={productId} options={productOptions(products ?? [])} onChange={setProductId} />
-        <FilterSelect
-          label={t('stockHistory.reason')}
-          allLabel={t('stockHistory.allReasons')}
-          value={reason}
-          options={REASONS.map((value) => ({ value, label: t(`reason.${value}`) }))}
-          onChange={setReason}
-        />
-      </Flex>
-
       <DataTable
+        toolbar={
+          <>
+            <FilterSelect label={t('stock.product')} allLabel={t('stockHistory.allProducts')} value={productId} options={productOptions(products ?? [])} onChange={setProductId} />
+            <FilterSelect
+              label={t('stockHistory.reason')}
+              allLabel={t('stockHistory.allReasons')}
+              value={reason}
+              options={REASONS.map((value) => ({ value, label: t(`reason.${value}`) }))}
+              onChange={setReason}
+            />
+          </>
+        }
         columns={[
           { label: t('col.time') },
           { label: t('col.shirt') },

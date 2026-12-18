@@ -18,7 +18,7 @@ export function DialogShell({ onClose, children }: { onClose: () => void; childr
       <Portal>
         <Dialog.Backdrop />
         <Dialog.Positioner padding="4">
-          <Dialog.Content borderRadius="3xl" maxHeight="calc(100dvh - 2rem)" overflowY="auto">
+          <Dialog.Content borderRadius="2xl" maxHeight="calc(100dvh - 2rem)" overflowY="auto">
             <InsideDialog.Provider value>{children}</InsideDialog.Provider>
             <Dialog.CloseTrigger asChild>
               <CloseButton size="sm" />

@@ -26,6 +26,7 @@ export function DaySummary() {
   return (
     <Panel
       title={t('daySummary.title')}
+      description={t('daySummary.note')}
       action={
         <Input
           type="date"

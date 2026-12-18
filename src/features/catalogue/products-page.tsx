@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery } from '@apollo/client/react';
-import { Badge, Button, Flex, HStack, Table } from '@chakra-ui/react';
+import { Badge, Button, HStack, Table } from '@chakra-ui/react';
 import { Pencil, Plus, PowerOff, RotateCcw, Shirt } from 'lucide-react';
 import { useState } from 'react';
 import { DataTable, FullWidthRow, LoadingRows, NoWrapCell } from '@/components/data-table';
@@ -60,22 +60,23 @@ export function ProductsPage() {
         }
       />
 
-      <Flex direction={{ base: 'column', md: 'row' }} gap="3" marginBottom="4" alignItems={{ md: 'center' }}>
-        <SearchBox label={t('products.search')} placeholder={t('products.searchPlaceholder')} value={search} onChange={setSearch} flex="1" />
-        <FilterSelect
-          label={t('products.type')}
-          allLabel={t('products.allTypes')}
-          value={type}
-          options={PRODUCT_TYPES.map((value) => ({ value, label: t(`productType.${value}`) }))}
-          onChange={setType}
-          width={{ base: 'full', md: '48' }}
-        />
-        <LabeledSwitch label={t('products.showInactive')} checked={includeInactive} onChange={setIncludeInactive} />
-      </Flex>
-
       <ErrorAlert message={actionError ?? (error ? readGraphQLError(error).message : null)} marginBottom="4" />
 
       <DataTable
+        toolbar={
+          <>
+            <SearchBox label={t('products.search')} placeholder={t('products.searchPlaceholder')} value={search} onChange={setSearch} flex="1" />
+            <FilterSelect
+              label={t('products.type')}
+              allLabel={t('products.allTypes')}
+              value={type}
+              options={PRODUCT_TYPES.map((value) => ({ value, label: t(`productType.${value}`) }))}
+              onChange={setType}
+              width={{ base: 'full', md: '48' }}
+            />
+            <LabeledSwitch label={t('products.showInactive')} checked={includeInactive} onChange={setIncludeInactive} />
+          </>
+        }
         columns={[
           { label: t('common.name') },
           { label: t('col.code') },

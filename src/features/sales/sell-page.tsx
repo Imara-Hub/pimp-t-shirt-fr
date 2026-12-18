@@ -113,7 +113,7 @@ function Till() {
 
   return (
     <Grid templateColumns={{ base: '1fr', lg: 'minmax(0, 1fr) 420px' }} gap="5" alignItems="start">
-      <Card.Root borderRadius="2xl" borderWidth="0">
+      <Card.Root borderRadius="xl" borderColor="border.muted" boxShadow="xs">
         <Card.Body gap="4">
           <Flex justifyContent="space-between" alignItems="center" gap="3" minHeight="8">
             <HStack gap="2">
@@ -174,7 +174,7 @@ function Till() {
         </Card.Body>
       </Card.Root>
 
-      <Card.Root borderRadius="2xl" borderWidth="0" position={{ lg: 'sticky' }} top={{ lg: '20' }}>
+      <Card.Root borderRadius="xl" borderColor="border.muted" boxShadow="xs" position={{ lg: 'sticky' }} top={{ lg: '20' }}>
         <Card.Body gap="5">
           <Stack gap="0" padding="4" borderRadius="xl" background="brand.solid" color="white">
             <Text fontSize="sm" opacity={0.85}>

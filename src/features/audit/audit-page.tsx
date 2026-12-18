@@ -52,17 +52,18 @@ export function AuditPage() {
     <>
       <PageHeader title={t('nav.activity')} description={t('activity.description')} />
 
-      <Box marginBottom="4">
-        <FilterSelect
-          label={t('activity.showChangesTo')}
-          allLabel={t('activity.allChanges')}
-          value={entityType}
-          options={ENTITY_TYPES.map((type) => ({ value: type, label: t(`audit.entity.${type}`) }))}
-          onChange={setEntityType}
-        />
-      </Box>
-
       <DataTable
+        toolbar={
+          <>
+            <FilterSelect
+              label={t('activity.showChangesTo')}
+              allLabel={t('activity.allChanges')}
+              value={entityType}
+              options={ENTITY_TYPES.map((type) => ({ value: type, label: t(`audit.entity.${type}`) }))}
+              onChange={setEntityType}
+            />
+          </>
+        }
         columns={[
           { label: t('col.time') },
           { label: t('col.by') },

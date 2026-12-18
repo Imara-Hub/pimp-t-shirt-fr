@@ -15,6 +15,7 @@ import {
 import {
   ArrowRight,
   Banknote,
+  Wallet,
   CalendarDays,
   Palette,
   Printer,
@@ -72,7 +73,7 @@ export function DashboardPage() {
     fetchPolicy: "cache-and-network",
   });
 
-  if (!me || !role) return <Skeleton height="40" borderRadius="2xl" />;
+  if (!me || !role) return <Skeleton height="40" borderRadius="xl" />;
 
   const error =
     products.error ??
@@ -86,7 +87,7 @@ export function DashboardPage() {
   return (
     <Stack gap="6">
       <Stack gap="1">
-        <Heading size={{ base: "2xl", md: "3xl" }} letterSpacing="tight">
+        <Heading size={{ base: "2xl", md: "3xl" }} fontWeight="bold" letterSpacing="tight">
           {t("dash.greeting", { greeting: t(greeting(new Date())), name: me.name.split(" ")[0] ?? me.name })}
         </Heading>
         <Text color="fg.muted">
@@ -102,18 +103,21 @@ export function DashboardPage() {
       {runsShop ? (
         <SimpleGrid columns={{ base: 2, lg: 4 }} gap={{ base: "3", md: "4" }}>
           <StatTile
+            accent="green"
             icon={Banknote}
             label={t("dash.today")}
             value={todayRow && formatMoney(todayRow.total)}
             hint={t("dash.todayHint")}
           />
           <StatTile
+            accent="teal"
             icon={CalendarDays}
             label={t("dash.last7")}
             value={report && formatMoney(report.money.total)}
             hint={t("dash.last7Hint")}
           />
           <StatTile
+            accent="purple"
             icon={TrendingUp}
             label={t("dash.profit")}
             value={report && formatMoney(report.margin.profit)}
@@ -124,6 +128,7 @@ export function DashboardPage() {
             }
           />
           <StatTile
+            accent="orange"
             icon={ReceiptText}
             label={t("dash.owed")}
             value={report && formatMoney(report.unpaid.total)}
@@ -143,18 +148,21 @@ export function DashboardPage() {
             hint={t("dash.activeProducts")}
           />
           <StatTile
+            accent="teal"
             icon={Printer}
             label={t("dash.sheet")}
             value={formatMoney(DTF_SHEET_PRICE)}
             hint={t("dash.perSheet", { size: DTF_SHEET_SIZE })}
           />
           <StatTile
+            accent="purple"
             icon={Palette}
             label={t("print.designFee")}
             value={prices && formatMoney(prices.pricingSettings.designFee)}
             hint={t("dash.perOrder")}
           />
           <StatTile
+            accent="orange"
             icon={Zap}
             label={t("print.rushFee")}
             value={prices && formatMoney(prices.pricingSettings.rushFee)}
@@ -174,11 +182,12 @@ export function DashboardPage() {
         >
           <Panel
             title={t("dash.moneyChart")}
+            description={t("dash.moneyChartNote")}
             action={<ViewAll href="/reports">{t("nav.reports")}</ViewAll>}
           >
             <DailyMoneyChart days={report?.days} />
           </Panel>
-          <Panel title={t("dash.howPaid")}>
+          <Panel title={t("dash.howPaid")} description={t("dash.howPaidNote")} icon={Wallet}>
             <PaymentMethodBars methods={report?.byMethod} />
           </Panel>
         </Grid>
@@ -241,6 +250,7 @@ function PriceList({
   return (
     <Panel
       title={t("dash.prices")}
+      description={t("dash.pricesNote")}
       action={
         canOpen(role, "/products") && <ViewAll href="/products">{t("dash.manage")}</ViewAll>
       }

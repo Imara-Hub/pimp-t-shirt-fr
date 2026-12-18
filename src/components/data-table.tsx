@@ -1,6 +1,6 @@
 'use client';
 
-import { Box, Card, chakra, Skeleton, Table, type TableCellProps, type TableRowProps } from '@chakra-ui/react';
+import { Box, Card, chakra, Flex, Heading, Skeleton, Stack, Table, Text, type TableCellProps, type TableRowProps } from '@chakra-ui/react';
 import { createContext, useContext, type ReactNode } from 'react';
 
 export interface Column {
@@ -17,16 +17,17 @@ const ColumnCount = createContext<number | null>(null);
 export function TableView({ columns, children, testId }: { columns: readonly Column[]; children: ReactNode; testId?: string }) {
   return (
     <Table.ScrollArea>
-      <Table.Root size="sm" data-testid={testId}>
+      <Table.Root size="md" data-testid={testId}>
         <Table.Header>
-          <Table.Row background="bg.subtle">
+          <Table.Row background="transparent">
             {columns.map((column, index) => (
               <Table.ColumnHeader
                 key={`${column.label}-${index}`}
                 textAlign={column.numeric ? 'end' : 'start'}
                 whiteSpace="nowrap"
-                color="fg.muted"
+                color="fg"
                 fontWeight="semibold"
+                borderColor="border"
               >
                 {column.label}
               </Table.ColumnHeader>
@@ -42,29 +43,54 @@ export function TableView({ columns, children, testId }: { columns: readonly Col
 }
 
 /**
- * A page's main table, on a card of its own, with `footer` (the page buttons) under it. `outlined` draws its edge,
- * for a table on a white dialog.
+ * A page's main table on a card of its own: an optional `title` and line under it, the list's search and filters
+ * (`toolbar`) in a bar above the rows, and `footer` (the page buttons) under them.
  */
 export function DataTable({
   columns,
+  title,
+  description,
+  toolbar,
   footer,
-  outlined = false,
   children,
 }: {
   columns: readonly Column[];
+  title?: string;
+  description?: string;
+  toolbar?: ReactNode;
   footer?: ReactNode;
-  outlined?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Card.Root borderRadius="2xl" borderWidth={outlined ? '1px' : '0'} borderColor="border.muted" overflow="hidden">
+    <Card.Root borderRadius="xl" borderWidth="1px" borderColor="border.muted" boxShadow="xs" overflow="hidden">
+      {(title || toolbar) && (
+        <Stack gap="4" paddingX={{ base: '4', md: '5' }} paddingTop="5" paddingBottom="2">
+          {title && (
+            <Stack gap="1">
+              <Heading size="md" fontWeight="semibold">
+                {title}
+              </Heading>
+              {description && (
+                <Text fontSize="sm" color="fg.muted">
+                  {description}
+                </Text>
+              )}
+            </Stack>
+          )}
+          {toolbar && (
+            <Flex direction={{ base: 'column', md: 'row' }} gap="3" alignItems={{ base: 'stretch', md: 'center' }}>
+              {toolbar}
+            </Flex>
+          )}
+        </Stack>
+      )}
       <TableView columns={columns}>{children}</TableView>
       {footer}
     </Card.Root>
   );
 }
 
-/** Something across the whole table (an empty notice, Load more, a placeholder); outside a table, shown as it is. */
+/** Something across the whole table (an empty notice, a placeholder); outside a table, shown as it is. */
 export function FullWidthRow({ children }: { children: ReactNode }) {
   const span = useContext(ColumnCount);
   if (span === null) return <>{children}</>;

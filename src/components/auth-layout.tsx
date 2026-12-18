@@ -1,53 +1,60 @@
-import { Box, Flex, Grid, Heading } from '@chakra-ui/react';
+import { Box, Flex, Grid, Heading, Stack, Text } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
+import { useT } from '@/lib/i18n/i18n';
 import { LanguageSwitch } from './language-switch';
 import { Logo } from './logo';
 
 /**
- * Login and sign-up screens: a black panel with the logo large on a blue glow (large screens only) and the form on
- * white, with the language switch in the corner. On phones the panel is hidden and the logo sits above the form.
+ * Login and sign-up screens: on large screens a deep blue panel with the logo, the shop's name and what the app is
+ * for, and the form on white beside it, with the language switch in the corner. On phones the panel is hidden and
+ * the logo sits above the form.
  */
 export function AuthLayout({ children }: { children: ReactNode }) {
+  const t = useT();
   return (
     <Grid minHeight="100dvh" templateColumns={{ base: '1fr', lg: 'minmax(0, 1fr) minmax(0, 1fr)' }}>
       <Flex
         display={{ base: 'none', lg: 'flex' }}
-        direction="column"
+        position="relative"
+        overflow="hidden"
         alignItems="center"
         justifyContent="center"
-        gap="10"
         padding="12"
         color="white"
-        backgroundColor="#05070d"
+        backgroundColor="#0b1f5c"
         backgroundImage={[
-          'radial-gradient(26rem 26rem at 50% 42%, rgba(37, 99, 235, 0.55), transparent 70%)',
-          'radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px)',
+          'radial-gradient(38rem 30rem at 20% 10%, rgba(96, 165, 250, 0.45), transparent 70%)',
+          'radial-gradient(30rem 26rem at 90% 95%, rgba(37, 99, 235, 0.6), transparent 70%)',
+          'linear-gradient(135deg, #0b1f5c 0%, #1e40af 55%, #2563eb 100%)',
         ].join(', ')}
-        backgroundSize="100% 100%, 22px 22px"
       >
-        <Logo
-          size={{ lg: '56', xl: '64' }}
-          borderRadius="4xl"
-          borderWidth="0"
-          boxShadow="0 0 0 6px rgba(255, 255, 255, 0.08), 0 30px 80px -10px rgba(37, 99, 235, 0.7)"
+        {/* Fine diagonal lines, like fabric, over the glow. */}
+        <Box
+          position="absolute"
+          inset="0"
+          opacity="0.12"
+          backgroundImage="repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.5) 0 1px, transparent 1px 14px)"
         />
-        <Heading size="4xl" fontWeight="black" letterSpacing="tight" textAlign="center">
-          PIMP MY T-SHIRT
-        </Heading>
+        <Stack position="relative" alignItems="center" gap="5" textAlign="center" maxWidth="md">
+          <Logo size="32" borderRadius="3xl" borderWidth="0" boxShadow="0 24px 60px -12px rgba(0, 0, 0, 0.45)" />
+          <Stack gap="1">
+            <Heading size="4xl" fontWeight="black" letterSpacing="tight">
+              PIMP MY T-SHIRT
+            </Heading>
+            <Text fontSize="xl" opacity="0.9">
+              {t('shell.tagline')}
+            </Text>
+          </Stack>
+          <Text fontSize="sm" opacity="0.75">
+            {t('auth.brandLine')}
+          </Text>
+        </Stack>
       </Flex>
-      <Flex
-        position="relative"
-        direction="column"
-        alignItems="center"
-        justifyContent="center"
-        paddingX="5"
-        paddingY="6"
-        background={{ base: 'bg', sm: 'bg.subtle' }}
-      >
+      <Flex position="relative" direction="column" alignItems="center" justifyContent="center" paddingX="6" paddingY="10" background="bg">
         <Box position="absolute" top="4" right="4">
           <LanguageSwitch />
         </Box>
-        <Box display={{ base: 'block', lg: 'none' }} marginBottom="5">
+        <Box display={{ base: 'block', lg: 'none' }} marginBottom="6">
           <Logo size="16" />
         </Box>
         {children}

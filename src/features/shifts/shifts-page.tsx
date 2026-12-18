@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
-import { Badge, Box, Button, Table } from '@chakra-ui/react';
+import { Badge, Button, Table } from '@chakra-ui/react';
 import { CalendarClock, LockKeyhole } from 'lucide-react';
 import { useState } from 'react';
 import { DataTable, NoWrapCell } from '@/components/data-table';
@@ -33,16 +33,18 @@ export function ShiftsPage() {
   return (
     <>
       <PageHeader title={t('nav.shifts')} description={t('shifts.description')} />
-      <Box marginBottom="4">
-        <FilterSelect
-          label={t('common.status')}
-          allLabel={t('shifts.all')}
-          value={status}
-          options={STATUSES.map((value) => ({ value, label: t(`shifts.${value}`) }))}
-          onChange={setStatus}
-        />
-      </Box>
       <DataTable
+        toolbar={
+          <>
+            <FilterSelect
+              label={t('common.status')}
+              allLabel={t('shifts.all')}
+              value={status}
+              options={STATUSES.map((value) => ({ value, label: t(`shifts.${value}`) }))}
+              onChange={setStatus}
+            />
+          </>
+        }
         columns={[
           { label: t('col.cashier') },
           { label: t('col.opened') },

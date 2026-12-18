@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
-import { Button, Flex, Table, Text } from '@chakra-ui/react';
+import { Button, Table, Text } from '@chakra-ui/react';
 import { Plus, Printer } from 'lucide-react';
 import NextLink from 'next/link';
 import { useState } from 'react';
@@ -72,21 +72,23 @@ export function PrintOrdersPage() {
           )
         }
       />
-      <Flex gap="4" marginBottom="4" alignItems="center" flexWrap="wrap">
-        <FilterSelect
-          label={t('orders.show')}
-          allLabel={t('orders.all')}
-          value={filter.view}
-          options={VIEWS.map((value) => ({ value, label: t(`orders.view.${value}`) }))}
-          onChange={(view) => setFilter((current) => ({ ...current, view }))}
-        />
-        <LabeledSwitch
-          label={t('orders.balanceOnly')}
-          checked={filter.unpaidOnly}
-          onChange={(unpaidOnly) => setFilter((current) => ({ ...current, unpaidOnly }))}
-        />
-      </Flex>
       <DataTable
+        toolbar={
+          <>
+            <FilterSelect
+              label={t('orders.show')}
+              allLabel={t('orders.all')}
+              value={filter.view}
+              options={VIEWS.map((value) => ({ value, label: t(`orders.view.${value}`) }))}
+              onChange={(view) => setFilter((current) => ({ ...current, view }))}
+            />
+            <LabeledSwitch
+              label={t('orders.balanceOnly')}
+              checked={filter.unpaidOnly}
+              onChange={(unpaidOnly) => setFilter((current) => ({ ...current, unpaidOnly }))}
+            />
+          </>
+        }
         columns={[
           { label: t('col.number') },
           { label: t('col.customer') },

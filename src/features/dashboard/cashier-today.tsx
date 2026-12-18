@@ -2,6 +2,7 @@
 
 import { useQuery } from '@apollo/client/react';
 import { Skeleton, Text } from '@chakra-ui/react';
+import { Wallet } from 'lucide-react';
 import { ErrorAlert } from '@/components/error-alert';
 import { Panel } from '@/components/panel';
 import { MyShiftDocument } from '@/features/shifts/documents';
@@ -14,7 +15,7 @@ export function CashierToday() {
   const { data, error } = useQuery(MyShiftDocument, { fetchPolicy: 'cache-and-network' });
   const t = useT();
   return (
-    <Panel title={t('dash.myDay')}>
+    <Panel title={t('dash.myDay')} description={t('dash.myDayNote')} icon={Wallet}>
       {error ? (
         <ErrorAlert message={readGraphQLError(error).message} />
       ) : !data ? (

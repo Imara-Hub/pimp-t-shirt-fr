@@ -1,6 +1,6 @@
 'use client';
 
-import { Badge, Button, HStack, Heading, Stack, Text } from '@chakra-ui/react';
+import { Button, HStack, Heading, Stack, Text } from '@chakra-ui/react';
 import { ArrowRight, KeyRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -16,35 +16,22 @@ interface AuthCardProps {
   children: ReactNode;
 }
 
-/**
- * The heading, the form and an optional note. On larger screens they sit on a raised white card; on phones the card
- * flattens into the page so the form fits without scrolling.
- */
+/** The heading, the form and an optional note, straight on the white half of the screen. */
 export function AuthCard({ eyebrow, title, subtitle, wide = false, footer, children }: AuthCardProps) {
   return (
-    <Stack
-      gap="6"
-      width="full"
-      maxWidth={wide ? '2xl' : 'md'}
-      padding={{ base: '0', sm: '10' }}
-      borderRadius="3xl"
-      background={{ base: 'transparent', sm: 'bg' }}
-      borderWidth={{ base: '0', sm: '1px' }}
-      borderColor="border.muted"
-      boxShadow={{ base: 'none', sm: '0 24px 60px -24px rgba(15, 23, 42, 0.25)' }}
-    >
+    <Stack gap="7" width="full" maxWidth={wide ? '2xl' : 'md'}>
       <Stack gap="2" alignItems="flex-start">
-        <Badge size="lg" variant="subtle" borderRadius="full" paddingX="3" fontWeight="bold" letterSpacing="0.08em" textTransform="uppercase">
+        <Text fontSize="sm" fontWeight="semibold" color="brand.fg" letterSpacing="0.06em" textTransform="uppercase">
           {eyebrow}
-        </Badge>
-        <Heading size={{ base: '3xl', sm: '4xl' }} fontWeight="black" letterSpacing="tight">
+        </Text>
+        <Heading size={{ base: '3xl', sm: '4xl' }} fontWeight="bold" letterSpacing="tight">
           {title}
         </Heading>
         <Text color="fg.muted">{subtitle}</Text>
       </Stack>
       {children}
       {footer && (
-        <HStack gap="2" justifyContent="center" padding="3" borderRadius="xl" background="bg.muted" color="fg.muted" fontSize="sm">
+        <HStack gap="2" justifyContent="center" color="fg.muted" fontSize="sm">
           <KeyRound size={16} aria-hidden />
           <Text>{footer}</Text>
         </HStack>
@@ -63,7 +50,7 @@ export function SubmitButton({
   children: ReactNode;
 }) {
   return (
-    <Button type="submit" size="xl" marginTop="1" fontWeight="bold" loading={loading} loadingText={loadingText}>
+    <Button type="submit" size="xl" width="full" marginTop="2" fontWeight="semibold" loading={loading} loadingText={loadingText}>
       {children}
       <ArrowRight />
     </Button>

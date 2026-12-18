@@ -25,7 +25,7 @@ export function PricingPage() {
       <ErrorAlert message={error ? readGraphQLError(error).message : null} marginBottom="4" />
 
       <Stack gap="6">
-        <Card.Root borderRadius="2xl" borderWidth="0">
+        <Card.Root borderRadius="xl" borderColor="border.muted" boxShadow="xs">
           <Card.Body gap="4">
             <Flex justifyContent="space-between" alignItems="center" gap="3">
               <Heading size="md">{t('pricing.dtf')}</Heading>
@@ -43,7 +43,7 @@ export function PricingPage() {
           </Card.Body>
         </Card.Root>
 
-        <Card.Root borderRadius="2xl" borderWidth="0">
+        <Card.Root borderRadius="xl" borderColor="border.muted" boxShadow="xs">
           <Card.Body gap="4">
             <Flex justifyContent="space-between" alignItems="center" gap="3">
               <Heading size="md">{t('pricing.fees')}</Heading>

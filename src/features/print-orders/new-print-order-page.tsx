@@ -212,7 +212,7 @@ export function NewPrintOrderPage() {
           </Section>
         </Stack>
 
-        <Card.Root borderRadius="2xl" borderWidth="0" position={{ lg: 'sticky' }} top={{ lg: '4' }}>
+        <Card.Root borderRadius="xl" borderColor="border.muted" boxShadow="xs" position={{ lg: 'sticky' }} top={{ lg: '4' }}>
           <Card.Body gap="5">
             <Stack gap="2">
               <Text fontWeight="bold" fontSize="lg">
@@ -312,7 +312,7 @@ export function NewPrintOrderPage() {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card.Root borderRadius="2xl" borderWidth="0">
+    <Card.Root borderRadius="xl" borderColor="border.muted" boxShadow="xs">
       <Card.Body gap="4">
         <Text fontWeight="bold" fontSize="lg">
           {title}

@@ -42,9 +42,8 @@ export function CustomersPage() {
         }
       />
 
-      <SearchBox label={t('customers.search')} placeholder={t('customers.searchPlaceholder')} value={search} onChange={setSearch} marginBottom="4" />
-
       <DataTable
+        toolbar={<SearchBox label={t('customers.search')} placeholder={t('customers.searchPlaceholder')} value={search} onChange={setSearch} flex="1" />}
         columns={[{ label: t('common.name') }, { label: t('col.phone') }, { label: t('common.note') }, { label: '' }]}
         footer={<PagingBar paging={paging} total={page?.total} />}
       >

@@ -37,7 +37,7 @@ export function ProductionPage() {
         <LabeledSwitch label={t('production.overdueOnly')} checked={overdueOnly} onChange={setOverdueOnly} />
       </Flex>
       {!jobs || jobs.length === 0 ? (
-        <Box background="bg" borderRadius="2xl">
+        <Box background="bg" borderRadius="xl">
           {!jobs ? (
             <PagePending error={error} />
           ) : (
@@ -70,7 +70,7 @@ export function ProductionPage() {
 function StageColumn({ title, jobs, onOpen }: { title: string; jobs: PrintJob[]; onOpen: (id: string) => void }) {
   const t = useT();
   return (
-    <Stack gap="3" background="bg.muted" borderRadius="2xl" padding="3" aria-label={title} role="region">
+    <Stack gap="3" background="bg.muted" borderRadius="xl" padding="3" aria-label={title} role="region">
       <HStack justifyContent="space-between" paddingX="1">
         <Text fontWeight="bold">{title}</Text>
         <Badge variant="outline">{jobs.length}</Badge>

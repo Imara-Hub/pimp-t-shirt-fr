@@ -2,7 +2,7 @@
 
 import { useQuery } from '@apollo/client/react';
 import { Badge, Box, Button, Flex, HStack, SimpleGrid, Stack, Table, Text } from '@chakra-ui/react';
-import { Banknote, Printer, Receipt, ShoppingCart } from 'lucide-react';
+import { Banknote, CalendarDays, Package, Printer, Receipt, ShoppingCart, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import { NoWrapCell, TableView } from '@/components/data-table';
 import { ErrorAlert } from '@/components/error-alert';
@@ -62,7 +62,7 @@ function ReportBody({ report }: { report: Report | undefined }) {
   return (
     <Stack gap="5">
       <SimpleGrid columns={{ base: 2, lg: 4 }} gap="4">
-        <StatTile icon={Banknote} label={t('reports.moneyIn')} value={money && formatMoney(money.total)} hint={t('reports.moneyInHint')} />
+        <StatTile accent="green" icon={Banknote} label={t('reports.moneyIn')} value={money && formatMoney(money.total)} hint={t('reports.moneyInHint')} />
         <StatTile
           icon={ShoppingCart}
           label={t('reports.till')}
@@ -77,12 +77,14 @@ function ReportBody({ report }: { report: Report | undefined }) {
           }
         />
         <StatTile
+          accent="purple"
           icon={Printer}
           label={t('reports.print')}
           value={money && formatMoney(money.printPayments - money.printRefunds)}
           hint={money ? t('reports.printHint', { amount: formatMoney(money.printRefunds) }) : ' '}
         />
         <StatTile
+          accent="orange"
           icon={Receipt}
           label={t('reports.drawers')}
           value={report && differenceLabel(t, report.cashDifference)}
@@ -122,7 +124,7 @@ function FigureRows({ rows }: { rows: readonly { label: string; value: string; s
 function MethodsPanel({ byMethod, total }: { byMethod: Report['byMethod']; total: number }) {
   const t = useT();
   return (
-    <Panel title={t('reports.byMethod')}>
+    <Panel title={t('reports.byMethod')} description={t('reports.byMethodNote')} icon={Wallet}>
       {byMethod.length === 0 ? (
         <Text color="fg.muted">{t('reports.noMoney')}</Text>
       ) : (
@@ -149,7 +151,7 @@ function MarginPanel({ margin }: { margin: Report['margin'] }) {
   const percent = marginPercent(margin.revenue, margin.profit);
   const t = useT();
   return (
-    <Panel title={t('reports.margin')} action={percent !== null && <Badge colorPalette="green">{percent}%</Badge>}>
+    <Panel title={t('reports.margin')} description={t('reports.marginNote')} action={percent !== null && <Badge colorPalette="green">{percent}%</Badge>}>
       <TableView testId="report-margin" columns={[{ label: t('col.item') }, { label: t('col.amount'), numeric: true }]}>
         <FigureRows
           rows={[
@@ -167,7 +169,7 @@ function DaysPanel({ days }: { days: Report['days'] }) {
   const t = useT();
   const dates = useDates();
   return (
-    <Panel title={t('reports.byDay')}>
+    <Panel title={t('reports.byDay')} description={t('reports.byDayNote')} icon={CalendarDays}>
       <TableView
         testId="report-days"
         columns={[
@@ -198,7 +200,7 @@ function UnpaidPanel({ unpaid }: { unpaid: Report['unpaid'] }) {
   const t = useT();
   const dates = useDates();
   return (
-    <Panel title={t('reports.unpaid')} action={<Text fontWeight="bold">{formatMoney(unpaid.total)}</Text>}>
+    <Panel title={t('reports.unpaid')} description={t('reports.unpaidNote')} action={<Text fontWeight="bold">{formatMoney(unpaid.total)}</Text>}>
       <Stack gap="3" data-testid="report-unpaid">
         <Text fontSize="sm" color="fg.muted">
           {unpaid.count === 0
@@ -232,7 +234,7 @@ function UnpaidPanel({ unpaid }: { unpaid: Report['unpaid'] }) {
 function StockPanel({ stock }: { stock: Report['stock'] }) {
   const t = useT();
   return (
-    <Panel title={t('reports.stock')}>
+    <Panel title={t('reports.stock')} description={t('reports.stockNote')} icon={Package}>
       <TableView testId="report-stock" columns={[{ label: t('col.item') }, { label: t('col.amount'), numeric: true }]}>
         <FigureRows
           rows={[
@@ -253,7 +255,7 @@ function ShiftsPanel({ shifts, difference }: { shifts: Report['shifts']; differe
   const t = useT();
   const dates = useDates();
   return (
-    <Panel title={t('reports.cashUps')} action={<DifferenceBadge difference={difference} />}>
+    <Panel title={t('reports.cashUps')} description={t('reports.cashUpsNote')} action={<DifferenceBadge difference={difference} />}>
       {shifts.length === 0 ? (
         <Text color="fg.muted">{t('reports.noShifts')}</Text>
       ) : (

@@ -70,9 +70,9 @@ export function StockPage() {
       <ErrorAlert message={error ? readGraphQLError(error).message : null} marginBottom="4" />
 
       {!groups ? (
-        !error && <Skeleton height="40" borderRadius="2xl" />
+        !error && <Skeleton height="40" borderRadius="xl" />
       ) : groups.length === 0 ? (
-        <Card.Root borderRadius="2xl" borderWidth="0">
+        <Card.Root borderRadius="xl" borderColor="border.muted" boxShadow="xs">
           <EmptyNotice
             icon={Warehouse}
             title={filtered ? t('stock.noMatch') : t('stock.empty')}
@@ -119,7 +119,7 @@ interface ProductGridProps {
 function ProductGrid({ group, onReceive, onAdjust }: ProductGridProps) {
   const t = useT();
   return (
-    <Card.Root borderRadius="2xl" borderWidth="0" data-testid="stock-product">
+    <Card.Root borderRadius="xl" borderColor="border.muted" boxShadow="xs" data-testid="stock-product">
       <Card.Header flexDirection="row" alignItems="center" justifyContent="space-between" gap="3" paddingBottom="2">
         <HStack gap="2" minWidth="0">
           <Text fontWeight="bold" truncate>

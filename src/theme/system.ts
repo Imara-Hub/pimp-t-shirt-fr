@@ -1,6 +1,6 @@
 import { createSystem, defaultConfig, defineConfig } from '@chakra-ui/react';
 
-/** Brand colours: blue for buttons, focus rings and the logo, on black and white. */
+/** Brand colours: blue for buttons, focus rings and the logo, on white. */
 const config = defineConfig({
   globalCss: {
     html: { colorPalette: 'brand' },
@@ -34,9 +34,9 @@ const config = defineConfig({
     semanticTokens: {
       // Chakra's components take their corners from l1 (small parts), l2 (inputs, buttons) and l3 (cards).
       radii: {
-        l1: { value: '{radii.md}' },
-        l2: { value: '{radii.xl}' },
-        l3: { value: '{radii.2xl}' },
+        l1: { value: '{radii.sm}' },
+        l2: { value: '{radii.lg}' },
+        l3: { value: '{radii.xl}' },
       },
       colors: {
         brand: {

@@ -37,7 +37,10 @@ const SIDEBAR_WIDTH = '64';
 type Me = MeQuery['me'];
 
 
-/** Light sidebar with the grouped menu on large screens; a glass top bar everywhere, with a menu drawer on phones. */
+/**
+ * White sidebar with the shop's name on top and the menu under it on large screens; a white top bar everywhere with
+ * the language, the stock alerts and who is logged in, and a menu drawer on phones.
+ */
 export function AppShell({ children }: { children: ReactNode }) {
   const { signOut } = useAuth();
   const { data } = useQuery(MeDocument);
@@ -47,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useStartShift(me?.role);
 
   return (
-    <Box minHeight="100dvh" background="#f5f7fc">
+    <Box minHeight="100dvh" background="#f3f4f8">
       <Flex
         as="aside"
         display={{ base: 'none', lg: 'flex' }}
@@ -68,11 +71,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           position="sticky"
           top="0"
           zIndex="sticky"
-          background="rgba(255, 255, 255, 0.85)"
-          backdropFilter="blur(16px) saturate(180%)"
+          background="bg"
           borderBottomWidth="1px"
           borderColor="border.muted"
-          boxShadow="0 1px 12px -6px rgba(15, 23, 42, 0.12)"
         >
           <Flex height="16" alignItems="center" justifyContent="space-between" gap="3" paddingX={{ base: '3', md: '8' }}>
             <HStack gap="2" minWidth="0">
@@ -80,7 +81,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <MenuIcon />
               </IconButton>
               <Logo size="10" display={{ base: 'none', sm: 'block', lg: 'none' }} />
-              <PageTitle />
+              {/* From laptops up the page's own heading names it, as the sidebar shows the shop. */}
+              <Box display={{ base: 'block', lg: 'none' }} minWidth="0">
+                <PageTitle />
+              </Box>
             </HStack>
             {me && (
               <HStack gap="2">
@@ -93,7 +97,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </Flex>
         </Box>
-        <Container as="main" maxWidth="6xl" paddingX={{ base: '4', md: '8' }} paddingY={{ base: '6', md: '8' }}>
+        <Container as="main" maxWidth="7xl" paddingX={{ base: '4', md: '8' }} paddingY={{ base: '6', md: '8' }}>
           {children}
         </Container>
       </Box>
@@ -115,34 +119,45 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** Logo, the grouped menu, and who is logged in at the bottom. */
+/** The shop's name and logo in a band as tall as the top bar, the grouped menu, and Log out at the bottom. */
 function SidebarContent({ me, onSignOut, onNavigate }: { me: Me | undefined; onSignOut: () => void; onNavigate?: () => void }) {
   const t = useT();
   return (
-    <Flex direction="column" width="full" height="full" paddingX="3" paddingY="5" gap="5">
-      <Flex justifyContent="center">
-        <Logo size="24" framed={false} />
-      </Flex>
-      <Box flex="1" overflowY="auto" css={{ scrollbarWidth: 'thin' }}>
+    <Flex direction="column" width="full" height="full">
+      <HStack gap="3" height="16" flexShrink={0} paddingX="5" borderBottomWidth="1px" borderColor="border.muted">
+        <Logo size="10" framed={false} />
+        <Stack gap="0" minWidth="0">
+          <Text fontWeight="black" fontSize="md" letterSpacing="tight" lineHeight="short" truncate>
+            PIMP MY T-SHIRT
+          </Text>
+          <Text fontSize="xs" color="fg.muted" lineHeight="short" truncate>
+            {t('shell.tagline')}
+          </Text>
+        </Stack>
+      </HStack>
+      <Box flex="1" overflowY="auto" paddingX="3" paddingY="5" css={{ scrollbarWidth: 'thin' }}>
         {me && <NavLinks role={me.role} onNavigate={onNavigate} />}
       </Box>
       {me && (
-        <HStack gap="3" padding="3" borderRadius="xl" background="bg.muted">
-          <Avatar.Root size="sm" colorPalette="brand">
-            <Avatar.Fallback name={me.name} />
-          </Avatar.Root>
-          <Stack gap="0" flex="1" minWidth="0">
-            <Text fontSize="sm" fontWeight="semibold" truncate>
-              {me.name}
-            </Text>
-            <Text fontSize="xs" color="fg.muted">
-              {t(`role.${me.role}`)}
-            </Text>
-          </Stack>
-          <IconButton variant="ghost" size="sm" color="fg.muted" aria-label={t('shell.logOut')} onClick={onSignOut}>
-            <LogOut />
-          </IconButton>
-        </HStack>
+        <Box padding="3" borderTopWidth="1px" borderColor="border.muted">
+          <HStack
+            as="button"
+            width="full"
+            gap="3"
+            paddingX="3"
+            paddingY="2.5"
+            borderRadius="lg"
+            color="fg.muted"
+            fontSize="sm"
+            fontWeight="medium"
+            cursor="pointer"
+            _hover={{ background: 'red.subtle', color: 'fg.error' }}
+            onClick={onSignOut}
+          >
+            <LogOut size={18} />
+            <Text>{t('shell.logOut')}</Text>
+          </HStack>
+        </Box>
       )}
     </Flex>
   );
@@ -201,13 +216,11 @@ function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
           paddingY="1"
           paddingStart="1"
           paddingEnd={{ base: '1', sm: '3' }}
-          borderRadius="full"
-          borderWidth="1px"
-          borderColor="border.muted"
+          borderRadius="lg"
           background="bg"
           cursor="pointer"
-          _hover={{ borderColor: 'border.emphasized' }}
-          _expanded={{ borderColor: 'brand.solid', boxShadow: '0 0 0 3px var(--chakra-colors-brand-muted)' }}
+          _hover={{ background: 'bg.muted' }}
+          _expanded={{ background: 'bg.muted' }}
           css={{ '&[data-state=open] .menu-chevron': { transform: 'rotate(180deg)' } }}
         >
           <Avatar.Root size="sm" colorPalette="brand">
