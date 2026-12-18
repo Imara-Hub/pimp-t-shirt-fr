@@ -32,7 +32,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         />
         <Stack gap="2" textAlign="center" alignItems="center">
           <Heading size="4xl" fontWeight="black" letterSpacing="tight">
-            Plain tees. Bold prints.
+            PIMP MY T-SHIRT
           </Heading>
           <Text color="whiteAlpha.700">Point of sale for the shop and the print room</Text>
         </Stack>
