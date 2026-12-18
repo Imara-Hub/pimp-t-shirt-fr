@@ -1,4 +1,4 @@
-import { Box, Flex, Grid, Heading, Stack, Text } from '@chakra-ui/react';
+import { Box, Flex, Grid, Heading } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
 import { Logo } from './logo';
 
@@ -30,12 +30,9 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           borderWidth="0"
           boxShadow="0 0 0 6px rgba(255, 255, 255, 0.08), 0 30px 80px -10px rgba(37, 99, 235, 0.7)"
         />
-        <Stack gap="2" textAlign="center" alignItems="center">
-          <Heading size="4xl" fontWeight="black" letterSpacing="tight">
-            PIMP MY T-SHIRT
-          </Heading>
-          <Text color="whiteAlpha.700">Point of sale for the shop and the print room</Text>
-        </Stack>
+        <Heading size="4xl" fontWeight="black" letterSpacing="tight" textAlign="center">
+          PIMP MY T-SHIRT
+        </Heading>
       </Flex>
       <Flex direction="column" alignItems="center" justifyContent="center" paddingX="5" paddingY="6" background="bg">
         <Box display={{ base: 'block', lg: 'none' }} marginBottom="5">
