@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { variant } from '@/features/stock/test/fixtures';
 import type { PaymentRow } from '@/lib/payments';
-import { addToCart, cartTotal, changeDue, paymentsFor, saleProblem, setQuantity } from '../cart';
+import { addToCart, cartTotal, changeDue, leftToAdd, paymentsFor, saleProblem, setQuantity } from '../cart';
 
 const blackM = variant({ available: 2 });
 const whiteL = variant({ id: 'v-white-l', colour: 'White', size: 'L', sku: 'RN1-WHITE-L', available: 5 });
@@ -14,6 +14,15 @@ describe('cart', () => {
     cart = addToCart(cart, blackM);
     expect(cart).toEqual([{ variant: blackM, quantity: 2 }]);
     expect(addToCart([], variant({ available: 0 }))).toEqual([]);
+  });
+
+  it('adds several at once, capped at what is available, and says how many more can go in', () => {
+    expect(addToCart([], whiteL, 3)).toEqual([{ variant: whiteL, quantity: 3 }]);
+    const cart = addToCart(addToCart([], whiteL, 3), whiteL, 9);
+    expect(cart).toEqual([{ variant: whiteL, quantity: 5 }]);
+    expect(leftToAdd(addToCart([], whiteL, 3), whiteL)).toBe(2);
+    expect(leftToAdd(cart, whiteL)).toBe(0);
+    expect(leftToAdd([], blackM)).toBe(2);
   });
 
   it('sets quantities within 0 and available, removing at 0', () => {

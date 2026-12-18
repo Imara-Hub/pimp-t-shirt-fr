@@ -44,6 +44,16 @@ function saleMock(seen: CreateSaleMutationVariables[], result: MockLink.MockedRe
 
 const user = () => userEvent.setup();
 
+/** Opens Add shirt, picks the one shirt (its only colour and size are picked for us), sets how many and adds it. */
+async function addShirt(u: ReturnType<typeof user>, quantity: number) {
+  await u.click(await screen.findByRole('button', { name: 'Add shirt' }));
+  const dialog = await screen.findByRole('dialog');
+  await u.selectOptions(within(dialog).getByLabelText('Shirt'), BLACK_M.product.id);
+  for (let i = 1; i < quantity; i += 1) await u.click(within(dialog).getByRole('button', { name: 'One more' }));
+  await u.click(within(dialog).getByRole('button', { name: /^Add to sale/ }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+}
+
 describe('SellPage', () => {
   it('asks to open a shift first', async () => {
     renderWithProviders(<SellPage />, [meMock('CASHIER'), shiftMock(null)]);
@@ -60,11 +70,12 @@ describe('SellPage', () => {
       saleMock(seen, { data: { createSale: sale() } }),
     ]);
     const u = user();
-    await u.click(await screen.findByRole('button', { name: 'Add RN1-BLACK-M, 2 left' }));
-    await u.click(screen.getByRole('button', { name: 'Add RN1-BLACK-M, 1 left' }));
-    // Both on the shelf are now in the sale.
-    expect(screen.getByRole('button', { name: 'Add RN1-BLACK-M, 0 left' })).toHaveProperty('disabled', true);
+    await addShirt(u, 2);
     expect(screen.getByTestId('sale-total').textContent).toBe('TZS 30,000');
+    // Both on the shelf are now in the sale, so the dialog has nothing left to offer.
+    await u.click(screen.getByRole('button', { name: 'Add shirt' }));
+    expect(within(await screen.findByRole('dialog')).getByText('No shirts left on the shelf')).toBeDefined();
+    await u.click(screen.getByRole('button', { name: 'Cancel' }));
 
     await u.type(screen.getByLabelText('Cash handed over (optional)'), '50000');
     expect(screen.getByText('Change: TZS 20,000')).toBeDefined();
@@ -94,7 +105,7 @@ describe('SellPage', () => {
       saleMock(seen, { data: { createSale: sale() } }),
     ]);
     const u = user();
-    await u.click(await screen.findByRole('button', { name: 'Add RN1-BLACK-M, 2 left' }));
+    await addShirt(u, 1);
     await u.click(screen.getByRole('button', { name: 'One more RN1-BLACK-M' }));
     await u.click(screen.getByRole('button', { name: 'Split payment' }));
     const [cashRow, mpesaRow] = screen.getAllByTestId('payment-row');
@@ -119,23 +130,26 @@ describe('SellPage', () => {
     const seen: CreateSaleMutationVariables[] = [];
     const message = 'Only 1 of RN1-BLACK-M available, so 2 cannot be taken.';
     const refused = vi.fn(() => ({ errors: [new GraphQLError(message, { extensions: { code: 'INSUFFICIENT_STOCK' } })] }));
+    const stock = vi.fn(() => ({ data: { stock: [BLACK_M] } }));
     renderWithProviders(<SellPage />, [
       meMock('CASHIER'),
       shiftMock(openShift()),
-      stockMock,
+      { ...stockMock, result: stock },
       lowStockMock,
       saleMock(seen, refused),
       saleMock(seen, refused),
     ]);
     const u = user();
-    await u.click(await screen.findByRole('button', { name: 'Add RN1-BLACK-M, 2 left' }));
-    await u.click(screen.getByRole('button', { name: 'Add RN1-BLACK-M, 1 left' }));
+    await addShirt(u, 2);
     await u.click(screen.getByRole('button', { name: /Complete sale/ }));
     expect(await screen.findByText(message)).toBeDefined();
     await u.click(screen.getByRole('button', { name: /Complete sale/ }));
 
     await waitFor(() => expect(refused).toHaveBeenCalledTimes(2));
     expect(seen[1]?.input.clientRequestId).toBe(seen[0]?.input.clientRequestId);
+    // Each refusal reloads the stock: let both reloads land before the test ends.
+    await waitFor(() => expect(stock).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add shirt' })).toBeDefined());
   });
 
   it('after a refused sale, shows how many are left now and caps the cart to it', async () => {
@@ -151,15 +165,41 @@ describe('SellPage', () => {
       saleMock(seen, { errors: [new GraphQLError(message, { extensions: { code: 'INSUFFICIENT_STOCK' } })] }),
     ]);
     const u = user();
-    await u.click(await screen.findByRole('button', { name: 'Add RN1-BLACK-M, 2 left' }));
-    await u.click(screen.getByRole('button', { name: 'Add RN1-BLACK-M, 1 left' }));
+    await addShirt(u, 2);
     await u.click(screen.getByRole('button', { name: /Complete sale/ }));
 
     expect(await screen.findByText('Only 1 left now')).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Add RN1-BLACK-M, 0 left' }).hasAttribute('disabled')).toBe(true);
     expect(screen.getByRole('button', { name: 'One more RN1-BLACK-M' }).hasAttribute('disabled')).toBe(true);
     // One less brings the cart back to what is there, and the warning goes.
     await u.click(screen.getByRole('button', { name: 'One less RN1-BLACK-M' }));
     await waitFor(() => expect(screen.queryByText('Only 1 left now')).toBeNull());
+  });
+
+  it('offers only shirts on the shelf, shows the price, and adds the chosen size', async () => {
+    const blackL = variant({ id: 'v-black-l', size: 'L', sku: 'RN1-BLACK-L', available: 3 });
+    const whiteM = variant({ id: 'v-white-m', colour: 'White', sku: 'RN1-WHITE-M', available: 0, onHand: 0 });
+    renderWithProviders(<SellPage />, [
+      meMock('CASHIER'),
+      shiftMock(openShift()),
+      { ...stockMock, result: { data: { stock: [BLACK_M, blackL, whiteM] } } },
+      lowStockMock,
+    ]);
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: 'Add shirt' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: /^Add to sale/ })).toBeDefined();
+    await u.selectOptions(within(dialog).getByLabelText('Shirt'), 'p-1');
+    // White has none left, so Black is the only colour and is picked already.
+    expect(within(dialog).queryByRole('button', { name: 'White' })).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Black' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(dialog).getByTestId('add-shirt-price').textContent).toContain('TZS 15,000');
+    await u.click(within(dialog).getByRole('button', { name: 'L, 3 left' }));
+    await u.click(within(dialog).getByRole('button', { name: 'One more' }));
+    await u.click(within(dialog).getByRole('button', { name: 'Add to sale · TZS 30,000' }));
+
+    await waitFor(() => expect(screen.getByTestId('sale-total').textContent).toBe('TZS 30,000'));
+    expect(screen.getAllByTestId('cart-line')).toHaveLength(1);
+    await u.click(screen.getByRole('button', { name: 'Remove RN1-BLACK-L' }));
+    expect(screen.getByTestId('sale-total').textContent).toBe('TZS 0');
   });
 });
