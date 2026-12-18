@@ -2,6 +2,7 @@ import type { MockLink } from '@apollo/client/testing';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { choose } from '@/test/choose';
 import { renderWithProviders } from '@/test/render';
 import { CreateProductDocument, ProductsDocument, UpdateProductDocument } from '../documents';
 import { ProductsPage } from '../products-page';
@@ -58,7 +59,7 @@ describe('ProductsPage', () => {
     await u.click(await screen.findByRole('button', { name: 'Add product' }));
     const dialog = await screen.findByRole('dialog');
     await u.type(within(dialog).getByLabelText('Name'), 'Polo');
-    await u.selectOptions(within(dialog).getByLabelText('Type'), 'POLO');
+    await choose(u, 'Type', 'Polo', dialog);
     const price = within(dialog).getByLabelText('Selling price');
     await u.type(price, '25000');
     expect((price as HTMLInputElement).value).toBe('25,000');

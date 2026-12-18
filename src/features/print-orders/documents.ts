@@ -65,12 +65,12 @@ export const PrintOrderFieldsFragment = graphql(`
 `);
 
 export const PrintOrdersDocument = graphql(`
-  query PrintOrders($filter: PrintOrderFilter, $first: Int!, $after: ID) {
-    printOrders(filter: $filter, first: $first, after: $after) {
+  query PrintOrders($filter: PrintOrderFilter, $first: Int!, $offset: Int!) {
+    printOrders(filter: $filter, first: $first, offset: $offset) {
       items {
         ...PrintOrderFields
       }
-      nextCursor
+      total
     }
   }
 `);

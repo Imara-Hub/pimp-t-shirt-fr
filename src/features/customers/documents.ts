@@ -11,12 +11,12 @@ export const CustomerFieldsFragment = graphql(`
 `);
 
 export const CustomersDocument = graphql(`
-  query Customers($search: String, $first: Int!, $after: ID) {
-    customers(search: $search, first: $first, after: $after) {
+  query Customers($search: String, $first: Int!, $offset: Int!) {
+    customers(search: $search, first: $first, offset: $offset) {
       items {
         ...CustomerFields
       }
-      nextCursor
+      total
     }
   }
 `);

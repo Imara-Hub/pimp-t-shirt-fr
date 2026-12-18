@@ -95,13 +95,20 @@ export interface DateFormat {
   time: (iso: string) => string;
   /** Shop date (Tanzania), e.g. "16 Dec 2026". */
   date: (iso: string) => string;
+  /** Shop clock time (Tanzania), e.g. "21:15". */
+  clock: (iso: string) => string;
 }
 
 /** Dates and times in the shop's time zone, written in `language`. */
 export function dateFormatFor(language: Language): DateFormat {
   const timeFormat = new Intl.DateTimeFormat(LOCALES[language], { dateStyle: 'medium', timeStyle: 'short', timeZone: SHOP_TIME_ZONE });
   const dateFormat = new Intl.DateTimeFormat(LOCALES[language], { dateStyle: 'medium', timeZone: SHOP_TIME_ZONE });
-  return { time: (iso) => timeFormat.format(new Date(iso)), date: (iso) => dateFormat.format(new Date(iso)) };
+  const clockFormat = new Intl.DateTimeFormat(LOCALES[language], { timeStyle: 'short', timeZone: SHOP_TIME_ZONE });
+  return {
+    time: (iso) => timeFormat.format(new Date(iso)),
+    date: (iso) => dateFormat.format(new Date(iso)),
+    clock: (iso) => clockFormat.format(new Date(iso)),
+  };
 }
 
 /** `dates.time(sale.createdAt)` in the chosen language. */

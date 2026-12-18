@@ -7,6 +7,7 @@ import { StockDocument } from '@/features/stock/documents';
 import { variant } from '@/features/stock/test/fixtures';
 import type { CreatePrintOrderMutationVariables, QuotePrintOrderQueryVariables } from '@/gql/graphql';
 import { meMock } from '@/test/mocks';
+import { choose } from '@/test/choose';
 import { renderWithProviders } from '@/test/render';
 import { CreatePrintOrderDocument, QuotePrintOrderDocument } from '../documents';
 import { NewPrintOrderPage } from '../new-print-order-page';
@@ -25,8 +26,8 @@ function mocks(created: CreatePrintOrderMutationVariables[]): MockLink.MockedRes
       maxUsageCount: many,
     },
     {
-      request: { query: CustomersDocument, variables: { search: 'Juma', first: 5, after: null } },
-      result: { data: { customers: { __typename: 'CustomerPage', items: [JUMA], nextCursor: null } } },
+      request: { query: CustomersDocument, variables: { search: 'Juma', first: 5, offset: 0 } },
+      result: { data: { customers: { __typename: 'CustomerPage', items: [JUMA], total: 1 } } },
       maxUsageCount: many,
     },
     {
@@ -67,8 +68,8 @@ it('takes a print order: customer, shirts, print, due date, the deposit, then th
 
   await u.type(screen.getByLabelText('Find customer'), 'Juma');
   await u.click(await screen.findByRole('button', { name: /Juma Ally/ }));
-  await u.selectOptions(await screen.findByLabelText('Shirt'), 'p-1');
-  await u.selectOptions(screen.getByLabelText('Colour'), 'Black');
+  await choose(u, 'Shirt', /^Classic round neck/);
+  await choose(u, 'Colour', 'Black');
   await u.type(screen.getByLabelText('M'), '2');
   await u.click(within(screen.getByRole('radiogroup', { name: 'Front print size' })).getByRole('radio', { name: 'A4' }));
   await u.clear(screen.getByLabelText('DTF sheets'));
@@ -103,7 +104,7 @@ it('takes a print order: customer, shirts, print, due date, the deposit, then th
 it('says what is missing before sending', async () => {
   renderWithProviders(<NewPrintOrderPage />, mocks([]));
   const u = userEvent.setup();
-  await screen.findByLabelText('Shirt');
+  await screen.findByRole('combobox', { name: 'Shirt' });
   await u.click(screen.getByRole('button', { name: /Take order/ }));
   expect(await screen.findByText('Pick or add the customer')).toBeDefined();
   expect(screen.getByText('Enter how many of at least one size')).toBeDefined();

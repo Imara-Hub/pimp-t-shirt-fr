@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { StaffFieldsFragment } from '@/gql/graphql';
 import { meMock } from '@/test/mocks';
+import { choose } from '@/test/choose';
 import { renderWithProviders } from '@/test/render';
 import { SalesDocument } from '@/features/sales/documents';
 import { sale } from '@/features/sales/test/fixtures';
@@ -39,8 +40,8 @@ describe('StaffPage', () => {
       meMock('OWNER'),
       staffMock([OWNER, CASHIER, PRINTER]),
       {
-        request: { query: SalesDocument, variables: { filter: { cashierId: 'u-2' }, first: 50, after: null } },
-        result: { data: { sales: { __typename: 'SalePage', items: [sale()], nextCursor: null } } },
+        request: { query: SalesDocument, variables: { filter: { cashierId: 'u-2' }, first: 25, offset: 0 } },
+        result: { data: { sales: { __typename: 'SalePage', items: [sale()], total: 1 } } },
       },
     ]);
     const rows = await screen.findAllByTestId('staff-row');
@@ -82,7 +83,7 @@ describe('StaffPage', () => {
     const dialog = await screen.findByRole('dialog');
     await u.type(within(dialog).getByPlaceholderText('Full name'), 'Baraka');
     await u.type(within(dialog).getByLabelText('Phone number'), '0687 654 321');
-    await u.selectOptions(within(dialog).getByLabelText('Role'), 'MANAGER');
+    await choose(u, 'Role', 'Manager', dialog);
     await u.click(within(dialog).getAllByLabelText(/^PIN digit /)[0]!);
     await u.keyboard('2468');
     await u.click(within(dialog).getByRole('button', { name: 'Add staff' }));

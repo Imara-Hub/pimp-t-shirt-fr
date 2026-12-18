@@ -1,14 +1,12 @@
 'use client';
 
 import { useApolloClient, useFragment } from '@apollo/client/react';
-import { Button, Card } from '@chakra-ui/react';
+import { Button } from '@chakra-ui/react';
 import { useState } from 'react';
-import { CursorPages } from '@/components/cursor-pages';
-import { TableView } from '@/components/data-table';
 import { ViewDialog } from '@/components/dialog-shell';
 import type { Sale } from '@/features/sales/cart';
 import { SaleDialog } from '@/features/sales/sale-parts';
-import { saleColumns, SalesChunk } from '@/features/sales/sales-page';
+import { SalesTable } from '@/features/sales/sales-page';
 import { useT, type Translate } from '@/lib/i18n/i18n';
 import { formatMoney } from '@/lib/money';
 import { StaffDocument, StaffFieldsFragment } from './documents';
@@ -35,13 +33,7 @@ export function StaffSalesDialog({ member: opened, onClose }: { member: StaffMem
         onClose={onClose}
         footer={<Button onClick={onClose}>{t('common.done')}</Button>}
       >
-        <Card.Root borderRadius="xl" borderWidth="1px" borderColor="border.muted" overflow="hidden">
-          <TableView columns={saleColumns(t)}>
-            <CursorPages
-              renderPage={(slot) => <SalesChunk filter={{ cashierId: member.id }} slot={slot} onOpen={setOpen} />}
-            />
-          </TableView>
-        </Card.Root>
+        <SalesTable filter={{ cashierId: member.id }} onOpen={setOpen} outlined />
       </ViewDialog>
       {open && (
         <SaleDialog

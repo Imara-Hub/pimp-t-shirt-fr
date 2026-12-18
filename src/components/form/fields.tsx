@@ -9,7 +9,6 @@ import {
   IconButton,
   Input,
   InputGroup,
-  NativeSelect,
   PinInput,
   Text,
   type InputProps,
@@ -20,6 +19,7 @@ import { useState, type ReactNode } from 'react';
 import { formatAmount, moneyDigits } from '@/lib/money';
 import { groupPhone, phoneDigits } from '@/lib/phone';
 import { PIN_LENGTHS, type PinLength } from '@/lib/validation/auth';
+import { AppSelect } from '../select';
 
 /** One look for every box: white, a clear border, rounded corners, and a soft blue ring while typing. */
 const BOX_STYLE = {
@@ -182,26 +182,13 @@ export function SelectField<V extends string>({
   error?: string | undefined;
   options: readonly { value: V; label: string }[];
 }) {
+  const translated = useMessage();
+  // The dropdown names itself with its own label, so the field adds only the error under it.
   return (
-    <FieldShell label={label} error={error}>
-      <NativeSelect.Root size="xl" variant="outline">
-        <NativeSelect.Field
-          {...BOX_STYLE}
-          value={value}
-          onChange={(event) => {
-            const picked = options.find((option) => option.value === event.target.value);
-            if (picked) onChange(picked.value);
-          }}
-        >
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </NativeSelect.Field>
-        <NativeSelect.Indicator />
-      </NativeSelect.Root>
-    </FieldShell>
+    <Field.Root invalid={Boolean(error)}>
+      <AppSelect label={label} value={value} options={options} onChange={onChange} size="lg" invalid={Boolean(error)} />
+      <Field.ErrorText>{error && translated(error)}</Field.ErrorText>
+    </Field.Root>
   );
 }
 

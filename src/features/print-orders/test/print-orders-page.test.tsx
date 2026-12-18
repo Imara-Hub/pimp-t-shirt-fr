@@ -15,8 +15,8 @@ import { PrintOrdersPage } from '../print-orders-page';
 import { printOrder } from './fixtures';
 
 const listMock = (filter: Record<string, unknown>, items = [printOrder()]): MockLink.MockedResponse => ({
-  request: { query: PrintOrdersDocument, variables: { filter, first: 50, after: null } },
-  result: { data: { printOrders: { __typename: 'PrintOrderPage', items, nextCursor: null } } },
+  request: { query: PrintOrdersDocument, variables: { filter, first: 25, offset: 0 } },
+  result: { data: { printOrders: { __typename: 'PrintOrderPage', items, total: items.length } } },
 });
 const OPEN_LIST = listMock({ status: 'OPEN', unpaidOnly: null });
 

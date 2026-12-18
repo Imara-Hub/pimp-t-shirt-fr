@@ -34,10 +34,10 @@ const namesMock: MockLink.MockedResponse = {
   },
 };
 
-function logMock(after: string | null, items: unknown[], nextCursor: string | null): MockLink.MockedResponse {
+function logMock(offset: number, items: unknown[], total: number): MockLink.MockedResponse {
   return {
-    request: { query: AuditLogDocument, variables: { filter: null, first: 50, after } },
-    result: { data: { auditLog: { __typename: 'AuditLogPage', items, nextCursor } } },
+    request: { query: AuditLogDocument, variables: { filter: null, first: 25, offset } },
+    result: { data: { auditLog: { __typename: 'AuditLogPage', items, total } } },
   };
 }
 
@@ -45,7 +45,7 @@ describe('AuditPage', () => {
   it('shows who changed what, with money and names readable', async () => {
     renderWithProviders(<AuditPage />, [
       namesMock,
-      logMock(null, [entry('a-2'), entry('a-1', { action: 'USER_LOCKED', entityType: 'USER', entityId: 'u-2', actorName: 'SYSTEM', changes: [], reason: '5 wrong PINs in a row' })], null),
+      logMock(0, [entry('a-2'), entry('a-1', { action: 'USER_LOCKED', entityType: 'USER', entityId: 'u-2', actorName: 'SYSTEM', changes: [], reason: '5 wrong PINs in a row' })], 2),
     ]);
     const rows = await screen.findAllByTestId('audit-row');
     expect(within(rows[0]!).getByText('Changed product')).toBeDefined();
@@ -54,16 +54,20 @@ describe('AuditPage', () => {
     expect(within(rows[0]!).getByText('TZS 18,000')).toBeDefined();
     expect(within(rows[1]!).getByText('System')).toBeDefined();
     expect(within(rows[1]!).getByText('5 wrong PINs in a row')).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+    // Everything fits on one page: the count, but no page buttons.
+    expect(screen.getByTestId('paging').textContent).toContain('1–2 of 2');
+    expect(screen.queryByRole('button', { name: 'Next page' })).toBeNull();
   });
 
-  it('loads the next page under the first', async () => {
-    renderWithProviders(<AuditPage />, [namesMock, logMock(null, [entry('a-3')], 'a-3'), logMock('a-3', [entry('a-2')], null)]);
-    expect(await screen.findAllByTestId('audit-row')).toHaveLength(1);
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Load more' }));
+  it('moves between pages, saying which rows are shown out of how many', async () => {
+    const firstPage = Array.from({ length: 25 }, (_, i) => entry(`a-${30 - i}`));
+    renderWithProviders(<AuditPage />, [namesMock, logMock(0, firstPage, 30), logMock(25, [entry('a-5')], 30)]);
+    expect(await screen.findAllByTestId('audit-row')).toHaveLength(25);
+    expect(screen.getByTestId('paging').textContent).toContain('1–25 of 30');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Page 2' }));
 
-    await waitFor(() => expect(screen.getAllByTestId('audit-row')).toHaveLength(2));
-    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+    await waitFor(() => expect(screen.getAllByTestId('audit-row')).toHaveLength(1));
+    expect(screen.getByTestId('paging').textContent).toContain('26–30 of 30');
   });
 });
 

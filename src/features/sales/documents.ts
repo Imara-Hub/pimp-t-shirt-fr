@@ -37,12 +37,12 @@ export const SaleFieldsFragment = graphql(`
 `);
 
 export const SalesDocument = graphql(`
-  query Sales($filter: SaleFilter, $first: Int!, $after: ID) {
-    sales(filter: $filter, first: $first, after: $after) {
+  query Sales($filter: SaleFilter, $first: Int!, $offset: Int!) {
+    sales(filter: $filter, first: $first, offset: $offset) {
       items {
         ...SaleFields
       }
-      nextCursor
+      total
     }
   }
 `);
@@ -59,6 +59,18 @@ export const RefundSaleDocument = graphql(`
   mutation RefundSale($id: ID!, $input: RefundSaleInput!) {
     refundSale(id: $id, input: $input) {
       ...SaleFields
+    }
+  }
+`);
+
+export const SalesSummaryDocument = graphql(`
+  query SalesSummary($filter: SaleFilter) {
+    salesSummary(filter: $filter) {
+      completedCount
+      completedTotal
+      shirtsSold
+      refundedCount
+      refundedTotal
     }
   }
 `);

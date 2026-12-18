@@ -4,9 +4,9 @@ import { useQuery } from '@apollo/client/react';
 import { Badge, Flex, Table, Text } from '@chakra-ui/react';
 import { ClipboardList } from 'lucide-react';
 import { useState } from 'react';
-import { CursorPages, PageItems, type PageSlot } from '@/components/cursor-pages';
 import { DataTable, NoWrapCell } from '@/components/data-table';
 import { EmptyNotice } from '@/components/empty-notice';
+import { PageRows, PagingBar, usePaging } from '@/components/paging';
 import { FilterSelect } from '@/components/filter-select';
 import { PageHeader } from '@/components/page-header';
 import { actorLabel } from '@/features/audit/labels';
@@ -17,8 +17,6 @@ import { formatAmount } from '@/lib/money';
 import { productOptions } from '@/lib/validation/catalogue';
 import { StockMovementsDocument } from './documents';
 import { variantLabel } from './stock';
-
-const PAGE_SIZE = 50;
 
 const REASONS = ['RECEIVE', 'SALE', 'ADJUST', 'SPOILAGE', 'RESERVE', 'RELEASE', 'RETURN'] as const satisfies readonly StockReason[];
 
@@ -31,6 +29,16 @@ export function StockHistoryPage() {
   // Inactive products too: their old movements are still in the history.
   const products = useQuery(ProductsDocument, { variables: { includeInactive: true }, fetchPolicy: 'cache-and-network' }).data
     ?.products;
+  const paging = usePaging(`${productId}-${reason}`);
+  const { data, previousData, error } = useQuery(StockMovementsDocument, {
+    variables: {
+      filter: { productId: productId || null, reason: reason || null },
+      first: paging.size,
+      offset: paging.offset,
+    },
+    fetchPolicy: 'network-only',
+  });
+  const page = (data ?? previousData)?.stockMovements;
 
   return (
     <>
@@ -57,35 +65,16 @@ export function StockHistoryPage() {
           { label: t('col.by') },
           { label: t('common.note') },
         ]}
+        footer={<PagingBar paging={paging} total={page?.total} />}
       >
-        <CursorPages
-          key={`${productId}-${reason}`}
-          renderPage={(slot) => <MovementsChunk productId={productId} reason={reason} slot={slot} />}
+        <PageRows
+          page={page}
+          error={error}
+          empty={<EmptyNotice icon={ClipboardList} title={t('stockHistory.empty')} />}
+          renderItem={(movement) => <MovementRow movement={movement} />}
         />
       </DataTable>
     </>
-  );
-}
-
-function MovementsChunk({ productId, reason, slot }: { productId: string; reason: StockReason | ''; slot: PageSlot }) {
-  const { data, error } = useQuery(StockMovementsDocument, {
-    variables: {
-      filter: { productId: productId || null, reason: reason || null },
-      first: PAGE_SIZE,
-      after: slot.after,
-    },
-    fetchPolicy: 'network-only',
-  });
-  const t = useT();
-
-  return (
-    <PageItems
-      page={data?.stockMovements}
-      error={error}
-      slot={slot}
-      empty={<EmptyNotice icon={ClipboardList} title={t('stockHistory.empty')} />}
-      renderItem={(movement) => <MovementRow movement={movement} />}
-    />
   );
 }
 

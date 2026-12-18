@@ -14,7 +14,7 @@ import { formatPhone } from '@/lib/phone';
 import { useDates, useT } from '@/lib/i18n/i18n';
 import { reasonSchema } from '@/lib/validation/reason';
 import type { Sale } from './cart';
-import { RefundSaleDocument } from './documents';
+import { RefundSaleDocument, SalesSummaryDocument } from './documents';
 
 /** "Completed" or "Refunded" as a badge. */
 export function SaleStatusBadge({ sale }: { sale: Sale }) {
@@ -125,7 +125,8 @@ const REFUND_FIELDS = ['reason'] as const;
 function RefundDialog({ sale, onClose, onRefunded }: { sale: Sale; onClose: () => void; onRefunded: () => void }) {
   const [reason, setReason] = useState('');
   const errors = useFormErrors(REFUND_FIELDS);
-  const [refund, { loading }] = useMutation(RefundSaleDocument);
+  // The figures above the Sales list count refunds apart, so they are fetched again.
+  const [refund, { loading }] = useMutation(RefundSaleDocument, { refetchQueries: [SalesSummaryDocument] });
   const t = useT();
 
   async function submit() {

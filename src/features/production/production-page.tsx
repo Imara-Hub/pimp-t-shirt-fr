@@ -4,7 +4,7 @@ import { useQuery } from '@apollo/client/react';
 import { Badge, Box, Flex, HStack, SimpleGrid, Stack, Text } from '@chakra-ui/react';
 import { Factory } from 'lucide-react';
 import { useState } from 'react';
-import { PagePending } from '@/components/cursor-pages';
+import { PagePending } from '@/components/paging';
 import { EmptyNotice } from '@/components/empty-notice';
 import { LabeledSwitch } from '@/components/labeled-switch';
 import { PageHeader } from '@/components/page-header';

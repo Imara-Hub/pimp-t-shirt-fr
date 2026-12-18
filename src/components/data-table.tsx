@@ -41,11 +41,25 @@ export function TableView({ columns, children, testId }: { columns: readonly Col
   );
 }
 
-/** A page's main table, on a card of its own. */
-export function DataTable({ columns, children }: { columns: readonly Column[]; children: ReactNode }) {
+/**
+ * A page's main table, on a card of its own, with `footer` (the page buttons) under it. `outlined` draws its edge,
+ * for a table on a white dialog.
+ */
+export function DataTable({
+  columns,
+  footer,
+  outlined = false,
+  children,
+}: {
+  columns: readonly Column[];
+  footer?: ReactNode;
+  outlined?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <Card.Root borderRadius="2xl" borderWidth="0" overflow="hidden">
+    <Card.Root borderRadius="2xl" borderWidth={outlined ? '1px' : '0'} borderColor="border.muted" overflow="hidden">
       <TableView columns={columns}>{children}</TableView>
+      {footer}
     </Card.Root>
   );
 }

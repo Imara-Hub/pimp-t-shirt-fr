@@ -20,7 +20,7 @@ export function CustomerPicker({ value, onChange }: { value: Customer | null; on
   const t = useT();
   const settled = useDebouncedValue(search.trim());
   const { data } = useQuery(CustomersDocument, {
-    variables: { search: settled, first: SUGGESTIONS, after: null },
+    variables: { search: settled, first: SUGGESTIONS, offset: 0 },
     skip: settled === '' || value !== null,
   });
 

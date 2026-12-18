@@ -4,9 +4,9 @@ import { useQuery } from '@apollo/client/react';
 import { Badge, Box, HStack, Stack, Table, Text } from '@chakra-ui/react';
 import { ArrowRight, History } from 'lucide-react';
 import { useState } from 'react';
-import { CursorPages, PageItems, type PageSlot } from '@/components/cursor-pages';
 import { DataTable, NoWrapCell } from '@/components/data-table';
 import { EmptyNotice } from '@/components/empty-notice';
+import { PageRows, PagingBar, usePaging } from '@/components/paging';
 import { FilterSelect } from '@/components/filter-select';
 import { productLabel } from '@/lib/validation/catalogue';
 import { PageHeader } from '@/components/page-header';
@@ -15,7 +15,6 @@ import { AuditLogDocument, AuditNamesDocument } from './documents';
 import { useDates, useT } from '@/lib/i18n/i18n';
 import { actorLabel, displayValue, fieldLabel } from './labels';
 
-const PAGE_SIZE = 50;
 const ENTITY_TYPES = [
   'USER',
   'PRODUCT',
@@ -31,6 +30,12 @@ type Entry = AuditLogQuery['auditLog']['items'][number];
 export function AuditPage() {
   const [entityType, setEntityType] = useState<AuditEntityType | ''>('');
   const { data: names } = useQuery(AuditNamesDocument);
+  const paging = usePaging(entityType);
+  const { data, previousData, error } = useQuery(AuditLogDocument, {
+    variables: { filter: entityType ? { entityType } : null, first: paging.size, offset: paging.offset },
+    fetchPolicy: 'network-only',
+  });
+  const page = (data ?? previousData)?.auditLog;
   const t = useT();
 
   const nameOf = (entry: Entry): string | null => {
@@ -66,38 +71,16 @@ export function AuditPage() {
           { label: t('col.changes') },
           { label: t('common.why') },
         ]}
+        footer={<PagingBar paging={paging} total={page?.total} />}
       >
-        <CursorPages
-          key={entityType}
-          renderPage={(slot) => <AuditChunk entityType={entityType} slot={slot} nameOf={nameOf} />}
+        <PageRows
+          page={page}
+          error={error}
+          empty={<EmptyNotice icon={History} title={t('activity.empty')} />}
+          renderItem={(entry) => <AuditRow entry={entry} subject={nameOf(entry)} />}
         />
       </DataTable>
     </>
-  );
-}
-
-interface AuditChunkProps {
-  entityType: AuditEntityType | '';
-  slot: PageSlot;
-  nameOf: (entry: Entry) => string | null;
-}
-
-function AuditChunk({ entityType, slot, nameOf }: AuditChunkProps) {
-  const { after } = slot;
-  const t = useT();
-  const { data, error } = useQuery(AuditLogDocument, {
-    variables: { filter: entityType ? { entityType } : null, first: PAGE_SIZE, after },
-    fetchPolicy: 'network-only',
-  });
-
-  return (
-    <PageItems
-      page={data?.auditLog}
-      error={error}
-      slot={slot}
-      empty={<EmptyNotice icon={History} title={t('activity.empty')} />}
-      renderItem={(entry) => <AuditRow entry={entry} subject={nameOf(entry)} />}
-    />
   );
 }
 

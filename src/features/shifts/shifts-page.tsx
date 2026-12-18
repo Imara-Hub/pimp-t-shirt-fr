@@ -4,9 +4,9 @@ import { useQuery } from '@apollo/client/react';
 import { Badge, Box, Button, Table } from '@chakra-ui/react';
 import { CalendarClock, LockKeyhole } from 'lucide-react';
 import { useState } from 'react';
-import { CursorPages, PageItems, type PageSlot } from '@/components/cursor-pages';
 import { DataTable, NoWrapCell } from '@/components/data-table';
 import { EmptyNotice } from '@/components/empty-notice';
+import { PageRows, PagingBar, usePaging } from '@/components/paging';
 import { FilterSelect } from '@/components/filter-select';
 import { PageHeader } from '@/components/page-header';
 import type { ShiftStatus } from '@/gql/graphql';
@@ -17,13 +17,17 @@ import { DifferenceBadge } from './difference-badge';
 import type { Shift } from './shift';
 import { CloseShiftDialog } from './shift-parts';
 
-const PAGE_SIZE = 50;
-
 const STATUSES = ['OPEN', 'CLOSED'] as const satisfies readonly ShiftStatus[];
 
 export function ShiftsPage() {
   const [status, setStatus] = useState<ShiftStatus | ''>('');
   const [closing, setClosing] = useState<Shift | null>(null);
+  const paging = usePaging(status);
+  const { data, previousData, error } = useQuery(ShiftsDocument, {
+    variables: { filter: { status: status || null }, first: paging.size, offset: paging.offset },
+    fetchPolicy: 'network-only',
+  });
+  const page = (data ?? previousData)?.shifts;
   const t = useT();
 
   return (
@@ -50,28 +54,17 @@ export function ShiftsPage() {
           { label: t('common.note') },
           { label: '' },
         ]}
+        footer={<PagingBar paging={paging} total={page?.total} />}
       >
-        <CursorPages key={status} renderPage={(slot) => <ShiftsChunk status={status} slot={slot} onClose={setClosing} />} />
+        <PageRows
+          page={page}
+          error={error}
+          empty={<EmptyNotice icon={CalendarClock} title={t('shifts.empty')} />}
+          renderItem={(shift) => <ShiftRow shift={shift} onClose={() => setClosing(shift)} />}
+        />
       </DataTable>
       {closing && <CloseShiftDialog shift={closing} onClose={() => setClosing(null)} />}
     </>
-  );
-}
-
-function ShiftsChunk({ status, slot, onClose }: { status: ShiftStatus | ''; slot: PageSlot; onClose: (shift: Shift) => void }) {
-  const { data, error } = useQuery(ShiftsDocument, {
-    variables: { filter: { status: status || null }, first: PAGE_SIZE, after: slot.after },
-    fetchPolicy: 'network-only',
-  });
-  const t = useT();
-  return (
-    <PageItems
-      page={data?.shifts}
-      error={error}
-      slot={slot}
-      empty={<EmptyNotice icon={CalendarClock} title={t('shifts.empty')} />}
-      renderItem={(shift) => <ShiftRow shift={shift} onClose={() => onClose(shift)} />}
-    />
   );
 }
 

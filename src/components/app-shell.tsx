@@ -3,6 +3,7 @@
 import { useQuery } from '@apollo/client/react';
 import {
   Avatar,
+  Badge,
   Box,
   CloseButton,
   Container,
@@ -206,6 +207,8 @@ function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
           background="bg"
           cursor="pointer"
           _hover={{ borderColor: 'border.emphasized' }}
+          _expanded={{ borderColor: 'brand.solid', boxShadow: '0 0 0 3px var(--chakra-colors-brand-muted)' }}
+          css={{ '&[data-state=open] .menu-chevron': { transform: 'rotate(180deg)' } }}
         >
           <Avatar.Root size="sm" colorPalette="brand">
             <Avatar.Fallback name={me.name} />
@@ -218,28 +221,43 @@ function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
               {t(`role.${me.role}`)}
             </Text>
           </Stack>
-          <Box as="span" color="fg.subtle" display={{ base: 'none', sm: 'block' }}>
+          <Box as="span" className="menu-chevron" color="fg.subtle" display={{ base: 'none', sm: 'block' }} transition="transform 0.15s">
             <ChevronDown size={16} />
           </Box>
         </HStack>
       </Menu.Trigger>
       <Portal>
         <Menu.Positioner>
-          <Menu.Content minWidth="60" borderRadius="xl" padding="2">
-            <Stack gap="0" paddingX="2" paddingY="2">
-              <Text fontWeight="semibold">{me.name}</Text>
-              <Text fontSize="sm" color="fg.muted">
-                {formatPhone(me.phone)}
-              </Text>
-              <Text fontSize="xs" color="brand.fg" fontWeight="semibold" marginTop="1">
-                {t(`role.${me.role}`)}
-              </Text>
-            </Stack>
+          <Menu.Content minWidth="64" borderRadius="xl" padding="1.5" boxShadow="lg" borderWidth="1px" borderColor="border.muted">
+            <HStack gap="3" padding="2.5">
+              <Avatar.Root size="md" colorPalette="brand">
+                <Avatar.Fallback name={me.name} />
+              </Avatar.Root>
+              <Stack gap="0.5" minWidth="0">
+                <Text fontWeight="semibold" truncate>
+                  {me.name}
+                </Text>
+                <Text fontSize="sm" color="fg.muted">
+                  {formatPhone(me.phone)}
+                </Text>
+                <Badge size="sm" variant="subtle" colorPalette="brand" alignSelf="flex-start">
+                  {t(`role.${me.role}`)}
+                </Badge>
+              </Stack>
+            </HStack>
             <Box display={{ base: 'block', sm: 'none' }} paddingX="2" paddingBottom="2">
               <LanguageSwitch />
             </Box>
             <Menu.Separator />
-            <Menu.Item value="logout" color="fg.error" borderRadius="lg" onClick={onSignOut}>
+            <Menu.Item
+              value="logout"
+              color="fg.error"
+              borderRadius="lg"
+              paddingY="2.5"
+              cursor="pointer"
+              _highlighted={{ background: 'red.subtle' }}
+              onClick={onSignOut}
+            >
               <LogOut size={16} />
               {t('shell.logOut')}
             </Menu.Item>

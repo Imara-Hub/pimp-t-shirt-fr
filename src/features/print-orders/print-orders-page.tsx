@@ -5,9 +5,9 @@ import { Button, Flex, Table, Text } from '@chakra-ui/react';
 import { Plus, Printer } from 'lucide-react';
 import NextLink from 'next/link';
 import { useState } from 'react';
-import { CursorPages, PageItems, type PageSlot } from '@/components/cursor-pages';
 import { ClickableRow, DataTable, NoWrapCell, OpenButton } from '@/components/data-table';
 import { EmptyNotice } from '@/components/empty-notice';
+import { PageRows, PagingBar, usePaging } from '@/components/paging';
 import { FilterSelect } from '@/components/filter-select';
 import { LabeledSwitch } from '@/components/labeled-switch';
 import { PageHeader } from '@/components/page-header';
@@ -20,8 +20,6 @@ import { PrintOrdersDocument } from './documents';
 import type { PrintOrder } from './print-order';
 import { OrderStatusBadge, PrintOrderDialog } from './print-order-parts';
 import { StageBadges } from '@/features/production/stage-badges';
-
-const PAGE_SIZE = 50;
 
 const VIEWS = ['OPEN', 'READY', 'UNCOLLECTED', 'COLLECTED', 'CANCELLED'] as const;
 type View = (typeof VIEWS)[number];
@@ -45,6 +43,16 @@ export function PrintOrdersPage() {
   const role = useQuery(MeDocument).data?.me.role;
   const [filter, setFilter] = useState<Filter>({ view: 'OPEN', unpaidOnly: false });
   const [open, setOpen] = useState<PrintOrder | null>(null);
+  const paging = usePaging(JSON.stringify(filter));
+  const { data, previousData, error } = useQuery(PrintOrdersDocument, {
+    variables: {
+      filter: { ...VIEW_FILTERS[filter.view], unpaidOnly: filter.unpaidOnly || null },
+      first: paging.size,
+      offset: paging.offset,
+    },
+    fetchPolicy: 'network-only',
+  });
+  const page = (data ?? previousData)?.printOrders;
   const t = useT();
 
   return (
@@ -89,10 +97,13 @@ export function PrintOrdersPage() {
           { label: t('col.balance'), numeric: true },
           { label: t('common.status') },
         ]}
+        footer={<PagingBar paging={paging} total={page?.total} />}
       >
-        <CursorPages
-          key={JSON.stringify(filter)}
-          renderPage={(slot) => <OrdersChunk filter={filter} slot={slot} onOpen={setOpen} />}
+        <PageRows
+          page={page}
+          error={error}
+          empty={<EmptyNotice icon={Printer} title={t('orders.empty')} description={t('orders.emptyHint')} />}
+          renderItem={(order) => <OrderRow order={order} onOpen={() => setOpen(order)} />}
         />
       </DataTable>
       {open && (
@@ -104,27 +115,6 @@ export function PrintOrdersPage() {
         />
       )}
     </>
-  );
-}
-
-function OrdersChunk({ filter, slot, onOpen }: { filter: Filter; slot: PageSlot; onOpen: (order: PrintOrder) => void }) {
-  const { data, error } = useQuery(PrintOrdersDocument, {
-    variables: {
-      filter: { ...VIEW_FILTERS[filter.view], unpaidOnly: filter.unpaidOnly || null },
-      first: PAGE_SIZE,
-      after: slot.after,
-    },
-    fetchPolicy: 'network-only',
-  });
-  const t = useT();
-  return (
-    <PageItems
-      page={data?.printOrders}
-      error={error}
-      slot={slot}
-      empty={<EmptyNotice icon={Printer} title={t('orders.empty')} description={t('orders.emptyHint')} />}
-      renderItem={(order) => <OrderRow order={order} onOpen={() => onOpen(order)} />}
-    />
   );
 }
 

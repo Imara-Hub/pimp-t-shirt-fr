@@ -1,8 +1,8 @@
 import { graphql } from '@/gql';
 
 export const AuditLogDocument = graphql(`
-  query AuditLog($filter: AuditLogFilter, $first: Int, $after: ID) {
-    auditLog(filter: $filter, first: $first, after: $after) {
+  query AuditLog($filter: AuditLogFilter, $first: Int, $offset: Int!) {
+    auditLog(filter: $filter, first: $first, offset: $offset) {
       items {
         id
         actorName
@@ -17,7 +17,7 @@ export const AuditLogDocument = graphql(`
         reason
         createdAt
       }
-      nextCursor
+      total
     }
   }
 `);

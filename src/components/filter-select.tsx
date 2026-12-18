@@ -1,6 +1,6 @@
 'use client';
 
-import { NativeSelect } from '@chakra-ui/react';
+import { AppSelect } from './select';
 
 /** A list filter: "All …" (the empty value) or one of `options`. */
 export function FilterSelect<V extends string>({
@@ -21,21 +21,13 @@ export function FilterSelect<V extends string>({
   width?: { base: string; md: string };
 }) {
   return (
-    <NativeSelect.Root width={width}>
-      <NativeSelect.Field
-        aria-label={label}
-        background="bg"
-        value={value}
-        onChange={(event) => onChange(options.find((option) => option.value === event.target.value)?.value ?? '')}
-      >
-        <option value="">{allLabel}</option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </NativeSelect.Field>
-      <NativeSelect.Indicator />
-    </NativeSelect.Root>
+    <AppSelect<V | ''>
+      label={label}
+      hideLabel
+      value={value}
+      options={[{ value: '', label: allLabel }, ...options]}
+      onChange={onChange}
+      width={width}
+    />
   );
 }

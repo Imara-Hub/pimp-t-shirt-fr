@@ -8,6 +8,7 @@ import { LowStockDocument, StockDocument } from '@/features/stock/documents';
 import { variant } from '@/features/stock/test/fixtures';
 import type { CreateSaleMutationVariables } from '@/gql/graphql';
 import { meMock } from '@/test/mocks';
+import { choose } from '@/test/choose';
 import { renderWithProviders } from '@/test/render';
 import { CreateSaleDocument } from '../documents';
 import { SellPage } from '../sell-page';
@@ -48,7 +49,7 @@ const user = () => userEvent.setup();
 async function addShirt(u: ReturnType<typeof user>, quantity: number) {
   await u.click(await screen.findByRole('button', { name: 'Add shirt' }));
   const dialog = await screen.findByRole('dialog');
-  await u.selectOptions(within(dialog).getByLabelText('Shirt'), BLACK_M.product.id);
+  await choose(u, 'Shirt', /^Classic round neck/, dialog);
   for (let i = 1; i < quantity; i += 1) await u.click(within(dialog).getByRole('button', { name: 'One more' }));
   await u.click(within(dialog).getByRole('button', { name: /^Add to sale/ }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -192,7 +193,7 @@ describe('SellPage', () => {
     await u.click(await screen.findByRole('button', { name: 'Add shirt' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('button', { name: /^Add to sale/ })).toBeDefined();
-    await u.selectOptions(within(dialog).getByLabelText('Shirt'), 'p-1');
+    await choose(u, 'Shirt', /^Classic round neck/, dialog);
     // White has none left, so Black is the only colour and is picked already.
     expect(within(dialog).queryByRole('button', { name: 'White' })).toBeNull();
     expect(within(dialog).getByRole('button', { name: 'Black' }).getAttribute('aria-pressed')).toBe('true');

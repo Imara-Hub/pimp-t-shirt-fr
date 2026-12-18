@@ -10,10 +10,10 @@ import { CreateCustomerDocument, CustomersDocument, UpdateCustomerDocument } fro
 const JUMA = { __typename: 'Customer' as const, id: 'c-1', name: 'Juma Ally', phone: '+255754111222', note: 'Prefers WhatsApp' };
 const NEEMA = { __typename: 'Customer' as const, id: 'c-2', name: 'Neema Mushi', phone: '+255712345678', note: null };
 
-function listMock(search: string | null, items: (typeof JUMA | typeof NEEMA)[], nextCursor: string | null = null): MockLink.MockedResponse {
+function listMock(search: string | null, items: (typeof JUMA | typeof NEEMA)[]): MockLink.MockedResponse {
   return {
-    request: { query: CustomersDocument, variables: { search, first: 50, after: null } },
-    result: { data: { customers: { __typename: 'CustomerPage', items, nextCursor } } },
+    request: { query: CustomersDocument, variables: { search, first: 25, offset: 0 } },
+    result: { data: { customers: { __typename: 'CustomerPage', items, total: items.length } } },
   };
 }
 
