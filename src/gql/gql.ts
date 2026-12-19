@@ -16,9 +16,10 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
 type Documents = {
     "\n  query AuditLog($filter: AuditLogFilter, $first: Int, $offset: Int!) {\n    auditLog(filter: $filter, first: $first, offset: $offset) {\n      items {\n        id\n        actorName\n        action\n        entityType\n        entityId\n        changes {\n          field\n          from\n          to\n        }\n        reason\n        createdAt\n      }\n      total\n    }\n  }\n": typeof types.AuditLogDocument,
     "\n  query AuditNames {\n    users {\n      id\n      name\n    }\n    products(includeInactive: true) {\n      id\n      name\n      code\n    }\n  }\n": typeof types.AuditNamesDocument,
-    "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      expiresAt\n    }\n  }\n": typeof types.LoginDocument,
-    "\n  query Me {\n    me {\n      id\n      name\n      phone\n      role\n    }\n  }\n": typeof types.MeDocument,
-    "\n  mutation SignUpOwner($input: SignUpOwnerInput!) {\n    signUpOwner(input: $input) {\n      token\n      expiresAt\n    }\n  }\n": typeof types.SignUpOwnerDocument,
+    "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      expiresAt\n      user {\n        id\n      }\n    }\n  }\n": typeof types.LoginDocument,
+    "\n  query Me {\n    me {\n      id\n      name\n      phone\n      role\n      mustChangePin\n    }\n  }\n": typeof types.MeDocument,
+    "\n  mutation SignUpOwner($input: SignUpOwnerInput!) {\n    signUpOwner(input: $input) {\n      expiresAt\n      user {\n        id\n      }\n    }\n  }\n": typeof types.SignUpOwnerDocument,
+    "\n  mutation ChangeMyPin($input: ChangeMyPinInput!) {\n    changeMyPin(input: $input) {\n      expiresAt\n      user {\n        id\n        mustChangePin\n      }\n    }\n  }\n": typeof types.ChangeMyPinDocument,
     "\n  query SetupStatus {\n    setupStatus {\n      needsSetup\n    }\n  }\n": typeof types.SetupStatusDocument,
     "\n  fragment ProductFields on Product {\n    id\n    name\n    type\n    code\n    price\n    cost\n    lowStockLevel\n    active\n  }\n": typeof types.ProductFieldsFragmentDoc,
     "\n  query Products($search: String, $type: ProductType, $includeInactive: Boolean) {\n    products(search: $search, type: $type, includeInactive: $includeInactive) {\n      ...ProductFields\n    }\n  }\n": typeof types.ProductsDocument,
@@ -72,9 +73,10 @@ type Documents = {
 const documents: Documents = {
     "\n  query AuditLog($filter: AuditLogFilter, $first: Int, $offset: Int!) {\n    auditLog(filter: $filter, first: $first, offset: $offset) {\n      items {\n        id\n        actorName\n        action\n        entityType\n        entityId\n        changes {\n          field\n          from\n          to\n        }\n        reason\n        createdAt\n      }\n      total\n    }\n  }\n": types.AuditLogDocument,
     "\n  query AuditNames {\n    users {\n      id\n      name\n    }\n    products(includeInactive: true) {\n      id\n      name\n      code\n    }\n  }\n": types.AuditNamesDocument,
-    "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      expiresAt\n    }\n  }\n": types.LoginDocument,
-    "\n  query Me {\n    me {\n      id\n      name\n      phone\n      role\n    }\n  }\n": types.MeDocument,
-    "\n  mutation SignUpOwner($input: SignUpOwnerInput!) {\n    signUpOwner(input: $input) {\n      token\n      expiresAt\n    }\n  }\n": types.SignUpOwnerDocument,
+    "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      expiresAt\n      user {\n        id\n      }\n    }\n  }\n": types.LoginDocument,
+    "\n  query Me {\n    me {\n      id\n      name\n      phone\n      role\n      mustChangePin\n    }\n  }\n": types.MeDocument,
+    "\n  mutation SignUpOwner($input: SignUpOwnerInput!) {\n    signUpOwner(input: $input) {\n      expiresAt\n      user {\n        id\n      }\n    }\n  }\n": types.SignUpOwnerDocument,
+    "\n  mutation ChangeMyPin($input: ChangeMyPinInput!) {\n    changeMyPin(input: $input) {\n      expiresAt\n      user {\n        id\n        mustChangePin\n      }\n    }\n  }\n": types.ChangeMyPinDocument,
     "\n  query SetupStatus {\n    setupStatus {\n      needsSetup\n    }\n  }\n": types.SetupStatusDocument,
     "\n  fragment ProductFields on Product {\n    id\n    name\n    type\n    code\n    price\n    cost\n    lowStockLevel\n    active\n  }\n": types.ProductFieldsFragmentDoc,
     "\n  query Products($search: String, $type: ProductType, $includeInactive: Boolean) {\n    products(search: $search, type: $type, includeInactive: $includeInactive) {\n      ...ProductFields\n    }\n  }\n": types.ProductsDocument,
@@ -151,15 +153,19 @@ export function graphql(source: "\n  query AuditNames {\n    users {\n      id\n
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      expiresAt\n    }\n  }\n"): (typeof documents)["\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      expiresAt\n    }\n  }\n"];
+export function graphql(source: "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      expiresAt\n      user {\n        id\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      expiresAt\n      user {\n        id\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query Me {\n    me {\n      id\n      name\n      phone\n      role\n    }\n  }\n"): (typeof documents)["\n  query Me {\n    me {\n      id\n      name\n      phone\n      role\n    }\n  }\n"];
+export function graphql(source: "\n  query Me {\n    me {\n      id\n      name\n      phone\n      role\n      mustChangePin\n    }\n  }\n"): (typeof documents)["\n  query Me {\n    me {\n      id\n      name\n      phone\n      role\n      mustChangePin\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation SignUpOwner($input: SignUpOwnerInput!) {\n    signUpOwner(input: $input) {\n      token\n      expiresAt\n    }\n  }\n"): (typeof documents)["\n  mutation SignUpOwner($input: SignUpOwnerInput!) {\n    signUpOwner(input: $input) {\n      token\n      expiresAt\n    }\n  }\n"];
+export function graphql(source: "\n  mutation SignUpOwner($input: SignUpOwnerInput!) {\n    signUpOwner(input: $input) {\n      expiresAt\n      user {\n        id\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation SignUpOwner($input: SignUpOwnerInput!) {\n    signUpOwner(input: $input) {\n      expiresAt\n      user {\n        id\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ChangeMyPin($input: ChangeMyPinInput!) {\n    changeMyPin(input: $input) {\n      expiresAt\n      user {\n        id\n        mustChangePin\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation ChangeMyPin($input: ChangeMyPinInput!) {\n    changeMyPin(input: $input) {\n      expiresAt\n      user {\n        id\n        mustChangePin\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

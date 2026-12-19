@@ -36,10 +36,10 @@ describe('translate', () => {
   });
 
   it('translates known messages, word for word or by pattern, and leaves the rest as sent', () => {
-    expect(translateMessage('sw', 'Invalid phone number or PIN.')).toBe('Namba ya simu au PIN si sahihi.');
+    expect(translateMessage('sw', 'That is not your current PIN.')).toBe('Hiyo si PIN yako ya sasa.');
     expect(translateMessage('sw', 'Enter all 6 digits of the PIN')).toBe('Weka tarakimu zote 6 za PIN');
     expect(translateMessage('sw', 'P-000001 is already paid in full.')).toBe('P-000001 imeshalipwa yote.');
     expect(translateMessage('sw', 'Something new.')).toBe('Something new.');
-    expect(translateMessage('en', 'Invalid phone number or PIN.')).toBe('Invalid phone number or PIN.');
+    expect(translateMessage('en', 'That is not your current PIN.')).toBe('That is not your current PIN.');
   });
 });

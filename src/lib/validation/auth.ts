@@ -19,11 +19,15 @@ export type PinLength = (typeof PIN_LENGTHS)[number];
 
 export const pinLengthSchema = z.union([z.literal(4), z.literal(6)]);
 
+/** Why `pin` is not a PIN of `length` digits, or null. */
+function pinProblem(pin: string, length: PinLength): string | null {
+  return /^\d+$/.test(pin) && pin.length === length ? null : `Enter all ${length} digits of the PIN`;
+}
+
 /** The PIN must have exactly the number of digits the user picked. */
 export function pinMatchesLength(values: { pin: string; pinLength: PinLength }, ctx: z.RefinementCtx) {
-  if (!/^\d+$/.test(values.pin) || values.pin.length !== values.pinLength) {
-    ctx.addIssue({ code: 'custom', path: ['pin'], message: `Enter all ${values.pinLength} digits of the PIN` });
-  }
+  const problem = pinProblem(values.pin, values.pinLength);
+  if (problem) ctx.addIssue({ code: 'custom', path: ['pin'], message: problem });
 }
 
 export const loginSchema = z
@@ -38,3 +42,16 @@ export const signupSchema = z
   .refine((values) => values.pin === values.confirmPin, { path: ['confirmPin'], message: 'PINs do not match' });
 
 export type SignupValues = z.input<typeof signupSchema>;
+
+/** Choosing a new 6-digit PIN: the current one (4 or 6 digits, as it is now), the new one twice. */
+export const changePinSchema = z
+  .object({ currentPin: z.string(), currentLength: pinLengthSchema, newPin: z.string(), confirmPin: z.string() })
+  .superRefine((values, ctx) => {
+    const current = pinProblem(values.currentPin, values.currentLength);
+    if (current) ctx.addIssue({ code: 'custom', path: ['currentPin'], message: current });
+    const next = pinProblem(values.newPin, 6);
+    if (next) ctx.addIssue({ code: 'custom', path: ['newPin'], message: next });
+  })
+  .refine((values) => values.newPin === values.confirmPin, { path: ['confirmPin'], message: 'PINs do not match' });
+
+export type ChangePinValues = z.input<typeof changePinSchema>;

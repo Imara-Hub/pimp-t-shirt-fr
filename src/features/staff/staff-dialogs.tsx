@@ -8,6 +8,7 @@ import { NameField, PhoneField, PinField, PinLengthToggle, SelectField } from '@
 import type { Role, StaffQuery } from '@/gql/graphql';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { localPhone } from '@/lib/phone';
+import { isManager } from '@/lib/access';
 import { useT } from '@/lib/i18n/i18n';
 import { ROLES } from '@/lib/roles';
 import type { PinLength } from '@/lib/validation/auth';
@@ -56,28 +57,35 @@ function StaffDetailsFields<V extends StaffDetailsValues>({
   );
 }
 
-/** A PIN box with its 4 / 6 digits switch; changing the length cuts the PIN to fit. */
+/**
+ * A PIN box with its 4 / 6 digits switch; changing the length cuts the PIN to fit. For an Owner or Manager
+ * (`sixOnly`) there is no switch: their PIN has 6 digits.
+ */
 function NewPinField<V extends { pin: string; pinLength: PinLength }>({
   label,
   values,
   onChange,
   error,
+  sixOnly,
 }: {
   label: string;
   values: V;
   onChange: (update: (current: V) => V) => void;
   error: string | undefined;
+  sixOnly: boolean;
 }) {
   return (
     <PinField
       label={label}
       action={
-        <PinLengthToggle
-          value={values.pinLength}
-          onChange={(pinLength) => onChange((v) => ({ ...v, pinLength, pin: v.pin.slice(0, pinLength) }))}
-        />
+        sixOnly ? undefined : (
+          <PinLengthToggle
+            value={values.pinLength}
+            onChange={(pinLength) => onChange((v) => ({ ...v, pinLength, pin: v.pin.slice(0, pinLength) }))}
+          />
+        )
       }
-      length={values.pinLength}
+      length={sixOnly ? 6 : values.pinLength}
       value={values.pin}
       onChange={(pin) => onChange((v) => ({ ...v, pin }))}
       error={error}
@@ -93,8 +101,10 @@ export function AddStaffDialog({ onClose }: { onClose: () => void }) {
   const [createStaff, { loading }] = useMutation(CreateStaffDocument, { refetchQueries: [StaffDocument] });
   const t = useT();
 
+  const sixOnly = isManager(values.role);
+
   async function submit() {
-    const parsed = newStaffSchema.safeParse(values);
+    const parsed = newStaffSchema.safeParse(sixOnly ? { ...values, pinLength: 6 } : values);
     if (!parsed.success) return errors.showInvalid(parsed.error);
     const { name, phone, role, pin } = parsed.data;
     if (await errors.attempt(() => createStaff({ variables: { input: { name, phone, role, pin } } }))) {
@@ -114,7 +124,7 @@ export function AddStaffDialog({ onClose }: { onClose: () => void }) {
       onSubmit={submit}
     >
       <StaffDetailsFields values={values} onChange={setValues} errors={errors.fieldErrors} />
-      <NewPinField label={t('staff.pin')} values={values} onChange={setValues} error={errors.fieldErrors.pin} />
+      <NewPinField label={t('staff.pin')} values={values} onChange={setValues} error={errors.fieldErrors.pin} sixOnly={sixOnly} />
     </FormDialog>
   );
 }
@@ -157,9 +167,10 @@ export function ResetPinDialog({ member, onClose }: { member: StaffMember; onClo
   const errors = useFormErrors(PIN_FIELDS);
   const [updateStaff, { loading }] = useMutation(UpdateStaffDocument);
   const t = useT();
+  const sixOnly = isManager(member.role);
 
   async function submit() {
-    const parsed = newPinSchema.safeParse(values);
+    const parsed = newPinSchema.safeParse(sixOnly ? { ...values, pinLength: 6 } : values);
     if (!parsed.success) return errors.showInvalid(parsed.error);
     const { pin } = parsed.data;
     if (await errors.attempt(() => updateStaff({ variables: { id: member.id, input: { pin } } }))) {
@@ -178,7 +189,7 @@ export function ResetPinDialog({ member, onClose }: { member: StaffMember; onClo
       formError={errors.formError}
       onSubmit={submit}
     >
-      <NewPinField label={t('staff.newPin')} values={values} onChange={setValues} error={errors.fieldErrors.pin} />
+      <NewPinField label={t('staff.newPin')} values={values} onChange={setValues} error={errors.fieldErrors.pin} sixOnly={sixOnly} />
     </FormDialog>
   );
 }

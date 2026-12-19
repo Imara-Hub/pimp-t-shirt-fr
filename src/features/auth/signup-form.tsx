@@ -5,10 +5,10 @@ import { SimpleGrid, Stack } from '@chakra-ui/react';
 import { useState, type FormEvent } from 'react';
 import type { Session } from '@/lib/auth/session';
 import { hasErrorCode } from '@/lib/graphql/errors';
-import { signupSchema, type PinLength, type SignupValues } from '@/lib/validation/auth';
+import { signupSchema, type SignupValues } from '@/lib/validation/auth';
 import { SetupStatusDocument, SignUpOwnerDocument } from './documents';
 import { ErrorAlert } from '@/components/error-alert';
-import { NameField, PhoneField, PinField, PinLengthToggle } from '@/components/form/fields';
+import { NameField, PhoneField, PinField } from '@/components/form/fields';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { useT } from '@/lib/i18n/i18n';
 import { AuthCard, SubmitButton } from './form-parts';
@@ -17,9 +17,9 @@ const FIELDS = ['name', 'phone', 'pin', 'confirmPin'] as const;
 
 type SignupField = (typeof FIELDS)[number];
 
-/** Creates the Owner account the first time the app is opened, and logs them in. */
+/** Creates the Owner account the first time the app is opened, and logs them in. The Owner's PIN has 6 digits. */
 export function SignupForm({ onSuccess }: { onSuccess: (session: Session) => void }) {
-  const [values, setValues] = useState<SignupValues>({ name: '', phone: '', pin: '', confirmPin: '', pinLength: 4 });
+  const [values, setValues] = useState<SignupValues>({ name: '', phone: '', pin: '', confirmPin: '', pinLength: 6 });
   const errors = useFormErrors(FIELDS);
   const [signUp, { loading }] = useMutation(SignUpOwnerDocument);
   const client = useApolloClient();
@@ -27,15 +27,6 @@ export function SignupForm({ onSuccess }: { onSuccess: (session: Session) => voi
 
   function setField(field: SignupField, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
-  }
-
-  function setPinLength(pinLength: PinLength) {
-    setValues((current) => ({
-      ...current,
-      pinLength,
-      pin: current.pin.slice(0, pinLength),
-      confirmPin: current.confirmPin.slice(0, pinLength),
-    }));
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -47,7 +38,7 @@ export function SignupForm({ onSuccess }: { onSuccess: (session: Session) => voi
     try {
       const { name, phone, pin } = parsed.data;
       const { data } = await signUp({ variables: { input: { name, phone, pin } } });
-      if (data) onSuccess({ token: data.signUpOwner.token, expiresAt: data.signUpOwner.expiresAt });
+      if (data) onSuccess({ userId: data.signUpOwner.user.id, expiresAt: data.signUpOwner.expiresAt });
     } catch (error) {
       errors.showServer(error);
       // Someone else set the shop up first: refresh the setup check so the page moves on to login.
@@ -77,8 +68,7 @@ export function SignupForm({ onSuccess }: { onSuccess: (session: Session) => voi
           </SimpleGrid>
           <SimpleGrid columns={{ base: 1, sm: 2 }} gap="4">
             <PinField
-              label={t('login.pin')}
-              action={<PinLengthToggle value={values.pinLength} onChange={setPinLength} />}
+              label={t('signup.pinSix')}
               length={values.pinLength}
               value={values.pin}
               onChange={(value) => setField('pin', value)}

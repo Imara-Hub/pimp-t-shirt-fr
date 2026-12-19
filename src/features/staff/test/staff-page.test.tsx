@@ -81,7 +81,7 @@ describe('StaffPage', () => {
       {
         request: {
           query: CreateStaffDocument,
-          variables: { input: { name: 'Baraka', phone: '+255687654321', role: 'MANAGER', pin: '2468' } },
+          variables: { input: { name: 'Baraka', phone: '+255687654321', role: 'MANAGER', pin: '246802' } },
         },
         result: created,
       },
@@ -91,9 +91,13 @@ describe('StaffPage', () => {
     const dialog = await screen.findByRole('dialog');
     await u.type(within(dialog).getByPlaceholderText('Full name'), 'Baraka');
     await u.type(within(dialog).getByLabelText('Phone number'), '0687 654 321');
+    expect(within(dialog).getByRole('radio', { name: '4 digits' })).toBeDefined();
     await choose(u, 'Role', 'Manager', dialog);
+    // A Manager's PIN has 6 digits: no 4-digit choice.
+    expect(within(dialog).queryByRole('radio', { name: '4 digits' })).toBeNull();
+    expect(within(dialog).getAllByLabelText(/^PIN digit /)).toHaveLength(6);
     await u.click(within(dialog).getAllByLabelText(/^PIN digit /)[0]!);
-    await u.keyboard('2468');
+    await u.keyboard('246802');
     await u.click(within(dialog).getByRole('button', { name: 'Add staff' }));
 
     await waitFor(() => expect(created).toHaveBeenCalled());

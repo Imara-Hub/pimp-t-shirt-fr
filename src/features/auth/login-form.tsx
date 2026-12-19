@@ -39,7 +39,7 @@ export function LoginForm({ onSuccess }: { onSuccess: (session: Session) => void
     try {
       const { phone, pin } = parsed.data;
       const { data } = await login({ variables: { input: { phone, pin } } });
-      if (data) onSuccess({ token: data.login.token, expiresAt: data.login.expiresAt });
+      if (data) onSuccess({ userId: data.login.user.id, expiresAt: data.login.expiresAt });
     } catch (error) {
       errors.showServer(error);
       setField('pin', '');

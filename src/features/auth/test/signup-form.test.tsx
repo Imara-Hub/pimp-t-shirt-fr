@@ -18,7 +18,7 @@ function statusMock(needsSetup: boolean): MockLink.MockedResponse {
 }
 
 const EXPIRES_AT = '2026-12-16T21:00:00.000Z';
-const INPUT = { name: 'Neema Mushi', phone: '+255754000000', pin: '1234' };
+const INPUT = { name: 'Neema Mushi', phone: '+255754000000', pin: '135790' };
 
 const boxes = (label: string) => screen.getAllByLabelText<HTMLInputElement>(new RegExp(`^${label} digit `));
 
@@ -26,12 +26,12 @@ function signUpMock(result: MockLink.MockedResponse['result']): MockLink.MockedR
   return { request: { query: SignUpOwnerDocument, variables: { input: INPUT } }, result };
 }
 
-async function fillAndSubmit(confirmPin = '1234') {
+async function fillAndSubmit(confirmPin = '135790') {
   const user = userEvent.setup();
   await user.type(screen.getByPlaceholderText('Your full name'), 'Neema Mushi');
   await user.type(screen.getByPlaceholderText('712 345 678'), '754 000 000');
-  await user.click(boxes('Enter PIN')[0]!);
-  await user.keyboard('1234');
+  await user.click(boxes('Choose a 6-digit PIN')[0]!);
+  await user.keyboard('135790');
   await user.click(boxes('Confirm PIN')[0]!);
   await user.keyboard(confirmPin);
   await user.click(screen.getByRole('button', { name: /Create account/ }));
@@ -41,12 +41,12 @@ describe('SignupForm', () => {
   it('creates the Owner and hands back the session', async () => {
     const onSuccess = vi.fn();
     renderWithProviders(<SignupForm onSuccess={onSuccess} />, [
-      signUpMock({ data: { signUpOwner: { __typename: 'AuthPayload', token: 'jwt-token', expiresAt: EXPIRES_AT } } }),
+      signUpMock({ data: { signUpOwner: { __typename: 'AuthPayload', user: { __typename: 'User', id: 'u-1' }, expiresAt: EXPIRES_AT } } }),
     ]);
 
     await fillAndSubmit();
 
-    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith({ token: 'jwt-token', expiresAt: EXPIRES_AT }));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith({ userId: 'u-1', expiresAt: EXPIRES_AT }));
   });
 
   it('shows the server message when the shop is already set up', async () => {
@@ -85,7 +85,7 @@ describe('SignupForm', () => {
     const onSuccess = vi.fn();
     renderWithProviders(<SignupForm onSuccess={onSuccess} />);
 
-    await fillAndSubmit('4321');
+    await fillAndSubmit('135791');
 
     expect(await screen.findByText('PINs do not match')).toBeDefined();
     expect(onSuccess).not.toHaveBeenCalled();
@@ -95,16 +95,15 @@ describe('SignupForm', () => {
 describe('SignupForm PIN fields', () => {
   it('shows each PIN with its own eye button', async () => {
     renderWithProviders(<SignupForm onSuccess={vi.fn()} />);
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Show Enter PIN' }));
-    expect(boxes('Enter PIN').every((box) => box.type !== 'password')).toBe(true);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Show Choose a 6-digit PIN' }));
+    expect(boxes('Choose a 6-digit PIN').every((box) => box.type !== 'password')).toBe(true);
     expect(boxes('Confirm PIN').every((box) => box.type === 'password')).toBe(true);
   });
 
-  it('changes both PINs to 6 boxes with one switch', async () => {
+  it("asks the Owner for 6 digits, with no 4-digit choice: the Owner can see and change everything", () => {
     renderWithProviders(<SignupForm onSuccess={vi.fn()} />);
-    await userEvent.setup().click(screen.getByRole('radio', { name: '6 digits' }));
-    expect(screen.getByRole('radio', { name: '6 digits' }).getAttribute('aria-checked')).toBe('true');
-    expect(boxes('Enter PIN')).toHaveLength(6);
+    expect(screen.queryByRole('radio', { name: '4 digits' })).toBeNull();
+    expect(boxes('Choose a 6-digit PIN')).toHaveLength(6);
     expect(boxes('Confirm PIN')).toHaveLength(6);
   });
 });

@@ -4,9 +4,16 @@
  */
 const EXACT: Record<string, string> = {
   // Server
-  'Invalid phone number or PIN.': 'Namba ya simu au PIN si sahihi.',
+  'Invalid phone number or PIN. After 5 wrong PINs in a row the account is locked: 15 minutes, then 1 hour, then 24 hours.':
+    'Namba ya simu au PIN si sahihi. Baada ya PIN 5 zisizo sahihi mfululizo akaunti inafungwa: dakika 15, kisha saa 1, kisha saa 24.',
   'Too many attempts, try again in a minute.': 'Majaribio mengi mno, jaribu tena baada ya dakika moja.',
-  'Too many wrong PINs. Try again in 15 minutes.': 'PIN zisizo sahihi zimezidi. Jaribu tena baada ya dakika 15.',
+  'Owners and Managers need a 6-digit PIN': 'Wamiliki na Mameneja wanahitaji PIN ya tarakimu 6',
+  'Owners and Managers need a 6-digit PIN: choose one to carry on.':
+    'Wamiliki na Mameneja wanahitaji PIN ya tarakimu 6: chagua moja ili kuendelea.',
+  'That is not your current PIN.': 'Hiyo si PIN yako ya sasa.',
+  'Choose a PIN different from the one you have now.': 'Chagua PIN tofauti na uliyonayo sasa.',
+  'Too many wrong PINs: the account is locked for now. Try again later.':
+    'PIN zisizo sahihi zimezidi: akaunti imefungwa kwa sasa. Jaribu tena baadaye.',
   'This shift is already closed.': 'Zamu hii imeshafungwa.',
   'You must be logged in.': 'Lazima uingie kwanza.',
   'You do not have permission to do this.': 'Huna ruhusa ya kufanya hili.',
@@ -72,6 +79,10 @@ const EXACT: Record<string, string> = {
 };
 
 const PATTERNS: readonly [RegExp, (...parts: string[]) => string][] = [
+  [
+    /^Owners and Managers need a 6-digit PIN: give (.+) a new 6-digit PIN first\.$/,
+    (name) => `Wamiliki na Mameneja wanahitaji PIN ya tarakimu 6: mpe ${name} PIN mpya ya tarakimu 6 kwanza.`,
+  ],
   [/^Enter all (\d+) digits of the PIN$/, (n) => `Weka tarakimu zote ${n} za PIN`],
   [/^At most ([\d,]+) at a time$/, (n) => `Isizidi ${n} kwa mara moja`],
   [/^At most (\d+) sheets$/, (n) => `Isizidi shiti ${n}`],

@@ -16,13 +16,16 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react';
-import { ChevronDown, Download, LogOut, Menu as MenuIcon } from 'lucide-react';
+import { ChevronDown, Download, LockKeyhole, LogOut, Menu as MenuIcon } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
+import { ChangePinScreen } from '@/features/auth/change-pin-screen';
 import { MeDocument } from '@/features/auth/documents';
+import { LockScreen } from '@/features/auth/lock-screen';
 import { useStartShift } from '@/features/shifts/use-start-shift';
 import type { MeQuery } from '@/gql/graphql';
 import { useAuth } from '@/lib/auth/auth-context';
+import { useIdleLock } from '@/lib/auth/idle-lock';
 import { LOCALES, useLanguage, useT } from '@/lib/i18n/i18n';
 import { useInstallApp } from '@/lib/use-install-prompt';
 import { findPage } from '@/lib/navigation';
@@ -50,6 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const me = data?.me;
   const t = useT();
+  const screen = useIdleLock(me !== undefined);
   useStartShift(me?.role);
 
   return (
@@ -98,13 +102,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Box>
                 <ColorModeButton />
                 <LowStockBell />
-                <UserMenu me={me} onSignOut={signOut} />
+                <UserMenu me={me} onLock={screen.lock} onSignOut={signOut} />
               </HStack>
             )}
           </Flex>
         </Box>
         <Container as="main" maxWidth="7xl" paddingX={{ base: '4', md: '8' }} paddingY={{ base: '6', md: '8' }}>
-          {children}
+          {me?.mustChangePin ? <ChangePinScreen onSignOut={signOut} /> : children}
         </Container>
       </Box>
 
@@ -121,6 +125,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Drawer.Positioner>
         </Portal>
       </Drawer.Root>
+
+      {me && screen.locked && <LockScreen me={me} onUnlocked={screen.unlock} onSwitchUser={signOut} />}
     </Box>
   );
 }
@@ -209,8 +215,8 @@ function PageTitle() {
   );
 }
 
-/** Avatar button that opens the user's details and Log out. */
-function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
+/** Avatar button that opens the user's details, Lock screen and Log out. */
+function UserMenu({ me, onLock, onSignOut }: { me: Me; onLock: () => void; onSignOut: () => void }) {
   const t = useT();
   const install = useInstallApp();
   return (
@@ -274,6 +280,10 @@ function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
                 {t('shell.installApp')}
               </Menu.Item>
             )}
+            <Menu.Item value="lock" borderRadius="lg" paddingY="2.5" cursor="pointer" onClick={onLock}>
+              <LockKeyhole size={16} />
+              {t('lock.now')}
+            </Menu.Item>
             <Menu.Separator />
             <Menu.Item
               value="logout"

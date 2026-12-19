@@ -36,7 +36,7 @@ describe('LoginForm', () => {
         data: {
           login: {
             __typename: 'AuthPayload',
-            token: 'jwt-token',
+            user: { __typename: 'User', id: 'u-1' },
             expiresAt: EXPIRES_AT,
           },
         },
@@ -45,7 +45,7 @@ describe('LoginForm', () => {
 
     await fillAndSubmit('0712 345 678', '1234');
 
-    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith({ token: 'jwt-token', expiresAt: EXPIRES_AT }));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith({ userId: 'u-1', expiresAt: EXPIRES_AT }));
   });
 
   it('shows mistakes before calling the server', async () => {
@@ -139,11 +139,11 @@ describe('LoginForm PIN length', () => {
     const onSuccess = vi.fn();
     renderWithProviders(<LoginForm onSuccess={onSuccess} />, [
       loginMock('123456', {
-        data: { login: { __typename: 'AuthPayload', token: 'jwt-token', expiresAt: EXPIRES_AT } },
+        data: { login: { __typename: 'AuthPayload', user: { __typename: 'User', id: 'u-1' }, expiresAt: EXPIRES_AT } },
       }),
     ]);
     await userEvent.setup().click(screen.getByRole('radio', { name: '6 digits' }));
     await fillAndSubmit('0712345678', '123456');
-    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith({ token: 'jwt-token', expiresAt: EXPIRES_AT }));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith({ userId: 'u-1', expiresAt: EXPIRES_AT }));
   });
 });
