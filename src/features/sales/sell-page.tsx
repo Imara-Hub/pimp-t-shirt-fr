@@ -1,9 +1,10 @@
 'use client';
 
 import { useApolloClient, useFragment, useMutation, useQuery } from '@apollo/client/react';
-import { Badge, Box, Button, Card, Flex, Grid, HStack, IconButton, Separator, Skeleton, Stack, Text } from '@chakra-ui/react';
+import { Badge, Box, Button, Card, Flex, Grid, HStack, IconButton, Skeleton, Stack, Table, Text } from '@chakra-ui/react';
 import { Minus, Plus, ShoppingBag, ShoppingCart, Shirt, Trash2, UserPlus } from 'lucide-react';
 import { useState } from 'react';
+import { NoWrapCell, TableView } from '@/components/data-table';
 import { ViewDialog } from '@/components/dialog-shell';
 import { ErrorAlert } from '@/components/error-alert';
 import { PageHeader } from '@/components/page-header';
@@ -75,6 +76,7 @@ function Till() {
   const cash = cashDue(rows, total);
   const change = changeDue(received, rows, total);
   const items = cart.reduce((sum, line) => sum + line.quantity, 0);
+  const onShelf = stockData?.stock.reduce((sum, variant) => sum + Math.max(variant.available, 0), 0);
 
   async function complete() {
     if (problem) return;
@@ -145,6 +147,11 @@ function Till() {
                   {t('sell.emptyTitle')}
                 </Text>
                 <Text color="fg.muted">{t('sell.emptyHint')}</Text>
+                {onShelf !== undefined && (
+                  <Text fontSize="sm" color="fg.subtle" data-testid="on-shelf">
+                    {t('sell.onShelf', { shirts: onShelf })}
+                  </Text>
+                )}
               </Stack>
               <Box width={{ base: 'full', sm: '64' }} display="grid">
                 {addButton}
@@ -152,7 +159,7 @@ function Till() {
             </Stack>
           ) : (
             <>
-              <Stack gap="0" separator={<Separator borderColor="border.muted" />}>
+              <TableView columns={[{ label: t('col.shirt') }, { label: t('col.howMany'), numeric: true }, { label: t('col.amount'), numeric: true }, { label: '' }]}>
                 {cart.map((line) => (
                   <CartRow
                     key={line.variant.id}
@@ -160,7 +167,7 @@ function Till() {
                     onQuantity={(variant, quantity) => setCart((current) => setQuantity(current, variant, quantity))}
                   />
                 ))}
-              </Stack>
+              </TableView>
               {addButton}
             </>
           )}
@@ -183,6 +190,9 @@ function Till() {
             </Text>
             <Text fontWeight="black" fontSize="3xl" lineHeight="1.2">
               {formatMoney(total)}
+            </Text>
+            <Text fontSize="sm" opacity={0.85} data-testid="to-pay-detail">
+              {[items === 1 ? t('sell.oneItem') : t('sell.items', { count: items }), customer?.name ?? t('dash.walkIn')].join(' · ')}
             </Text>
           </Stack>
 
@@ -245,50 +255,64 @@ function CartRow({ line, onQuantity }: { line: CartLine; onQuantity: (variant: V
   // The shirt as it is now in the cache, so sales at other tills (seen when the list refreshes) count.
   const live = useFragment({ fragment: VariantFieldsFragment, from: { __typename: 'Variant', id: line.variant.id } });
   const variant = live.complete ? live.data : line.variant;
+  const more = variant.available - quantity;
   return (
-    <Flex justifyContent="space-between" alignItems="center" gap="3" flexWrap="wrap" paddingY="3" data-testid="cart-line">
-      <Stack gap="0" minWidth="0">
-        <Text fontWeight="semibold" truncate>
-          {variant.product.name}
-        </Text>
-        <Text fontSize="sm" color="fg.muted">
-          {t('sell.lineDetail', { colour: variant.colour, size: variant.size, price: formatMoney(variant.product.price) })}
-        </Text>
-        {quantity > variant.available && (
-          <Text fontSize="sm" color="red.fg">
-            {variant.available === 0 ? t('sell.noneLeft') : t('sell.onlyLeft', { count: variant.available })}
+    <Table.Row data-testid="cart-line">
+      <Table.Cell>
+        <Stack gap="0.5" minWidth="0">
+          <HStack gap="2" flexWrap="wrap">
+            <Text fontWeight="semibold">{variant.product.name}</Text>
+            <Badge variant="outline" size="sm" fontFamily="mono">
+              {variant.sku}
+            </Badge>
+          </HStack>
+          <Text fontSize="sm" color="fg.muted">
+            {t('sell.lineDetail', { colour: variant.colour, size: variant.size, price: formatMoney(variant.product.price) })}
           </Text>
-        )}
-      </Stack>
-      <HStack gap="1" flexShrink={0}>
-        <Tip label={t('sell.oneLess', { sku: variant.sku })}>
-          <IconButton size="sm" variant="outline" aria-label={t('sell.oneLess', { sku: variant.sku })} onClick={() => onQuantity(variant, quantity - 1)}>
-            <Minus />
-          </IconButton>
-        </Tip>
-        <Text minWidth="7" textAlign="center" fontWeight="bold">
-          {quantity}
-        </Text>
-        <Tip label={t('sell.oneMore', { sku: variant.sku })}>
-          <IconButton
-            size="sm"
-            variant="outline"
-            aria-label={t('sell.oneMore', { sku: variant.sku })}
-            disabled={quantity >= variant.available}
-            onClick={() => onQuantity(variant, quantity + 1)}
-          >
-            <Plus />
-          </IconButton>
-        </Tip>
-        <Text minWidth="24" textAlign="right" fontWeight="bold">
-          {formatMoney(variant.product.price * quantity)}
-        </Text>
+          {more < 0 ? (
+            <Text fontSize="sm" color="red.fg">
+              {variant.available === 0 ? t('sell.noneLeft') : t('sell.onlyLeft', { count: variant.available })}
+            </Text>
+          ) : (
+            <Text fontSize="xs" color={more === 0 ? 'orange.fg' : 'fg.subtle'}>
+              {more === 0 ? t('sell.lastOnes') : t('sell.moreOnShelf', { count: more })}
+            </Text>
+          )}
+        </Stack>
+      </Table.Cell>
+      <Table.Cell textAlign="end">
+        <HStack gap="1" justifyContent="flex-end">
+          <Tip label={t('sell.oneLess', { sku: variant.sku })}>
+            <IconButton size="sm" variant="outline" aria-label={t('sell.oneLess', { sku: variant.sku })} onClick={() => onQuantity(variant, quantity - 1)}>
+              <Minus />
+            </IconButton>
+          </Tip>
+          <Text minWidth="7" textAlign="center" fontWeight="bold">
+            {quantity}
+          </Text>
+          <Tip label={t('sell.oneMore', { sku: variant.sku })}>
+            <IconButton
+              size="sm"
+              variant="outline"
+              aria-label={t('sell.oneMore', { sku: variant.sku })}
+              disabled={quantity >= variant.available}
+              onClick={() => onQuantity(variant, quantity + 1)}
+            >
+              <Plus />
+            </IconButton>
+          </Tip>
+        </HStack>
+      </Table.Cell>
+      <NoWrapCell textAlign="end" fontWeight="bold">
+        {formatMoney(variant.product.price * quantity)}
+      </NoWrapCell>
+      <Table.Cell textAlign="end" width="1">
         <Tip label={t('sell.remove', { sku: variant.sku })}>
           <IconButton size="sm" variant="ghost" colorPalette="red" aria-label={t('sell.remove', { sku: variant.sku })} onClick={() => onQuantity(variant, 0)}>
             <Trash2 />
           </IconButton>
         </Tip>
-      </HStack>
-    </Flex>
+      </Table.Cell>
+    </Table.Row>
   );
 }

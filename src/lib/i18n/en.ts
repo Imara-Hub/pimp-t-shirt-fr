@@ -106,7 +106,7 @@ export const baseEn = {
   'sell.emptyHint': 'Add shirts from what is on the shelf.',
   'sell.addShirt': 'Add shirt',
   'sell.total': 'Total',
-  'sell.lineDetail': '{colour} · {size} · {price}',
+  'sell.lineDetail': '{colour} · {size} · {price} each',
   'sell.noneLeft': 'None left now',
   'sell.onlyLeft': 'Only {count} left now',
   'sell.oneLess': 'One less {sku}',
@@ -130,6 +130,9 @@ export const baseEn = {
   'sell.receiptTitle': 'Sale {number}',
   'sell.receiptHint': 'Completed. Hand the customer their shirts.',
   'sell.newSale': 'New sale',
+  'sell.moreOnShelf': '{count} more on the shelf',
+  'sell.lastOnes': 'The last ones on the shelf',
+  'sell.onShelf': 'On the shelf now: {shirts} shirts ready to sell.',
 
   'add.title': 'Add shirt',
   'add.hint': 'Only shirts on the shelf are shown.',

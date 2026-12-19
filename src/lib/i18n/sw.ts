@@ -104,7 +104,7 @@ const baseSw: Record<keyof typeof baseEn, string> = {
   'sell.emptyHint': 'Ongeza fulana kutoka zilizopo stoo.',
   'sell.addShirt': 'Ongeza fulana',
   'sell.total': 'Jumla',
-  'sell.lineDetail': '{colour} · {size} · {price}',
+  'sell.lineDetail': '{colour} · {size} · {price} kila moja',
   'sell.noneLeft': 'Hakuna iliyobaki sasa',
   'sell.onlyLeft': 'Zimebaki {count} tu sasa',
   'sell.oneLess': 'Punguza moja {sku}',
@@ -128,6 +128,9 @@ const baseSw: Record<keyof typeof baseEn, string> = {
   'sell.receiptTitle': 'Mauzo {number}',
   'sell.receiptHint': 'Imekamilika. Mpe mteja fulana zake.',
   'sell.newSale': 'Mauzo mapya',
+  'sell.moreOnShelf': 'Zimebaki {count} zaidi stoo',
+  'sell.lastOnes': 'Ndizo za mwisho stoo',
+  'sell.onShelf': 'Stoo sasa: fulana {shirts} tayari kuuzwa.',
 
   'add.title': 'Ongeza fulana',
   'add.hint': 'Zinaonyeshwa fulana zilizopo stoo tu.',

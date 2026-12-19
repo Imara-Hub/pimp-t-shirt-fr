@@ -60,6 +60,7 @@ describe('SellPage', () => {
     renderWithProviders(<SellPage />, [meMock('CASHIER'), shiftMock(null), stockMock, lowStockMock]);
     expect(await screen.findByRole('button', { name: 'Add shirt' })).toBeDefined();
     expect(screen.queryByText('Open your shift')).toBeNull();
+    expect(screen.getByTestId('on-shelf').textContent).toBe('On the shelf now: 2 shirts ready to sell.');
   });
 
   it('builds a sale, takes cash with change, and shows the receipt', async () => {
@@ -74,6 +75,8 @@ describe('SellPage', () => {
     const u = user();
     await addShirt(u, 2);
     expect(screen.getByTestId('sale-total').textContent).toBe('TZS 30,000');
+    expect(screen.getByTestId('to-pay-detail').textContent).toBe('2 items · Walk-in customer');
+    expect(screen.getByTestId('cart-line').textContent).toContain('The last ones on the shelf');
     // Both on the shelf are now in the sale, so the dialog has nothing left to offer.
     await u.click(screen.getByRole('button', { name: 'Add shirt' }));
     expect(within(await screen.findByRole('dialog')).getByText('No shirts left on the shelf')).toBeDefined();
