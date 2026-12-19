@@ -15,7 +15,7 @@ import { SalesDocument } from '@/features/sales/documents';
 import { SaleStatusBadge } from '@/features/sales/sale-parts';
 import { LowStockDocument } from '@/features/stock/documents';
 import { stockLevel } from '@/features/stock/stock';
-import { BarList } from './charts';
+import { BarList, HourColumns } from './charts';
 import { busyHours } from './summary';
 
 type Today = DashboardTodayQuery['report'] | undefined;
@@ -96,13 +96,12 @@ export function BusyHours({ today }: { today: Today }) {
       {!today ? (
         <Skeleton height="40" borderRadius="lg" />
       ) : (
-        <BarList
+        <HourColumns
           testId="busy-hours"
-          rows={busyHours(today.byHour).map((row) => ({
-            key: String(row.hour),
-            label: `${row.hour}:00`,
-            value: row.salesCount,
-            valueText: row.salesCount === 0 ? t('dash.noSales') : t(row.salesCount === 1 ? 'common.saleOne' : 'common.saleMany', { count: row.salesCount }),
+          hours={busyHours(today.byHour).map((row) => ({
+            hour: row.hour,
+            count: row.salesCount,
+            summary: `${row.hour}:00 · ${row.salesCount === 0 ? t('dash.noSales') : t(row.salesCount === 1 ? 'common.saleOne' : 'common.saleMany', { count: row.salesCount })}`,
           }))}
         />
       )}

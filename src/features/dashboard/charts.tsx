@@ -153,3 +153,58 @@ export function PaymentDonut({ methods, caption }: { methods: Report['byMethod']
     </Stack>
   );
 }
+
+export interface HourColumn {
+  hour: number;
+  count: number;
+  /** Read out and shown on hover, e.g. "11:00 · 2 sales". */
+  summary: string;
+}
+
+/** How tall the tallest column is; the rest scale to it. */
+const COLUMN_AREA = 112;
+
+/**
+ * Sales by hour as short columns side by side, the hour under each: the shape of the day in one glance, much shorter
+ * than a row per hour. The busiest hour is solid blue, the others light; a count sits on each hour that sold.
+ */
+export function HourColumns({ hours, testId }: { hours: HourColumn[]; testId?: string }) {
+  const top = Math.max(...hours.map((row) => row.count), 1);
+  const busiest = Math.max(...hours.map((row) => row.count));
+  return (
+    <HStack gap="1.5" alignItems="flex-end" data-testid={testId}>
+      {hours.map((row) => (
+        <Stack
+          key={row.hour}
+          flex="1"
+          minWidth="0"
+          gap="1.5"
+          alignItems="center"
+          tabIndex={0}
+          aria-label={row.summary}
+          title={row.summary}
+          outline="none"
+          borderRadius="sm"
+          _focusVisible={{ boxShadow: '0 0 0 2px var(--chakra-colors-brand-muted)' }}
+        >
+          <Text fontSize="2xs" fontWeight="semibold" color="fg.muted" minHeight="4" aria-hidden>
+            {row.count > 0 ? row.count : ''}
+          </Text>
+          <Box
+            width="full"
+            maxWidth="8"
+            height={`${row.count > 0 ? Math.max((row.count / top) * COLUMN_AREA, 6) : 3}px`}
+            borderTopRadius="sm"
+            borderBottomRadius="0"
+            background={row.count === 0 ? 'bg.muted' : row.count === busiest ? 'brand.solid' : 'brand.300'}
+            aria-hidden
+          />
+          <Text fontSize="2xs" color="fg.muted" aria-hidden>
+            {row.hour}
+          </Text>
+        </Stack>
+      ))}
+    </HStack>
+  );
+}
+

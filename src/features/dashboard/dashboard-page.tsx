@@ -185,31 +185,26 @@ export function DashboardPage() {
       )}
 
       {runsShop && (
-        <Grid templateColumns={{ base: "1fr", xl: "3fr 2fr" }} gap="6" alignItems="start">
-          <Panel
-            title={t("dash.moneyChart")}
-            description={t("dash.moneyChartNote")}
-            action={<ViewAll href="/reports">{t("nav.reports")}</ViewAll>}
-          >
-            <DailyMoneyBars days={report?.days} />
-          </Panel>
-          <Panel title={t("dash.howPaid")} description={t("dash.howPaidNote")} icon={Wallet}>
-            <PaymentDonut methods={report?.byMethod} caption={t("dash.daysCaption")} />
-          </Panel>
-        </Grid>
-      )}
-
-      {runsShop && (
-        <Grid templateColumns={{ base: "1fr", lg: "1fr 1fr" }} gap="6" alignItems="start">
-          <TopSellers today={todayReport} />
-          <BusyHours today={todayReport} />
-        </Grid>
-      )}
-
-      {runsShop && (
-        <Grid templateColumns={{ base: "1fr", xl: "3fr 2fr" }} gap="6" alignItems="start">
-          <RecentSales today={today} />
-          <Stack gap="6">
+        // Two columns that each stack on their own, so a short card never leaves a hole beside a tall one; the cards
+        // are split so both columns end at about the same height, and the last card of each stretches to the same
+        // bottom line. On phones it is one column in the same order.
+        <Grid templateColumns={{ base: "1fr", xl: "3fr 2fr" }} gap="6">
+          <Stack gap="6" minWidth="0" css={LAST_CARD_FILLS}>
+            <Panel
+              title={t("dash.moneyChart")}
+              description={t("dash.moneyChartNote")}
+              action={<ViewAll href="/reports">{t("nav.reports")}</ViewAll>}
+            >
+              <DailyMoneyBars days={report?.days} />
+            </Panel>
+            <RecentSales today={today} />
+            <TopSellers today={todayReport} />
+          </Stack>
+          <Stack gap="6" minWidth="0" css={LAST_CARD_FILLS}>
+            <Panel title={t("dash.howPaid")} description={t("dash.howPaidNote")} icon={Wallet}>
+              <PaymentDonut methods={report?.byMethod} caption={t("dash.daysCaption")} />
+            </Panel>
+            <BusyHours today={todayReport} />
             <Balances unpaid={report?.unpaid} />
             <StockWatchlist />
           </Stack>
@@ -223,6 +218,9 @@ export function DashboardPage() {
     </Stack>
   );
 }
+
+/** The bottom card of a dashboard column grows to meet the other column's bottom. */
+const LAST_CARD_FILLS = { "& > :last-child": { flexGrow: 1 } } as const;
 
 /** Columns shown only from tablets up. */
 const WIDE_ONLY = { display: { base: "none", md: "table-cell" } } as const;
