@@ -43,6 +43,7 @@ export const PAGE_ROLES = {
   '/stock': ROLES,
   '/stock-history': MANAGERS,
   '/audit': ['OWNER'],
+  '/settings': ROLES,
 } as const satisfies Record<string, readonly Role[]>;
 
 export type AppPath = keyof typeof PAGE_ROLES;

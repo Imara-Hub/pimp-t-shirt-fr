@@ -13,7 +13,7 @@ import { LockScreen } from '../lock-screen';
 vi.mock('@/components/logo', () => ({ Logo: () => null }));
 
 const EXPIRES_AT = '2026-12-20T09:00:00.000Z';
-const WRONG = 'Invalid phone number or PIN. After 5 wrong PINs in a row the account is locked: 15 minutes, then 1 hour, then 24 hours.';
+const WRONG = 'Wrong PIN. After 5 wrong PINs in a row the account is locked: 15 minutes, then 1 hour, then 24 hours.';
 
 const me = (role: MeQuery['me']['role']): MeQuery['me'] => ({
   id: 'u-1',
@@ -25,7 +25,7 @@ const me = (role: MeQuery['me']['role']): MeQuery['me'] => ({
 });
 
 function loginMock(pin: string, result: MockLink.MockedResponse['result']): MockLink.MockedResponse {
-  return { request: { query: LoginDocument, variables: { input: { phone: '+255754111002', pin } } }, result };
+  return { request: { query: LoginDocument, variables: { input: { userId: 'u-1', pin } } }, result };
 }
 
 function renderLock(role: MeQuery['me']['role'], mocks: MockLink.MockedResponse[] = []) {
@@ -55,7 +55,7 @@ describe('LockScreen', () => {
       loginMock('9999', { errors: [{ message: WRONG, extensions: { code: 'UNAUTHENTICATED' } }] }),
       loginMock('1234', { data: { login: { __typename: 'AuthPayload', expiresAt: EXPIRES_AT, user: { __typename: 'User', id: 'u-1' } } } }),
     ]);
-    expect(screen.getByText('Baraka John, enter your PIN to carry on. The screen locks after 5 minutes without use.')).toBeDefined();
+    expect(screen.getByText('Baraka John, enter your PIN to carry on. The screen locks after 10 minutes without use.')).toBeDefined();
 
     await typePin('9999');
     expect(await screen.findByText(WRONG)).toBeDefined();

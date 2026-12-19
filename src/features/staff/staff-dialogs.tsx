@@ -11,8 +11,8 @@ import { localPhone } from '@/lib/phone';
 import { isManager } from '@/lib/access';
 import { useT } from '@/lib/i18n/i18n';
 import { ROLES } from '@/lib/roles';
-import type { PinLength } from '@/lib/validation/auth';
-import { newPinSchema, newStaffSchema, staffDetailsSchema, type StaffDetailsValues } from '@/lib/validation/staff';
+import { pinEntrySchema, type PinLength } from '@/lib/validation/auth';
+import { newStaffSchema, staffDetailsSchema, type StaffDetailsValues } from '@/lib/validation/staff';
 import { CreateStaffDocument, DeactivateStaffDocument, StaffDocument, UpdateStaffDocument } from './documents';
 import { notifySaved } from '@/components/toaster';
 
@@ -40,6 +40,7 @@ function StaffDetailsFields<V extends StaffDetailsValues>({
       />
       <SimpleGrid columns={{ base: 1, sm: 2 }} gap="5">
         <PhoneField
+          label={t('staff.phoneOptional')}
           autoComplete="off"
           value={values.phone}
           onChange={(phone) => onChange((v) => ({ ...v, phone }))}
@@ -132,7 +133,7 @@ export function AddStaffDialog({ onClose }: { onClose: () => void }) {
 const DETAIL_FIELDS = ['name', 'phone', 'role'] as const;
 
 export function EditStaffDialog({ member, onClose }: { member: StaffMember; onClose: () => void }) {
-  const [values, setValues] = useState({ name: member.name, phone: localPhone(member.phone), role: member.role });
+  const [values, setValues] = useState({ name: member.name, phone: member.phone ? localPhone(member.phone) : '', role: member.role });
   const errors = useFormErrors(DETAIL_FIELDS);
   const [updateStaff, { loading }] = useMutation(UpdateStaffDocument);
   const t = useT();
@@ -170,7 +171,7 @@ export function ResetPinDialog({ member, onClose }: { member: StaffMember; onClo
   const sixOnly = isManager(member.role);
 
   async function submit() {
-    const parsed = newPinSchema.safeParse(sixOnly ? { ...values, pinLength: 6 } : values);
+    const parsed = pinEntrySchema.safeParse(sixOnly ? { ...values, pinLength: 6 } : values);
     if (!parsed.success) return errors.showInvalid(parsed.error);
     const { pin } = parsed.data;
     if (await errors.attempt(() => updateStaff({ variables: { id: member.id, input: { pin } } }))) {

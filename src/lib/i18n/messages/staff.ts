@@ -14,7 +14,8 @@ export const staff = defineMessages(
     'staff.monthMany': '{count} sales this month · {amount}',
     'staff.role': 'Role',
     'staff.pin': 'PIN',
-    'staff.addHint': 'They log in with this phone number and PIN. Tell them the PIN in person.',
+    'staff.addHint': 'They log in by tapping their name and typing this PIN. Tell them the PIN in person.',
+    'staff.phoneOptional': 'Phone number (optional; Owners need one)',
     'staff.pinHint': 'This also unlocks the account and logs them out of every device.',
     'staff.setPin': 'Set new PIN',
     'staff.deactivateHint':
@@ -41,7 +42,8 @@ export const staff = defineMessages(
     'staff.monthMany': 'Mauzo {count} mwezi huu · {amount}',
     'staff.role': 'Cheo',
     'staff.pin': 'PIN',
-    'staff.addHint': 'Ataingia kwa namba hii ya simu na PIN. Mwambie PIN ana kwa ana.',
+    'staff.addHint': 'Ataingia kwa kugusa jina lake na kuweka PIN hii. Mwambie PIN ana kwa ana.',
+    'staff.phoneOptional': 'Namba ya simu (si lazima; Wamiliki wanahitaji)',
     'staff.pinHint': 'Hii pia inafungua akaunti na kumtoa kwenye kila kifaa.',
     'staff.setPin': 'Weka PIN mpya',
     'staff.deactivateHint':

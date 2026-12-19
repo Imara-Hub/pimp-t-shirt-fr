@@ -135,9 +135,11 @@ function StaffRow({ member, isMe, onSales, onEdit, onResetPin, onDeactivate, onR
                 </Badge>
               )}
             </HStack>
-            <Text fontSize="sm" color="fg.muted" whiteSpace="nowrap">
-              {formatPhone(member.phone)}
-            </Text>
+            {member.phone && (
+              <Text fontSize="sm" color="fg.muted" whiteSpace="nowrap">
+                {formatPhone(member.phone)}
+              </Text>
+            )}
           </Stack>
         </HStack>
       </Table.Cell>

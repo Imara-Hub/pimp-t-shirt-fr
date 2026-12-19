@@ -13,7 +13,7 @@ import { useAuth } from '@/lib/auth/auth-context';
 import { LOCK_AFTER_MS } from '@/lib/auth/idle-lock';
 import { readGraphQLError } from '@/lib/graphql/errors';
 import { useT } from '@/lib/i18n/i18n';
-import { loginSchema, type PinLength } from '@/lib/validation/auth';
+import { pinEntrySchema, type PinLength } from '@/lib/validation/auth';
 import { LoginDocument } from './documents';
 
 type Me = MeQuery['me'];
@@ -33,11 +33,11 @@ export function LockScreen({ me, onUnlocked, onSwitchUser }: { me: Me; onUnlocke
 
   async function unlock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsed = loginSchema.safeParse({ phone: me.phone, pin, pinLength });
+    const parsed = pinEntrySchema.safeParse({ pin, pinLength });
     if (!parsed.success) return setProblem(parsed.error.issues[0]?.message ?? null);
     setProblem(null);
     try {
-      const { data } = await login({ variables: { input: { phone: parsed.data.phone, pin: parsed.data.pin } } });
+      const { data } = await login({ variables: { input: { userId: me.id, pin: parsed.data.pin } } });
       if (!data) return;
       signIn({ userId: data.login.user.id, expiresAt: data.login.expiresAt });
       onUnlocked();

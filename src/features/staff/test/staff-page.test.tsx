@@ -90,7 +90,7 @@ describe('StaffPage', () => {
     await u.click(await screen.findByRole('button', { name: 'Add staff' }));
     const dialog = await screen.findByRole('dialog');
     await u.type(within(dialog).getByPlaceholderText('Full name'), 'Baraka');
-    await u.type(within(dialog).getByLabelText('Phone number'), '0687 654 321');
+    await u.type(within(dialog).getByLabelText('Phone number (optional; Owners need one)'), '0687 654 321');
     expect(within(dialog).getByRole('radio', { name: '4 digits' })).toBeDefined();
     await choose(u, 'Role', 'Manager', dialog);
     // A Manager's PIN has 6 digits: no 4-digit choice.
@@ -112,8 +112,28 @@ describe('StaffPage', () => {
     await u.click(within(dialog).getByRole('button', { name: 'Add staff' }));
 
     expect(await within(dialog).findByText('Enter a name')).toBeDefined();
-    expect(within(dialog).getByText('Phone number is required')).toBeDefined();
     expect(within(dialog).getByText('Enter all 4 digits of the PIN')).toBeDefined();
+    // Staff need no phone; an Owner does.
+    expect(within(dialog).queryByText(/phone/i, { selector: '[data-part=error-text]' })).toBeNull();
+    await choose(u, 'Role', 'Owner', dialog);
+    await u.click(within(dialog).getByRole('button', { name: 'Add staff' }));
+    expect(await within(dialog).findByText('An Owner needs a phone number: their recovery code goes with it.')).toBeDefined();
+  });
+
+  it('adds a cashier with no phone number', async () => {
+    const created = vi.fn(() => ({ data: { createUser: { ...CASHIER, id: 'u-5', name: 'Juma', phone: null } } }));
+    renderPage([
+      { request: { query: CreateStaffDocument, variables: { input: { name: 'Juma', phone: null, role: 'CASHIER', pin: '2468' } } }, result: created },
+    ]);
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: 'Add staff' }));
+    const dialog = await screen.findByRole('dialog');
+    await u.type(within(dialog).getByPlaceholderText('Full name'), 'Juma');
+    await u.click(within(dialog).getAllByLabelText(/^PIN digit /)[0]!);
+    await u.keyboard('2468');
+    await u.click(within(dialog).getByRole('button', { name: 'Add staff' }));
+
+    await waitFor(() => expect(created).toHaveBeenCalled());
   });
 
   it('shows a duplicate phone from the server under the phone field', async () => {
@@ -137,7 +157,7 @@ describe('StaffPage', () => {
     await u.click(await screen.findByRole('button', { name: 'Add staff' }));
     const dialog = await screen.findByRole('dialog');
     await u.type(within(dialog).getByPlaceholderText('Full name'), 'Baraka');
-    await u.type(within(dialog).getByLabelText('Phone number'), '712345678');
+    await u.type(within(dialog).getByLabelText('Phone number (optional; Owners need one)'), '712345678');
     await u.click(within(dialog).getAllByLabelText(/^PIN digit /)[0]!);
     await u.keyboard('2468');
     await u.click(within(dialog).getByRole('button', { name: 'Add staff' }));

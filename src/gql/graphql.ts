@@ -137,9 +137,10 @@ export type CreateSaleInput = {
 };
 
 export type CreateUserInput = {
+  /** Staff log in by tapping their name, so no two active accounts share one. */
   name: string;
-  /** Tanzanian mobile number, e.g. 0712345678. */
-  phone: string;
+  /** Tanzanian mobile number, e.g. 0712345678. Needed for Owners only. */
+  phone?: string | null | undefined;
   /** 4 or 6 digits; 6 for Owners and Managers. */
   pin: string;
   role: Role;
@@ -154,9 +155,9 @@ export type LogSpoilageInput = {
 };
 
 export type LoginInput = {
-  /** Tanzanian mobile number, e.g. 0712345678. */
-  phone: string;
   pin: string;
+  /** The account tapped on the login page (from loginNames). */
+  userId: string | number;
 };
 
 export type MovePrintJobInput = {
@@ -395,7 +396,7 @@ export type UpdateProductInput = {
   price?: number | null | undefined;
 };
 
-/** Only the fields you send are changed. Setting a new PIN also unlocks the account and logs the user out of every device. Owners and Managers need a 6-digit PIN, so making someone one needs a 6-digit PIN first. */
+/** Only the fields you send are changed. Setting a new PIN also unlocks the account and logs the user out of every device. Owners and Managers need a 6-digit PIN; someone made one while on 4 digits is reminded to choose 6. */
 export type UpdateUserInput = {
   active?: boolean | null | undefined;
   name?: string | null | undefined;
@@ -425,10 +426,15 @@ export type LoginMutationVariables = Exact<{
 
 export type LoginMutation = { login: { expiresAt: string, user: { id: string } } };
 
+export type LoginNamesQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type LoginNamesQuery = { loginNames: Array<{ id: string, name: string }> };
+
 export type MeQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MeQuery = { me: { id: string, name: string, phone: string, role: Role, mustChangePin: boolean, hasRecoveryCode: boolean } };
+export type MeQuery = { me: { id: string, name: string, phone: string | null, role: Role, mustChangePin: boolean, hasRecoveryCode: boolean } };
 
 export type SignUpOwnerMutationVariables = Exact<{
   input: SignUpOwnerInput;
@@ -697,19 +703,19 @@ export type CloseShiftMutationVariables = Exact<{
 
 export type CloseShiftMutation = { closeShift: { id: string, userName: string, status: ShiftStatus, openedAt: string, closedAt: string | null, closedByName: string | null, openingFloat: number, salesCount: number, refundsCount: number, expectedCash: number, countedCash: number | null, cashDifference: number | null, note: string | null, takings: Array<{ method: PaymentMethod, amount: number }> } };
 
-export type StaffFieldsFragment = { id: string, name: string, phone: string, role: Role, active: boolean, salesThisMonth: { count: number, total: number } | null };
+export type StaffFieldsFragment = { id: string, name: string, phone: string | null, role: Role, active: boolean, salesThisMonth: { count: number, total: number } | null };
 
 export type StaffQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type StaffQuery = { users: Array<{ id: string, name: string, phone: string, role: Role, active: boolean, salesThisMonth: { count: number, total: number } | null }> };
+export type StaffQuery = { users: Array<{ id: string, name: string, phone: string | null, role: Role, active: boolean, salesThisMonth: { count: number, total: number } | null }> };
 
 export type CreateStaffMutationVariables = Exact<{
   input: CreateUserInput;
 }>;
 
 
-export type CreateStaffMutation = { createUser: { id: string, name: string, phone: string, role: Role, active: boolean, salesThisMonth: { count: number, total: number } | null } };
+export type CreateStaffMutation = { createUser: { id: string, name: string, phone: string | null, role: Role, active: boolean, salesThisMonth: { count: number, total: number } | null } };
 
 export type UpdateStaffMutationVariables = Exact<{
   id: string | number;
@@ -717,7 +723,7 @@ export type UpdateStaffMutationVariables = Exact<{
 }>;
 
 
-export type UpdateStaffMutation = { updateUser: { id: string, name: string, phone: string, role: Role, active: boolean, salesThisMonth: { count: number, total: number } | null } };
+export type UpdateStaffMutation = { updateUser: { id: string, name: string, phone: string | null, role: Role, active: boolean, salesThisMonth: { count: number, total: number } | null } };
 
 export type DeactivateStaffMutationVariables = Exact<{
   id: string | number;
@@ -775,6 +781,7 @@ export const VariantFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind
 export const AuditLogDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AuditLog"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"filter"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"AuditLogFilter"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"offset"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"auditLog"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"filter"},"value":{"kind":"Variable","name":{"kind":"Name","value":"filter"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"offset"},"value":{"kind":"Variable","name":{"kind":"Name","value":"offset"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"items"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"actorName"}},{"kind":"Field","name":{"kind":"Name","value":"action"}},{"kind":"Field","name":{"kind":"Name","value":"entityType"}},{"kind":"Field","name":{"kind":"Name","value":"entityId"}},{"kind":"Field","name":{"kind":"Name","value":"changes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"field"}},{"kind":"Field","name":{"kind":"Name","value":"from"}},{"kind":"Field","name":{"kind":"Name","value":"to"}}]}},{"kind":"Field","name":{"kind":"Name","value":"reason"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"total"}}]}}]}}]} as unknown as DocumentNode<AuditLogQuery, AuditLogQueryVariables>;
 export const AuditNamesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AuditNames"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"users"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}},{"kind":"Field","name":{"kind":"Name","value":"products"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"includeInactive"},"value":{"kind":"BooleanValue","value":true}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"code"}}]}}]}}]} as unknown as DocumentNode<AuditNamesQuery, AuditNamesQueryVariables>;
 export const LoginDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"Login"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"LoginInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"login"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"user"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]}}]} as unknown as DocumentNode<LoginMutation, LoginMutationVariables>;
+export const LoginNamesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"LoginNames"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"loginNames"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}}]} as unknown as DocumentNode<LoginNamesQuery, LoginNamesQueryVariables>;
 export const MeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"Me"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"me"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"phone"}},{"kind":"Field","name":{"kind":"Name","value":"role"}},{"kind":"Field","name":{"kind":"Name","value":"mustChangePin"}},{"kind":"Field","name":{"kind":"Name","value":"hasRecoveryCode"}}]}}]}}]} as unknown as DocumentNode<MeQuery, MeQueryVariables>;
 export const SignUpOwnerDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SignUpOwner"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SignUpOwnerInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"signUpOwner"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"recoveryCode"}},{"kind":"Field","name":{"kind":"Name","value":"user"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]}}]} as unknown as DocumentNode<SignUpOwnerMutation, SignUpOwnerMutationVariables>;
 export const ChangeMyPinDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ChangeMyPin"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ChangeMyPinInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"changeMyPin"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"user"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"mustChangePin"}}]}}]}}]}}]} as unknown as DocumentNode<ChangeMyPinMutation, ChangeMyPinMutationVariables>;

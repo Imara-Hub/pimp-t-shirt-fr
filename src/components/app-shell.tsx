@@ -16,10 +16,9 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react';
-import { ChevronDown, Download, KeyRound, LockKeyhole, LogOut, Menu as MenuIcon } from 'lucide-react';
-import { usePathname } from 'next/navigation';
+import { ChevronDown, Download, KeyRound, LockKeyhole, LogOut, Menu as MenuIcon, Settings, ShieldCheck } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { ChangePinScreen } from '@/features/auth/change-pin-screen';
 import { MeDocument } from '@/features/auth/documents';
 import { LockScreen } from '@/features/auth/lock-screen';
 import { NewRecoveryCodeDialog } from '@/features/auth/new-recovery-code-dialog';
@@ -36,6 +35,7 @@ import { SHOP_TIME_ZONE } from '@/lib/time';
 import { ColorModeButton } from './color-mode-button';
 import { LanguageSwitch } from './language-switch';
 import { Logo } from './logo';
+import { Reminder } from './reminder';
 import { LowStockBell } from './low-stock-bell';
 import { NavLinks } from './nav-links';
 import { Tip } from './tip';
@@ -58,6 +58,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isOwner = me?.role === 'OWNER';
   const t = useT();
   const screen = useIdleLock(me !== undefined);
+  const pathname = usePathname();
+  const router = useRouter();
   useStartShift(me?.role);
 
   return (
@@ -109,6 +111,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <UserMenu
                   me={me}
                   onLock={screen.lock}
+                  onSettings={() => router.push('/settings')}
                   onRecoveryCode={isOwner ? () => setMakingCode(true) : undefined}
                   onSignOut={signOut}
                 />
@@ -117,14 +120,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Flex>
         </Box>
         <Container as="main" maxWidth="7xl" paddingX={{ base: '4', md: '8' }} paddingY={{ base: '6', md: '8' }}>
-          {me?.mustChangePin ? (
-            <ChangePinScreen onSignOut={signOut} />
-          ) : (
-            <>
-              {isOwner && !me.hasRecoveryCode && <RecoveryCodeReminder onMake={() => setMakingCode(true)} />}
-              {children}
-            </>
+          {me?.mustChangePin && pathname !== '/settings' && (
+            <Reminder
+              icon={<ShieldCheck />}
+              title={t('pin.reminderTitle')}
+              hint={t('pin.reminderHint')}
+              actionLabel={t('pin.reminderAction')}
+              onAction={() => router.push('/settings')}
+            />
           )}
+          {isOwner && !me.hasRecoveryCode && <RecoveryCodeReminder onMake={() => setMakingCode(true)} />}
+          {children}
         </Container>
       </Box>
 
@@ -236,11 +242,13 @@ function PageTitle() {
 function UserMenu({
   me,
   onLock,
+  onSettings,
   onRecoveryCode,
   onSignOut,
 }: {
   me: Me;
   onLock: () => void;
+  onSettings: () => void;
   /** Owners only. */
   onRecoveryCode: (() => void) | undefined;
   onSignOut: () => void;
@@ -291,9 +299,11 @@ function UserMenu({
                 <Text fontWeight="semibold" truncate>
                   {me.name}
                 </Text>
-                <Text fontSize="sm" color="fg.muted">
-                  {formatPhone(me.phone)}
-                </Text>
+                {me.phone && (
+                  <Text fontSize="sm" color="fg.muted">
+                    {formatPhone(me.phone)}
+                  </Text>
+                )}
                 <Badge size="sm" variant="subtle" colorPalette="brand" alignSelf="flex-start">
                   {t(`role.${me.role}`)}
                 </Badge>
@@ -308,6 +318,10 @@ function UserMenu({
                 {t('shell.installApp')}
               </Menu.Item>
             )}
+            <Menu.Item value="settings" borderRadius="lg" paddingY="2.5" cursor="pointer" onClick={onSettings}>
+              <Settings size={16} />
+              {t('nav.settings')}
+            </Menu.Item>
             <Menu.Item value="lock" borderRadius="lg" paddingY="2.5" cursor="pointer" onClick={onLock}>
               <LockKeyhole size={16} />
               {t('lock.now')}

@@ -88,14 +88,15 @@ export function TextField({ label, value, onChange, error, placeholder, name }: 
 
 /** Tanzanian phone number, typed after a fixed +255. */
 export function PhoneField({
+  label,
   value,
   onChange,
   error,
   autoComplete = 'username',
-}: Omit<FieldProps, 'label'> & { autoComplete?: 'username' | 'off' }) {
+}: Omit<FieldProps, 'label'> & { label?: string; autoComplete?: 'username' | 'off' }) {
   const t = useT();
   return (
-    <FieldShell label={t('field.phone')} error={error}>
+    <FieldShell label={label ?? t('field.phone')} error={error}>
       <InputGroup startElement={<Prefix icon={Phone}>+255</Prefix>} startElementProps={{ paddingStart: '4' }}>
         <Input
           {...INPUT_PROPS}
