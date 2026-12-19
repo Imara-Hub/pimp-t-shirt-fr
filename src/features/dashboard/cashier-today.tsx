@@ -1,10 +1,9 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
-import { Skeleton, Text } from '@chakra-ui/react';
+import { HStack, Skeleton, Stack, Text } from '@chakra-ui/react';
 import { Wallet } from 'lucide-react';
 import { ErrorAlert } from '@/components/error-alert';
-import { Panel } from '@/components/panel';
 import { MyShiftDocument } from '@/features/shifts/documents';
 import { ShiftSummary } from '@/features/shifts/shift-parts';
 import { readGraphQLError } from '@/lib/graphql/errors';
@@ -15,16 +14,24 @@ export function CashierToday() {
   const { data, error } = useQuery(MyShiftDocument, { fetchPolicy: 'cache-and-network' });
   const t = useT();
   return (
-    <Panel title={t('dash.myDay')} description={t('dash.myDayNote')} icon={Wallet}>
+    <Stack gap="2.5">
+      <HStack gap="2" color="fg.muted">
+        <Wallet size={16} />
+        <Text fontWeight="semibold" color="fg">
+          {t('dash.myDay')}
+        </Text>
+      </HStack>
       {error ? (
         <ErrorAlert message={readGraphQLError(error).message} />
       ) : !data ? (
-        <Skeleton height="32" borderRadius="xl" />
+        <Skeleton height="16" borderRadius="xl" />
       ) : data.myShift ? (
         <ShiftSummary shift={data.myShift} />
       ) : (
-        <Text color="fg.muted">{t('dash.dayNotStarted')}</Text>
+        <Text color="fg.muted" borderWidth="1px" borderColor="border.muted" borderRadius="xl" background="bg" paddingX="4" paddingY="3">
+          {t('dash.dayNotStarted')}
+        </Text>
       )}
-    </Panel>
+    </Stack>
   );
 }

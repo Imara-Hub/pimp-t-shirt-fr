@@ -1,9 +1,9 @@
 'use client';
 
 import { useMutation } from '@apollo/client/react';
-import { SimpleGrid, Table } from '@chakra-ui/react';
+import { Text } from '@chakra-ui/react';
 import { useState } from 'react';
-import { FigureRows, NoWrapCell, TableView } from '@/components/data-table';
+import { FigureStrip, type StripFigure } from '@/components/figure-strip';
 import { FormDialog } from '@/components/form-dialog';
 import { MoneyField, TextField } from '@/components/form/fields';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
@@ -15,61 +15,36 @@ import { DifferenceBadge } from './difference-badge';
 import { differenceLabel, usedTakings, type Shift } from './shift';
 import { notifySaved } from '@/components/toaster';
 
+/** Cashier's-day bar: two figures a line on phones, as many as fit on wider screens. */
+const STRIP_COLUMNS = { base: 'repeat(2, minmax(0, 1fr))', md: 'repeat(auto-fit, minmax(150px, 1fr))' } as const;
+
 /**
- * What a shift has taken so far, as two tables side by side (one under the other on phones): the drawer (when it
- * opened, the sales, the cash it should hold, and the count once made), and the money taken by payment method.
+ * What a shift has taken so far, as one slim bar: when it opened today (the day opens by itself each morning), the sales, the cash the drawer should hold, the
+ * money by payment method and its total, and the count with over or short once made.
  */
 export function ShiftSummary({ shift }: { shift: Shift }) {
   const takings = usedTakings(shift);
   const total = takings.reduce((sum, taking) => sum + taking.amount, 0);
   const t = useT();
   const dates = useDates();
-  return (
-    <SimpleGrid columns={{ base: 1, md: 2 }} gap={{ base: '4', md: '8' }} alignItems="start">
-      <TableView columns={[{ label: t('myShift.drawer') }, { label: t('myShift.soFar'), numeric: true }]}>
-        <FigureRows
-          rows={[
-            { label: t('myShift.opened'), value: dates.time(shift.openedAt) },
-            { label: t('myShift.sales'), value: String(shift.salesCount) },
-            { label: t('myShift.expected'), value: formatMoney(shift.expectedCash), strong: true },
-            ...(shift.countedCash === null ? [] : [{ label: t('myShift.countedRow'), value: formatMoney(shift.countedCash) }]),
-          ]}
-        />
-        {shift.cashDifference !== null && shift.countedCash !== null && (
-          <Table.Row>
-            <Table.Cell>{t('col.overShort')}</Table.Cell>
-            <Table.Cell textAlign="end">
-              <DifferenceBadge difference={shift.cashDifference} />
-            </Table.Cell>
-          </Table.Row>
-        )}
-      </TableView>
-      <TableView
-        columns={[
-          { label: shift.refundsCount > 0 ? t('myShift.takenLessRefunds') : t('myShift.taken') },
-          { label: t('col.amount'), numeric: true },
-        ]}
-      >
-        {takings.length === 0 ? (
-          <Table.Row>
-            <Table.Cell colSpan={2} color="fg.muted">
-              {t('myShift.nothing')}
-            </Table.Cell>
-          </Table.Row>
-        ) : (
-          <>
-            {takings.map((taking) => (
-              <Table.Row key={taking.method} data-testid="shift-taking">
-                <Table.Cell>{t(`payment.${taking.method}`)}</Table.Cell>
-                <NoWrapCell textAlign="end">{formatMoney(taking.amount)}</NoWrapCell>
-              </Table.Row>
-            ))}
-            <FigureRows rows={[{ label: t('myShift.total'), value: formatMoney(total), strong: true }]} />
-          </>
-        )}
-      </TableView>
-    </SimpleGrid>
-  );
+  const figures: StripFigure[] = [
+    { key: 'opened', label: t('myShift.opened'), value: dates.clock(shift.openedAt) },
+    { key: 'sales', label: t('myShift.sales'), value: String(shift.salesCount) },
+    { key: 'expected', label: t('myShift.expected'), value: formatMoney(shift.expectedCash) },
+    ...(takings.length === 0
+      ? [{ key: 'taken', label: t('myShift.taken'), value: <Text as="span" fontWeight="normal" color="fg.muted">{t('myShift.nothing')}</Text> }]
+      : [
+          ...takings.map((taking) => ({ key: taking.method, label: t(`payment.${taking.method}`), value: formatMoney(taking.amount), testId: 'shift-taking' })),
+          { key: 'total', label: shift.refundsCount > 0 ? t('myShift.takenLessRefunds') : t('myShift.total'), value: formatMoney(total) },
+        ]),
+    ...(shift.countedCash === null || shift.cashDifference === null
+      ? []
+      : [
+          { key: 'counted', label: t('myShift.countedRow'), value: formatMoney(shift.countedCash) },
+          { key: 'difference', label: t('col.overShort'), value: <DifferenceBadge difference={shift.cashDifference} /> },
+        ]),
+  ];
+  return <FigureStrip figures={figures} templateColumns={STRIP_COLUMNS} testId="shift-summary" />;
 }
 
 const CLOSE_FIELDS = ['countedCash', 'note'] as const;

@@ -17,6 +17,7 @@ import { LowStockDocument } from '@/features/stock/documents';
 import { stockLevel } from '@/features/stock/stock';
 import { BarList, HourColumns } from './charts';
 import { busyHours } from './summary';
+import { FigureStrip } from '@/components/figure-strip';
 
 type Today = DashboardTodayQuery['report'] | undefined;
 
@@ -39,29 +40,16 @@ export function ViewAll({ href, children }: { href: AppPath; children: string })
 export function TodayHighlights({ today }: { today: Today }) {
   const t = useT();
   const figures = [
-    { label: t('dash.biggestSale'), value: today && formatMoney(today.biggestSale) },
-    { label: t('dash.shirtsToday'), value: today?.shirtsSold.toString() },
+    { key: 'biggest', label: t('dash.biggestSale'), value: today && formatMoney(today.biggestSale) },
+    { key: 'shirts', label: t('dash.shirtsToday'), value: today?.shirtsSold.toString() },
   ];
   return (
-    <HStack
-      gap="0"
+    <FigureStrip
+      figures={figures}
+      templateColumns="repeat(2, auto)"
       alignSelf={{ base: 'stretch', md: 'flex-start' }}
-      borderWidth="1px"
-      borderColor="border.muted"
-      borderRadius="xl"
-      background="bg"
-      boxShadow="xs"
-      data-testid="today-highlights"
-    >
-      {figures.map((figure, index) => (
-        <Stack key={figure.label} gap="0.5" paddingX="4" paddingY="2.5" flex="1" borderStartWidth={index > 0 ? '1px' : '0'} borderColor="border.muted">
-          <Text fontSize="2xs" fontWeight="semibold" color="fg.muted" textTransform="uppercase" letterSpacing="0.04em" whiteSpace="nowrap">
-            {figure.label}
-          </Text>
-          {figure.value === undefined ? <Skeleton height="5" width="20" /> : <Text fontWeight="bold">{figure.value}</Text>}
-        </Stack>
-      ))}
-    </HStack>
+      testId="today-highlights"
+    />
   );
 }
 
