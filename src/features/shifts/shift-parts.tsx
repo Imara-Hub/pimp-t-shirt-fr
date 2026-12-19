@@ -1,8 +1,9 @@
 'use client';
 
 import { useMutation } from '@apollo/client/react';
-import { Flex, SimpleGrid, Stack, Text } from '@chakra-ui/react';
+import { SimpleGrid, Table } from '@chakra-ui/react';
 import { useState } from 'react';
+import { FigureRows, NoWrapCell, TableView } from '@/components/data-table';
 import { FormDialog } from '@/components/form-dialog';
 import { MoneyField, TextField } from '@/components/form/fields';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
@@ -14,54 +15,60 @@ import { DifferenceBadge } from './difference-badge';
 import { differenceLabel, usedTakings, type Shift } from './shift';
 import { notifySaved } from '@/components/toaster';
 
-/** One figure in the shift summary. */
-function Figure({ label, value }: { label: string; value: string }) {
-  return (
-    <Stack gap="0.5">
-      <Text fontSize="sm" color="fg.muted">
-        {label}
-      </Text>
-      <Text fontWeight="bold" fontSize="lg">
-        {value}
-      </Text>
-    </Stack>
-  );
-}
-
-/** What a shift has taken so far, and the cash the drawer should hold. */
+/**
+ * What a shift has taken so far, as two tables side by side (one under the other on phones): the drawer (when it
+ * opened, the sales, the cash it should hold, and the count once made), and the money taken by payment method.
+ */
 export function ShiftSummary({ shift }: { shift: Shift }) {
   const takings = usedTakings(shift);
+  const total = takings.reduce((sum, taking) => sum + taking.amount, 0);
   const t = useT();
   const dates = useDates();
   return (
-    <Stack gap="5">
-      <SimpleGrid columns={{ base: 2, md: 3 }} gap="5">
-        <Figure label={t('myShift.opened')} value={dates.time(shift.openedAt)} />
-        <Figure label={t('myShift.sales')} value={String(shift.salesCount)} />
-        <Figure label={t('myShift.expected')} value={formatMoney(shift.expectedCash)} />
-      </SimpleGrid>
-      <Stack gap="2">
-        <Text fontWeight="semibold">{shift.refundsCount > 0 ? t('myShift.takenLessRefunds') : t('myShift.taken')}</Text>
-        {takings.length === 0 ? (
-          <Text color="fg.muted" fontSize="sm">
-            {t('myShift.nothing')}
-          </Text>
-        ) : (
-          takings.map((taking) => (
-            <Flex key={taking.method} justifyContent="space-between" data-testid="shift-taking">
-              <Text>{t(`payment.${taking.method}`)}</Text>
-              <Text fontWeight="semibold">{formatMoney(taking.amount)}</Text>
-            </Flex>
-          ))
+    <SimpleGrid columns={{ base: 1, md: 2 }} gap={{ base: '4', md: '8' }} alignItems="start">
+      <TableView columns={[{ label: t('myShift.drawer') }, { label: t('myShift.soFar'), numeric: true }]}>
+        <FigureRows
+          rows={[
+            { label: t('myShift.opened'), value: dates.time(shift.openedAt) },
+            { label: t('myShift.sales'), value: String(shift.salesCount) },
+            { label: t('myShift.expected'), value: formatMoney(shift.expectedCash), strong: true },
+            ...(shift.countedCash === null ? [] : [{ label: t('myShift.countedRow'), value: formatMoney(shift.countedCash) }]),
+          ]}
+        />
+        {shift.cashDifference !== null && shift.countedCash !== null && (
+          <Table.Row>
+            <Table.Cell>{t('col.overShort')}</Table.Cell>
+            <Table.Cell textAlign="end">
+              <DifferenceBadge difference={shift.cashDifference} />
+            </Table.Cell>
+          </Table.Row>
         )}
-      </Stack>
-      {shift.countedCash !== null && shift.cashDifference !== null && (
-        <Flex gap="3" alignItems="center" flexWrap="wrap">
-          <Text>{t('myShift.counted', { amount: formatMoney(shift.countedCash) })}</Text>
-          <DifferenceBadge difference={shift.cashDifference} />
-        </Flex>
-      )}
-    </Stack>
+      </TableView>
+      <TableView
+        columns={[
+          { label: shift.refundsCount > 0 ? t('myShift.takenLessRefunds') : t('myShift.taken') },
+          { label: t('col.amount'), numeric: true },
+        ]}
+      >
+        {takings.length === 0 ? (
+          <Table.Row>
+            <Table.Cell colSpan={2} color="fg.muted">
+              {t('myShift.nothing')}
+            </Table.Cell>
+          </Table.Row>
+        ) : (
+          <>
+            {takings.map((taking) => (
+              <Table.Row key={taking.method} data-testid="shift-taking">
+                <Table.Cell>{t(`payment.${taking.method}`)}</Table.Cell>
+                <NoWrapCell textAlign="end">{formatMoney(taking.amount)}</NoWrapCell>
+              </Table.Row>
+            ))}
+            <FigureRows rows={[{ label: t('myShift.total'), value: formatMoney(total), strong: true }]} />
+          </>
+        )}
+      </TableView>
+    </SimpleGrid>
   );
 }
 
