@@ -5,6 +5,8 @@ import { COLOR_MODE_KEY } from './color-mode-key';
 
 export type ColorMode = 'light' | 'dark';
 
+/** A year: the choice outlasts closing the browser. */
+const KEEP_SECONDS = 60 * 60 * 24 * 365;
 
 const listeners = new Set<() => void>();
 
@@ -22,11 +24,7 @@ export function setColorMode(mode: ColorMode): void {
   const root = document.documentElement;
   root.classList.toggle('dark', mode === 'dark');
   root.style.colorScheme = mode;
-  try {
-    localStorage.setItem(COLOR_MODE_KEY, mode);
-  } catch {
-    // Private browsing may refuse storage; the mode still applies until the page is closed.
-  }
+  document.cookie = `${COLOR_MODE_KEY}=${mode}; path=/; max-age=${KEEP_SECONDS}; samesite=lax`;
   listeners.forEach((listener) => listener());
 }
 

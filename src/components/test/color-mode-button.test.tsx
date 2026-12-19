@@ -7,7 +7,7 @@ import { ColorModeButton } from '../color-mode-button';
 
 afterEach(() => {
   document.documentElement.classList.remove('dark');
-  localStorage.clear();
+  document.cookie = `${COLOR_MODE_KEY}=; path=/; max-age=0`;
 });
 
 describe('ColorModeButton', () => {
@@ -15,10 +15,10 @@ describe('ColorModeButton', () => {
     renderWithProviders(<ColorModeButton />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Dark mode' }));
     expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(localStorage.getItem(COLOR_MODE_KEY)).toBe('dark');
+    expect(document.cookie).toContain(`${COLOR_MODE_KEY}=dark`);
 
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Light mode' }));
     expect(document.documentElement.classList.contains('dark')).toBe(false);
-    expect(localStorage.getItem(COLOR_MODE_KEY)).toBe('light');
+    expect(document.cookie).toContain(`${COLOR_MODE_KEY}=light`);
   });
 });

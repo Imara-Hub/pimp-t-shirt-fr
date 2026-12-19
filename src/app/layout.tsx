@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import { COLOR_MODE_KEY } from '@/lib/color-mode-key';
 import { Providers } from './providers';
@@ -14,17 +15,13 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: '#2563eb' };
 
-/** Applies the mode saved on this device; light when nothing is saved (or storage is refused). */
-const COLOR_MODE_SCRIPT = `try{if(localStorage.getItem('${COLOR_MODE_KEY}')==='dark'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark'}}catch(e){}`;
-
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // The mode saved on this device comes with the request, so the page is drawn dark from the start: no white flash,
+  // and no script in the page to set it.
+  const dark = (await cookies()).get(COLOR_MODE_KEY)?.value === 'dark';
   return (
-    // The script sets the `dark` class before first paint, so a dark-mode device never flashes white; React is told
-    // the class on <html> is expected to differ from the server's.
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: COLOR_MODE_SCRIPT }} />
-      </head>
+    // The switch changes the class on <html> in the browser; React is told it may differ from what was sent.
+    <html lang="en" className={dark ? 'dark' : undefined} style={{ colorScheme: dark ? 'dark' : 'light' }} suppressHydrationWarning>
       <body>
         <Providers>{children}</Providers>
       </body>
