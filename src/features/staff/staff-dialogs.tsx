@@ -13,6 +13,7 @@ import { ROLES } from '@/lib/roles';
 import type { PinLength } from '@/lib/validation/auth';
 import { newPinSchema, newStaffSchema, staffDetailsSchema, type StaffDetailsValues } from '@/lib/validation/staff';
 import { CreateStaffDocument, DeactivateStaffDocument, StaffDocument, UpdateStaffDocument } from './documents';
+import { notifySaved } from '@/components/toaster';
 
 export type StaffMember = StaffQuery['users'][number];
 
@@ -96,7 +97,10 @@ export function AddStaffDialog({ onClose }: { onClose: () => void }) {
     const parsed = newStaffSchema.safeParse(values);
     if (!parsed.success) return errors.showInvalid(parsed.error);
     const { name, phone, role, pin } = parsed.data;
-    if (await errors.attempt(() => createStaff({ variables: { input: { name, phone, role, pin } } }))) onClose();
+    if (await errors.attempt(() => createStaff({ variables: { input: { name, phone, role, pin } } }))) {
+      notifySaved(t('toast.added', { name }));
+      onClose();
+    }
   }
 
   return (
@@ -126,7 +130,10 @@ export function EditStaffDialog({ member, onClose }: { member: StaffMember; onCl
   async function submit() {
     const parsed = staffDetailsSchema.safeParse(values);
     if (!parsed.success) return errors.showInvalid(parsed.error);
-    if (await errors.attempt(() => updateStaff({ variables: { id: member.id, input: parsed.data } }))) onClose();
+    if (await errors.attempt(() => updateStaff({ variables: { id: member.id, input: parsed.data } }))) {
+      notifySaved(t('toast.saved', { name: parsed.data.name }));
+      onClose();
+    }
   }
 
   return (
@@ -155,7 +162,10 @@ export function ResetPinDialog({ member, onClose }: { member: StaffMember; onClo
     const parsed = newPinSchema.safeParse(values);
     if (!parsed.success) return errors.showInvalid(parsed.error);
     const { pin } = parsed.data;
-    if (await errors.attempt(() => updateStaff({ variables: { id: member.id, input: { pin } } }))) onClose();
+    if (await errors.attempt(() => updateStaff({ variables: { id: member.id, input: { pin } } }))) {
+      notifySaved(t('toast.newPin', { name: member.name }));
+      onClose();
+    }
   }
 
   return (
@@ -181,7 +191,10 @@ export function DeactivateStaffDialog({ member, onClose }: { member: StaffMember
   const t = useT();
 
   async function submit() {
-    if (await errors.attempt(() => deactivate({ variables: { id: member.id } }))) onClose();
+    if (await errors.attempt(() => deactivate({ variables: { id: member.id } }))) {
+      notifySaved(t('toast.deactivated', { name: member.name }));
+      onClose();
+    }
   }
 
   return (

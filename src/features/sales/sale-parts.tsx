@@ -15,6 +15,7 @@ import { useDates, useT } from '@/lib/i18n/i18n';
 import { reasonSchema } from '@/lib/validation/reason';
 import type { Sale } from './cart';
 import { RefundSaleDocument, SalesSummaryDocument } from './documents';
+import { notifySaved } from '@/components/toaster';
 
 /** "Completed" or "Refunded" as a badge. */
 export function SaleStatusBadge({ sale }: { sale: Sale }) {
@@ -132,7 +133,10 @@ function RefundDialog({ sale, onClose, onRefunded }: { sale: Sale; onClose: () =
   async function submit() {
     const parsed = reasonSchema.safeParse({ reason });
     if (!parsed.success) return errors.showInvalid(parsed.error);
-    if (await errors.attempt(() => refund({ variables: { id: sale.id, input: parsed.data } }))) onRefunded();
+    if (await errors.attempt(() => refund({ variables: { id: sale.id, input: parsed.data } }))) {
+      notifySaved(t('toast.refunded', { number: sale.number }));
+      onRefunded();
+    }
   }
 
   return (

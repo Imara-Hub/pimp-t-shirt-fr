@@ -3,6 +3,7 @@ import { GraphQLError } from 'graphql';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { Toaster, toaster } from '@/components/toaster';
 import { renderWithProviders } from '@/test/render';
 import { CustomersPage } from '../customers-page';
 import { CreateCustomerDocument, CustomerSummaryDocument, CustomersDocument, UpdateCustomerDocument } from '../documents';
@@ -57,16 +58,22 @@ describe('CustomersPage', () => {
     expect(await screen.findByText('Nobody matches')).toBeDefined();
   });
 
-  it('adds a customer and shows the list again from the top', async () => {
+  it('adds a customer, says so, and shows the list again from the top', async () => {
     const created = vi.fn(() => ({ data: { createCustomer: NEEMA } }));
-    renderWithProviders(<CustomersPage />, [
+    renderWithProviders(
+      <>
+        <CustomersPage />
+        <Toaster />
+      </>,
+      [
       listMock(null, []),
       {
         request: { query: CreateCustomerDocument, variables: { input: { name: 'Neema Mushi', phone: '+255712345678', note: '' } } },
         result: created,
       },
       listMock(null, [NEEMA]),
-    ]);
+      ],
+    );
     expect(await screen.findByText('No customers yet')).toBeDefined();
     const u = user();
     await u.click(screen.getByRole('button', { name: 'Add customer' }));
@@ -77,7 +84,9 @@ describe('CustomersPage', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(created).toHaveBeenCalled();
-    expect(await screen.findByText('Neema Mushi')).toBeDefined();
+    expect((await screen.findByTestId('toast')).textContent).toContain('Neema Mushi added');
+    expect(await screen.findByTestId('customer-row')).toBeDefined();
+    toaster.remove();
   });
 
   it('shows who already has the number', async () => {

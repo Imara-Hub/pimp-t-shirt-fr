@@ -6,8 +6,12 @@ import type { NextConfig } from 'next';
  */
 const apiUrl = process.env.API_URL ?? 'http://localhost:4000';
 
+/** Names this build, so the service worker of a new build replaces the old one (see AppUpdater). */
+const buildId = process.env.BUILD_ID ?? new Date().toISOString();
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  env: { NEXT_PUBLIC_BUILD_ID: buildId },
   // A separate build folder (e.g. NEXT_DIST_DIR=.next-e2e) lets a test build run beside `yarn dev` without
   // rewriting the files the dev server is using.
   distDir: process.env.NEXT_DIST_DIR || '.next',

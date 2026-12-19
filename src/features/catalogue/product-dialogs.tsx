@@ -10,6 +10,7 @@ import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { useT } from '@/lib/i18n/i18n';
 import { PRODUCT_TYPES, productSchema, type ProductValues } from '@/lib/validation/catalogue';
 import { CreateProductDocument, ProductsDocument, UpdateProductDocument } from './documents';
+import { notifySaved } from '@/components/toaster';
 
 export type Product = ProductsQuery['products'][number];
 
@@ -41,7 +42,9 @@ export function ProductDialog({ product, onClose }: { product?: Product; onClose
         ? updateProduct({ variables: { id: product.id, input: details } })
         : createProduct({ variables: { input: { ...details, type } } }),
     );
-    if (saved) onClose();
+    if (!saved) return;
+    notifySaved(t(product ? 'toast.saved' : 'toast.added', { name: details.name }));
+    onClose();
   }
 
   return (
@@ -106,7 +109,10 @@ export function DeactivateProductDialog({ product, onClose }: { product: Product
   const t = useT();
 
   async function submit() {
-    if (await errors.attempt(() => updateProduct({ variables: { id: product.id, input: { active: false } } }))) onClose();
+    if (await errors.attempt(() => updateProduct({ variables: { id: product.id, input: { active: false } } }))) {
+      notifySaved(t('toast.deactivated', { name: product.name }));
+      onClose();
+    }
   }
 
   return (

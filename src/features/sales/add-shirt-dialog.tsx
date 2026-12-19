@@ -11,6 +11,7 @@ import { useT } from '@/lib/i18n/i18n';
 import { formatMoney } from '@/lib/money';
 import { SIZES } from '@/lib/validation/catalogue';
 import { leftToAdd, type CartLine } from './cart';
+import { Tip } from '@/components/tip';
 
 interface AddShirtDialogProps {
   /** Every shirt as the server last sent it. */
@@ -128,15 +129,19 @@ export function AddShirtDialog({ stock, cart, onAdd, onClose }: AddShirtDialogPr
           {variant && (
             <Choice label={t('add.howMany')}>
               <HStack gap="3">
-                <IconButton size="lg" variant="outline" aria-label={t('add.fewer')} disabled={count <= 1} onClick={() => setQuantity(count - 1)}>
-                  <Minus />
-                </IconButton>
+                <Tip label={t('add.fewer')}>
+                  <IconButton size="lg" variant="outline" aria-label={t('add.fewer')} disabled={count <= 1} onClick={() => setQuantity(count - 1)}>
+                    <Minus />
+                  </IconButton>
+                </Tip>
                 <Text minWidth="8" textAlign="center" fontSize="2xl" fontWeight="bold" data-testid="add-shirt-quantity">
                   {count}
                 </Text>
-                <IconButton size="lg" variant="outline" aria-label={t('add.more')} disabled={count >= left} onClick={() => setQuantity(count + 1)}>
-                  <Plus />
-                </IconButton>
+                <Tip label={t('add.more')}>
+                  <IconButton size="lg" variant="outline" aria-label={t('add.more')} disabled={count >= left} onClick={() => setQuantity(count + 1)}>
+                    <Plus />
+                  </IconButton>
+                </Tip>
               </HStack>
             </Choice>
           )}

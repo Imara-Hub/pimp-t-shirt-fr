@@ -10,6 +10,7 @@ import { useT } from '@/lib/i18n/i18n';
 import { localPhone } from '@/lib/phone';
 import { customerSchema, type CustomerValues } from '@/lib/validation/customer';
 import { CreateCustomerDocument, UpdateCustomerDocument } from './documents';
+import { notifySaved } from '@/components/toaster';
 
 export type Customer = CustomerFieldsFragment;
 
@@ -45,6 +46,7 @@ export function CustomerDialog({ customer, onAdded, onClose }: CustomerDialogPro
       else added = (await create({ variables: { input } })).data?.createCustomer;
     });
     if (!saved) return;
+    notifySaved(t(customer ? 'toast.saved' : 'toast.added', { name: input.name }));
     if (!customer && added) onAdded(added);
     onClose();
   }

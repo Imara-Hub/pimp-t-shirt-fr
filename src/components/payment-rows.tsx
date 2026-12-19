@@ -5,6 +5,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { MoneyField, SelectField, TextField } from '@/components/form/fields';
 import { useMessage, useT } from '@/lib/i18n/i18n';
 import { CASH_ROW, hasReference, PAYMENT_METHODS, type PaymentRow } from '@/lib/payments';
+import { Tip } from './tip';
 
 interface PaymentRowsProps {
   rows: PaymentRow[];
@@ -44,14 +45,16 @@ export function PaymentRows({ rows, onChange, singlePaysAll = false, error }: Pa
               />
             </Box>
             {rows.length > 1 && (
-              <IconButton
-                variant="ghost"
-                size="xl"
-                aria-label={t('payment.removeRow', { index: index + 1 })}
-                onClick={() => onChange(rows.filter((_, i) => i !== index))}
-              >
-                <Trash2 />
-              </IconButton>
+              <Tip label={t('payment.removeRow', { index: index + 1 })}>
+                <IconButton
+                  variant="ghost"
+                  size="xl"
+                  aria-label={t('payment.removeRow', { index: index + 1 })}
+                  onClick={() => onChange(rows.filter((_, i) => i !== index))}
+                >
+                  <Trash2 />
+                </IconButton>
+              </Tip>
             )}
           </HStack>
           {showAmounts && <MoneyField label={t('payment.amount')} value={row.amount} onChange={(amount) => update(index, { amount })} />}

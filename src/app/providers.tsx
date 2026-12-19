@@ -3,6 +3,9 @@
 import { ApolloProvider } from '@apollo/client/react';
 import { ChakraProvider } from '@chakra-ui/react';
 import { useMemo, type ReactNode } from 'react';
+import { AppUpdater } from '@/components/app-updater';
+import { NetworkStatus } from '@/components/network-status';
+import { Toaster } from '@/components/toaster';
 import { createApolloClient } from '@/lib/apollo/client';
 import { system } from '@/theme/system';
 import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
@@ -13,6 +16,9 @@ export function Providers({ children }: { children: ReactNode }) {
       <AuthProvider>
         <GraphQLProvider>{children}</GraphQLProvider>
       </AuthProvider>
+      <NetworkStatus />
+      <Toaster />
+      <AppUpdater />
     </ChakraProvider>
   );
 }

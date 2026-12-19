@@ -9,6 +9,7 @@ import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { useT } from '@/lib/i18n/i18n';
 import { feesSchema } from '@/lib/validation/catalogue';
 import { PricingDocument, UpdateFeesDocument } from './documents';
+import { notifySaved } from '@/components/toaster';
 
 const FEE_FIELDS = ['designFee', 'rushFee'] as const;
 
@@ -21,7 +22,10 @@ export function FeesDialog({ designFee, rushFee, onClose }: { designFee: number;
   async function submit() {
     const parsed = feesSchema.safeParse(values);
     if (!parsed.success) return errors.showInvalid(parsed.error);
-    if (await errors.attempt(() => updateFees({ variables: { input: parsed.data } }))) onClose();
+    if (await errors.attempt(() => updateFees({ variables: { input: parsed.data } }))) {
+      notifySaved(t('toast.feesSaved'));
+      onClose();
+    }
   }
 
   return (

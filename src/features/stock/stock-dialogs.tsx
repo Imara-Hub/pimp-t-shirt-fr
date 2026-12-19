@@ -20,6 +20,7 @@ import {
 } from '@/lib/validation/stock';
 import { AdjustStockDocument, LowStockDocument, ReceiveStockDocument, StockDocument } from './documents';
 import { variantLabel, type Variant } from './stock';
+import { notifySaved } from '@/components/toaster';
 
 const RECEIVE_FIELDS = ['productId', 'colour', 'quantities', 'note'] as const;
 
@@ -48,7 +49,10 @@ export function ReceiveStockDialog({ productId, onClose }: { productId?: string;
   async function submit() {
     const parsed = receiveSchema.safeParse({ ...values, productId: chosenId });
     if (!parsed.success) return errors.showInvalid(parsed.error);
-    if (await errors.attempt(() => receive({ variables: { input: parsed.data } }))) onClose();
+    if (await errors.attempt(() => receive({ variables: { input: parsed.data } }))) {
+      notifySaved(t('toast.stockReceived'));
+      onClose();
+    }
   }
 
   return (
@@ -137,7 +141,10 @@ export function AdjustStockDialog({ variant, onClose }: { variant: Variant; onCl
     if (!parsed.success) return errors.showInvalid(parsed.error);
     // The change is worked out from the on-hand figure shown; the server refuses it if stock moved since.
     const input = { variantId: variant.id, ...parsed.data, ...(counting ? { expectedOnHand: variant.onHand } : {}) };
-    if (await errors.attempt(() => adjust({ variables: { input } }))) return onClose();
+    if (await errors.attempt(() => adjust({ variables: { input } }))) {
+      notifySaved(t('toast.stockAdjusted'));
+      return onClose();
+    }
     // Show the figure as it is now, so the count can be checked against it and saved again.
     await client.refetchQueries({ include: [StockDocument] });
   }

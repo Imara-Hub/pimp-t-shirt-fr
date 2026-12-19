@@ -20,6 +20,7 @@ import { reasonSchema } from '@/lib/validation/reason';
 import { LogSpoilageDocument, MovePrintJobDocument, PrintJobFieldsFragment as JobFragment, PrintJobsDocument } from './documents';
 import { StageBadges } from './stage-badges';
 import { canLogMisprint, NEXT_STAGE, sizesLabel } from './stages';
+import { notifySaved } from '@/components/toaster';
 
 export type PrintJob = PrintJobFieldsFragment;
 
@@ -231,7 +232,10 @@ function MisprintDialog({ job, onClose }: { job: PrintJob; onClose: () => void }
   async function submit() {
     const parsed = misprintSchema(job.sizes).safeParse(values);
     if (!parsed.success) return errors.showInvalid(parsed.error);
-    if (await errors.attempt(() => logSpoilage({ variables: { id: job.id, input: parsed.data } }))) onClose();
+    if (await errors.attempt(() => logSpoilage({ variables: { id: job.id, input: parsed.data } }))) {
+      notifySaved(t('toast.misprint'));
+      onClose();
+    }
   }
 
   return (

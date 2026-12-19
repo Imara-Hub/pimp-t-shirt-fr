@@ -33,6 +33,7 @@ import { CashReceived, PaymentChoice } from './checkout';
 import { CustomerPicker } from './customer-picker';
 import { CreateSaleDocument } from './documents';
 import { SaleDetails } from './sale-parts';
+import { Tip } from '@/components/tip';
 
 export function SellPage() {
   const t = useT();
@@ -260,27 +261,33 @@ function CartRow({ line, onQuantity }: { line: CartLine; onQuantity: (variant: V
         )}
       </Stack>
       <HStack gap="1" flexShrink={0}>
-        <IconButton size="sm" variant="outline" aria-label={t('sell.oneLess', { sku: variant.sku })} onClick={() => onQuantity(variant, quantity - 1)}>
-          <Minus />
-        </IconButton>
+        <Tip label={t('sell.oneLess', { sku: variant.sku })}>
+          <IconButton size="sm" variant="outline" aria-label={t('sell.oneLess', { sku: variant.sku })} onClick={() => onQuantity(variant, quantity - 1)}>
+            <Minus />
+          </IconButton>
+        </Tip>
         <Text minWidth="7" textAlign="center" fontWeight="bold">
           {quantity}
         </Text>
-        <IconButton
-          size="sm"
-          variant="outline"
-          aria-label={t('sell.oneMore', { sku: variant.sku })}
-          disabled={quantity >= variant.available}
-          onClick={() => onQuantity(variant, quantity + 1)}
-        >
-          <Plus />
-        </IconButton>
+        <Tip label={t('sell.oneMore', { sku: variant.sku })}>
+          <IconButton
+            size="sm"
+            variant="outline"
+            aria-label={t('sell.oneMore', { sku: variant.sku })}
+            disabled={quantity >= variant.available}
+            onClick={() => onQuantity(variant, quantity + 1)}
+          >
+            <Plus />
+          </IconButton>
+        </Tip>
         <Text minWidth="24" textAlign="right" fontWeight="bold">
           {formatMoney(variant.product.price * quantity)}
         </Text>
-        <IconButton size="sm" variant="ghost" colorPalette="red" aria-label={t('sell.remove', { sku: variant.sku })} onClick={() => onQuantity(variant, 0)}>
-          <Trash2 />
-        </IconButton>
+        <Tip label={t('sell.remove', { sku: variant.sku })}>
+          <IconButton size="sm" variant="ghost" colorPalette="red" aria-label={t('sell.remove', { sku: variant.sku })} onClick={() => onQuantity(variant, 0)}>
+            <Trash2 />
+          </IconButton>
+        </Tip>
       </HStack>
     </Flex>
   );

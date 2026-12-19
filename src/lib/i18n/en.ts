@@ -54,6 +54,11 @@ export const baseEn = {
   'shell.installApp': 'Install app',
   'shell.darkMode': 'Dark mode',
   'shell.lightMode': 'Light mode',
+  'shell.offline': 'No internet. Sales and changes cannot be saved until it is back.',
+  'shell.updateReady': 'A new version of the app is ready.',
+  'shell.update': 'Update',
+  'select.search': 'Search…',
+  'select.noMatch': 'Nothing matches',
   'shell.tagline': 'T-shirts & DTF printing',
   'auth.brandLine': 'Sell shirts, take print orders and keep the stock right, all in one place.',
 

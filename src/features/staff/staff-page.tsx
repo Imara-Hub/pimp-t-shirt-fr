@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery } from '@apollo/client/react';
-import { Avatar, Badge, Button, HStack, Table, Text } from '@chakra-ui/react';
+import { Avatar, Badge, Button, HStack, Stack, Table, Text } from '@chakra-ui/react';
 import { KeyRound, Pencil, Printer, Receipt, ShoppingCart, UserCheck, UserMinus, UserPlus, Users } from 'lucide-react';
 import { useState } from 'react';
 import { DataTable, LoadingRows, NoWrapCell, RowButton } from '@/components/data-table';
@@ -23,6 +23,7 @@ import {
   type StaffMember,
 } from './staff-dialogs';
 import { monthSalesLabel, StaffSalesDialog } from './staff-sales-dialog';
+import { notifySaved } from '@/components/toaster';
 
 type OpenDialog = { kind: 'edit' | 'pin' | 'deactivate' | 'sales'; member: StaffMember } | null;
 
@@ -39,6 +40,7 @@ export function StaffPage() {
     setActionError(null);
     try {
       await updateStaff({ variables: { id: member.id, input: { active: true } } });
+      notifySaved(t('toast.reactivated', { name: member.name }));
     } catch (failure) {
       setActionError(readGraphQLError(failure).message);
     }
@@ -68,7 +70,6 @@ export function StaffPage() {
         description={t('table.staffNote')}
         columns={[
           { label: t('common.name') },
-          { label: t('col.phone') },
           { label: t('col.role') },
           { label: t('col.monthSales') },
           { label: t('common.status') },
@@ -122,17 +123,24 @@ function StaffRow({ member, isMe, onSales, onEdit, onResetPin, onDeactivate, onR
           <Avatar.Root size="sm">
             <Avatar.Fallback name={member.name} />
           </Avatar.Root>
-          <Text fontWeight="semibold" whiteSpace="nowrap">
-            {member.name}
-          </Text>
-          {isMe && (
-            <Badge size="sm" variant="outline">
-              {t('staff.you')}
-            </Badge>
-          )}
+          {/* The phone sits under the name, which keeps the row's buttons in view on a laptop. */}
+          <Stack gap="0">
+            <HStack gap="2">
+              <Text fontWeight="semibold" whiteSpace="nowrap">
+                {member.name}
+              </Text>
+              {isMe && (
+                <Badge size="sm" variant="outline">
+                  {t('staff.you')}
+                </Badge>
+              )}
+            </HStack>
+            <Text fontSize="sm" color="fg.muted" whiteSpace="nowrap">
+              {formatPhone(member.phone)}
+            </Text>
+          </Stack>
         </HStack>
       </Table.Cell>
-      <NoWrapCell>{formatPhone(member.phone)}</NoWrapCell>
       <Table.Cell>
         <Badge size="sm" variant="subtle" colorPalette={member.role === 'OWNER' ? 'brand' : 'gray'}>
           {t(`role.${member.role}`)}

@@ -10,6 +10,7 @@ import { CustomersDocument } from '@/features/customers/documents';
 import { formatPhone } from '@/lib/phone';
 import { useT } from '@/lib/i18n/i18n';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
+import { Tip } from '@/components/tip';
 
 const SUGGESTIONS = 5;
 
@@ -33,9 +34,11 @@ export function CustomerPicker({ value, onChange }: { value: Customer | null; on
             {formatPhone(value.phone)}
           </Text>
         </Stack>
-        <Button size="xs" variant="ghost" onClick={() => onChange(null)} aria-label={t('customer.remove')}>
-          <X />
-        </Button>
+        <Tip label={t('customer.remove')}>
+          <Button size="xs" variant="ghost" onClick={() => onChange(null)} aria-label={t('customer.remove')}>
+            <X />
+          </Button>
+        </Tip>
       </Flex>
     );
   }
@@ -45,9 +48,11 @@ export function CustomerPicker({ value, onChange }: { value: Customer | null; on
     <Stack gap="2">
       <HStack gap="2">
         <SearchBox label={t('customer.find')} placeholder={t('customer.placeholder')} value={search} onChange={setSearch} flex="1" />
-        <Button variant="outline" onClick={() => setAdding(true)} aria-label={t('customer.addNew')}>
-          <UserPlus />
-        </Button>
+        <Tip label={t('customer.addNew')}>
+          <Button variant="outline" onClick={() => setAdding(true)} aria-label={t('customer.addNew')}>
+            <UserPlus />
+          </Button>
+        </Tip>
       </HStack>
       {matches.map((customer) => (
         <Button

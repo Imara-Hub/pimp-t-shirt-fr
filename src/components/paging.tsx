@@ -8,6 +8,7 @@ import { useT } from '@/lib/i18n/i18n';
 import { FullWidthRow } from './data-table';
 import { ErrorAlert } from './error-alert';
 import { AppSelect } from './select';
+import { Tip } from './tip';
 
 const PAGE_SIZES = ['25', '50', '100'] as const;
 
@@ -124,11 +125,13 @@ export function PagingBar({ paging, total }: { paging: Paging; total: number | u
           }}
         >
           <ButtonGroup variant="ghost" size="sm" gap="1">
-            <Pagination.PrevTrigger asChild>
-              <IconButton borderRadius="lg">
-                <ChevronLeft />
-              </IconButton>
-            </Pagination.PrevTrigger>
+            <Tip label={t('paging.previous')}>
+              <Pagination.PrevTrigger asChild>
+                <IconButton borderRadius="lg">
+                  <ChevronLeft />
+                </IconButton>
+              </Pagination.PrevTrigger>
+            </Tip>
             <Pagination.Items
               ellipsis={
                 <Text as="span" paddingX="1" color="fg.muted">
@@ -141,11 +144,13 @@ export function PagingBar({ paging, total }: { paging: Paging; total: number | u
                 </IconButton>
               )}
             />
-            <Pagination.NextTrigger asChild>
-              <IconButton borderRadius="lg">
-                <ChevronRight />
-              </IconButton>
-            </Pagination.NextTrigger>
+            <Tip label={t('paging.next')}>
+              <Pagination.NextTrigger asChild>
+                <IconButton borderRadius="lg">
+                  <ChevronRight />
+                </IconButton>
+              </Pagination.NextTrigger>
+            </Tip>
           </ButtonGroup>
         </Pagination.Root>
       )}

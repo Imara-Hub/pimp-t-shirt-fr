@@ -12,6 +12,7 @@ import { closeShiftSchema, type CloseShiftValues } from '@/lib/validation/shift'
 import { CloseShiftDocument } from './documents';
 import { DifferenceBadge } from './difference-badge';
 import { differenceLabel, usedTakings, type Shift } from './shift';
+import { notifySaved } from '@/components/toaster';
 
 /** One figure in the shift summary. */
 function Figure({ label, value }: { label: string; value: string }) {
@@ -77,7 +78,10 @@ export function CloseShiftDialog({ shift, onClose }: { shift: Shift; onClose: ()
   async function submit() {
     const parsed = closeShiftSchema.safeParse(values);
     if (!parsed.success) return errors.showInvalid(parsed.error);
-    if (await errors.attempt(() => close({ variables: { id: shift.id, input: parsed.data } }))) onClose();
+    if (await errors.attempt(() => close({ variables: { id: shift.id, input: parsed.data } }))) {
+      notifySaved(t('toast.shiftClosed'));
+      onClose();
+    }
   }
 
   return (

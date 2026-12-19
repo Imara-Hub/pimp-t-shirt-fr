@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { LowStockDocument } from '@/features/stock/documents';
 import { stockLevel, variantLabel } from '@/features/stock/stock';
 import { useT } from '@/lib/i18n/i18n';
+import { Tip } from './tip';
 
 const SHOWN = 8;
 
@@ -22,38 +23,40 @@ export function LowStockBell() {
 
   return (
     <Popover.Root open={open} onOpenChange={(details) => setOpen(details.open)} positioning={{ placement: 'bottom-end' }} lazyMount unmountOnExit>
-      <Popover.Trigger asChild>
-        <IconButton
-          variant="ghost"
-          borderRadius="full"
-          position="relative"
-          aria-label={count === 0 ? t('bell.nothingLow') : t('bell.someLow', { count })}
-          data-testid="low-stock-bell"
-        >
-          <Bell />
-          {count > 0 && (
-            <Flex
-              position="absolute"
-              top="1"
-              right="1"
-              minWidth="4.5"
-              height="4.5"
-              paddingX="1"
-              alignItems="center"
-              justifyContent="center"
-              borderRadius="full"
-              background="red.500"
-              color="white"
-              fontSize="2xs"
-              fontWeight="bold"
-              boxShadow="0 0 0 2px var(--chakra-colors-bg)"
-              data-testid="low-stock-count"
-            >
-              {count > 99 ? '99+' : count}
-            </Flex>
-          )}
-        </IconButton>
-      </Popover.Trigger>
+      <Tip label={count === 0 ? t('bell.nothingLow') : t('bell.someLow', { count })}>
+        <Popover.Trigger asChild>
+          <IconButton
+            variant="ghost"
+            borderRadius="full"
+            position="relative"
+            aria-label={count === 0 ? t('bell.nothingLow') : t('bell.someLow', { count })}
+            data-testid="low-stock-bell"
+          >
+            <Bell />
+            {count > 0 && (
+              <Flex
+                position="absolute"
+                top="1"
+                right="1"
+                minWidth="4.5"
+                height="4.5"
+                paddingX="1"
+                alignItems="center"
+                justifyContent="center"
+                borderRadius="full"
+                background="red.500"
+                color="white"
+                fontSize="2xs"
+                fontWeight="bold"
+                boxShadow="0 0 0 2px var(--chakra-colors-bg)"
+                data-testid="low-stock-count"
+              >
+                {count > 99 ? '99+' : count}
+              </Flex>
+            )}
+          </IconButton>
+        </Popover.Trigger>
+      </Tip>
       <Portal>
         <Popover.Positioner>
           <Popover.Content width="80" borderRadius="xl">

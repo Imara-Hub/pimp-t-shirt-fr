@@ -52,6 +52,11 @@ const baseSw: Record<keyof typeof baseEn, string> = {
   'shell.installApp': 'Sakinisha programu',
   'shell.darkMode': 'Mandhari ya giza',
   'shell.lightMode': 'Mandhari ya mwanga',
+  'shell.offline': 'Hakuna intaneti. Mauzo na mabadiliko hayawezi kuhifadhiwa hadi irudi.',
+  'shell.updateReady': 'Toleo jipya la programu liko tayari.',
+  'shell.update': 'Sasisha',
+  'select.search': 'Tafuta…',
+  'select.noMatch': 'Hakuna kinacholingana',
   'shell.tagline': 'Fulana na uchapishaji wa DTF',
   'auth.brandLine': 'Uza fulana, pokea oda za uchapishaji na tunza stoo sawasawa, mahali pamoja.',
 

@@ -33,6 +33,7 @@ import { LanguageSwitch } from './language-switch';
 import { Logo } from './logo';
 import { LowStockBell } from './low-stock-bell';
 import { NavLinks } from './nav-links';
+import { Tip } from './tip';
 
 const SIDEBAR_WIDTH = '64';
 
@@ -79,9 +80,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           <Flex height="16" alignItems="center" justifyContent="space-between" gap="3" paddingX={{ base: '3', md: '8' }}>
             <HStack gap="2" minWidth="0">
-              <IconButton variant="ghost" display={{ base: 'flex', lg: 'none' }} aria-label={t('shell.openMenu')} onClick={() => setMenuOpen(true)}>
-                <MenuIcon />
-              </IconButton>
+              <Tip label={t('shell.openMenu')}>
+                <IconButton variant="ghost" display={{ base: 'flex', lg: 'none' }} aria-label={t('shell.openMenu')} onClick={() => setMenuOpen(true)}>
+                  <MenuIcon />
+                </IconButton>
+              </Tip>
               <Logo size="10" display={{ base: 'none', sm: 'block', lg: 'none' }} />
               {/* From laptops up the page's own heading names it, as the sidebar shows the shop. */}
               <Box display={{ base: 'block', lg: 'none' }} minWidth="0">

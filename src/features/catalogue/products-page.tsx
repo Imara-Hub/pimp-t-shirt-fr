@@ -22,6 +22,7 @@ import { useT } from '@/lib/i18n/i18n';
 import { PRODUCT_TYPES } from '@/lib/validation/catalogue';
 import { ProductsDocument, UpdateProductDocument } from './documents';
 import { DeactivateProductDialog, ProductDialog, type Product } from './product-dialogs';
+import { notifySaved } from '@/components/toaster';
 
 type OpenDialog = { kind: 'add' } | { kind: 'edit' | 'deactivate'; product: Product } | null;
 
@@ -42,6 +43,7 @@ export function ProductsPage() {
     setActionError(null);
     try {
       await updateProduct({ variables: { id: product.id, input: { active: true } } });
+      notifySaved(t('toast.reactivated', { name: product.name }));
     } catch (failure) {
       setActionError(readGraphQLError(failure).message);
     }

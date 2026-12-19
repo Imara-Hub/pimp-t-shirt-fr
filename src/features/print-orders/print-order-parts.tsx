@@ -25,6 +25,7 @@ import {
   PrintOrderFieldsFragment,
 } from './documents';
 import { lineLabel, paymentProblem, placementsLabel, type PrintOrder } from './print-order';
+import { notifySaved } from '@/components/toaster';
 
 /** Collected or Cancelled, or where an open order is in the workshop (with Overdue, Rush and Uncollected). */
 export function PrintOrderBadges({ order }: { order: PrintOrder }) {
@@ -218,7 +219,10 @@ function AddPaymentDialog({ order, onClose }: { order: PrintOrder; onClose: () =
   async function submit() {
     if (problem) return;
     const input = { clientRequestId: requestId.for({ order: order.id, payments }), payments };
-    if (await errors.attempt(() => pay({ variables: { id: order.id, input } }))) onClose();
+    if (await errors.attempt(() => pay({ variables: { id: order.id, input } }))) {
+      notifySaved(t('toast.paymentTaken', { number: order.number }));
+      onClose();
+    }
   }
 
   return (
@@ -248,7 +252,10 @@ function CollectDialog({ order, onClose }: { order: PrintOrder; onClose: () => v
 
   async function submit() {
     if (problem) return;
-    if (await errors.attempt(() => collect({ variables: { id: order.id, input: { payments } } }))) onClose();
+    if (await errors.attempt(() => collect({ variables: { id: order.id, input: { payments } } }))) {
+      notifySaved(t('toast.collected', { number: order.number }));
+      onClose();
+    }
   }
 
   return (
@@ -284,7 +291,10 @@ function CancelDialog({ order, onClose, onCancelled }: { order: PrintOrder; onCl
   async function submit() {
     const parsed = reasonSchema.safeParse({ reason });
     if (!parsed.success) return errors.showInvalid(parsed.error);
-    if (await errors.attempt(() => cancel({ variables: { id: order.id, input: parsed.data } }))) onCancelled();
+    if (await errors.attempt(() => cancel({ variables: { id: order.id, input: parsed.data } }))) {
+      notifySaved(t('toast.cancelled', { number: order.number }));
+      onCancelled();
+    }
   }
 
   return (

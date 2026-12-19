@@ -21,6 +21,7 @@ import { groupPhone, phoneDigits } from '@/lib/phone';
 import { PIN_LENGTHS, type PinLength } from '@/lib/validation/auth';
 import { AppSelect } from '../select';
 import { BOX_STYLE } from './box-style';
+import { Tip } from '@/components/tip';
 
 const INPUT_PROPS = { size: 'xl', variant: 'outline', ...BOX_STYLE } satisfies InputProps;
 
@@ -249,16 +250,18 @@ export function PinField({
           {label}
         </Field.Label>
         {action}
-        <IconButton
-          variant="ghost"
-          size="xs"
-          borderRadius="full"
-          color="fg.muted"
-          onClick={() => setShown((current) => !current)}
-          aria-label={t(shown ? 'field.hide' : 'field.show', { label })}
-        >
-          {shown ? <EyeOff /> : <Eye />}
-        </IconButton>
+        <Tip label={t(shown ? 'field.hide' : 'field.show', { label })}>
+          <IconButton
+            variant="ghost"
+            size="xs"
+            borderRadius="full"
+            color="fg.muted"
+            onClick={() => setShown((current) => !current)}
+            aria-label={t(shown ? 'field.hide' : 'field.show', { label })}
+          >
+            {shown ? <EyeOff /> : <Eye />}
+          </IconButton>
+        </Tip>
       </Flex>
       <PinInput.Root
         key={length}
