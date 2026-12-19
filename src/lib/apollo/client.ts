@@ -12,6 +12,12 @@ interface ClientOptions {
 /** Operations where UNAUTHENTICATED is an ordinary answer (wrong PIN), not an expired session. */
 const PUBLIC_OPERATIONS = new Set(['Login']);
 
+/**
+ * A report has no id; queries asking different fields of the same range (the dashboard's today figures and its Day
+ * summary) merge into one entry instead of overwriting each other.
+ */
+const CACHE_OPTIONS = { typePolicies: { Report: { merge: true } } } as const;
+
 /** Make one client per session, so one user never sees another user's cached data. */
 export function createApolloClient({ token, onUnauthenticated }: ClientOptions): ApolloClient {
   const sessionLink = new ErrorLink(({ error, operation }) => {
@@ -25,5 +31,5 @@ export function createApolloClient({ token, onUnauthenticated }: ClientOptions):
     headers: token ? { authorization: `Bearer ${token}` } : {},
   });
 
-  return new ApolloClient({ link: ApolloLink.from([sessionLink, httpLink]), cache: new InMemoryCache() });
+  return new ApolloClient({ link: ApolloLink.from([sessionLink, httpLink]), cache: new InMemoryCache(CACHE_OPTIONS) });
 }

@@ -3,6 +3,7 @@
 import { useQuery } from "@apollo/client/react";
 import {
   Badge,
+  Flex,
   Grid,
   Heading,
   HStack,
@@ -13,7 +14,6 @@ import {
   Text,
 } from "@chakra-ui/react";
 import {
-  ArrowRight,
   Banknote,
   Wallet,
   CalendarDays,
@@ -24,7 +24,6 @@ import {
   TrendingUp,
   Zap,
 } from "lucide-react";
-import NextLink from "next/link";
 import { ErrorAlert } from "@/components/error-alert";
 import { Panel } from "@/components/panel";
 import { StatTile } from "@/components/stat-tile";
@@ -40,13 +39,15 @@ import type {
 import { canOpen, isManager, takesPayment } from "@/lib/access";
 import { readGraphQLError } from "@/lib/graphql/errors";
 import { formatMoney } from "@/lib/money";
-import { useT } from "@/lib/i18n/i18n";
+import { useDates, useT } from "@/lib/i18n/i18n";
 import { DTF_SHEET_PRICE, DTF_SHEET_SIZE } from "@/lib/validation/print-order";
 import { ReportDocument } from "@/features/reports/documents";
 import { addDays, marginPercent as profitPercent } from "@/features/reports/ranges";
 import { shopToday } from "@/lib/time";
 import { CashierToday } from "./cashier-today";
-import { DailyMoneyChart, PaymentMethodBars } from "./charts";
+import { DailyMoneyBars, PaymentDonut } from "./charts";
+import { DashboardTodayDocument } from "./documents";
+import { Balances, BusyHours, RecentSales, StockWatchlist, TodayHighlights, TopSellers, ViewAll } from "./today-panels";
 import { DaySummary } from "./day-summary";
 import { greeting, marginPercent } from "./summary";
 
@@ -54,6 +55,7 @@ import { greeting, marginPercent } from "./summary";
 export function DashboardPage() {
   const me = useQuery(MeDocument).data?.me;
   const t = useT();
+  const dates = useDates();
   const role = me?.role;
   const runsShop = !!role && isManager(role);
   const today = shopToday();
@@ -73,27 +75,38 @@ export function DashboardPage() {
     fetchPolicy: "cache-and-network",
   });
 
+  const todayFigures = useQuery(DashboardTodayDocument, {
+    variables: { input: { from: today, to: today } },
+    skip: !runsShop,
+    fetchPolicy: "cache-and-network",
+  });
+
   if (!me || !role) return <Skeleton height="40" borderRadius="xl" />;
 
   const error =
     products.error ??
     pricing.error ??
-    week.error;
+    week.error ??
+    todayFigures.error;
   const productList = products.data?.products;
   const prices = pricing.data;
   const report = week.data?.report;
   const todayRow = report?.days[report.days.length - 1];
+  const todayReport = todayFigures.data?.report;
 
   return (
     <Stack gap="6">
-      <Stack gap="1">
-        <Heading size={{ base: "2xl", md: "3xl" }} fontWeight="bold" letterSpacing="tight">
-          {t("dash.greeting", { greeting: t(greeting(new Date())), name: me.name.split(" ")[0] ?? me.name })}
-        </Heading>
-        <Text color="fg.muted">
-          {runsShop ? t("dash.week") : t("dash.setup")}
-        </Text>
-      </Stack>
+      <Flex direction={{ base: "column", md: "row" }} justifyContent="space-between" gap="4">
+        <Stack gap="1">
+          <Heading size={{ base: "2xl", md: "3xl" }} fontWeight="bold" letterSpacing="tight">
+            {t("dash.greeting", { greeting: t(greeting(new Date())), name: me.name.split(" ")[0] ?? me.name })}
+          </Heading>
+          <Text color="fg.muted">
+            {dates.fullDate(new Date().toISOString())} · {runsShop ? t("dash.week") : t("dash.setup")}
+          </Text>
+        </Stack>
+        {runsShop && <TodayHighlights today={todayReport} />}
+      </Flex>
 
       <ErrorAlert
         message={error ? readGraphQLError(error).message : null}
@@ -171,53 +184,43 @@ export function DashboardPage() {
         </SimpleGrid>
       )}
 
-      {runsShop && <DaySummary />}
-      {role && takesPayment(role) && <CashierToday />}
-
       {runsShop && (
-        <Grid
-          templateColumns={{ base: "1fr", xl: "2fr 1fr" }}
-          gap="6"
-          alignItems="stretch"
-        >
+        <Grid templateColumns={{ base: "1fr", xl: "3fr 2fr" }} gap="6" alignItems="start">
           <Panel
             title={t("dash.moneyChart")}
             description={t("dash.moneyChartNote")}
             action={<ViewAll href="/reports">{t("nav.reports")}</ViewAll>}
           >
-            <DailyMoneyChart days={report?.days} />
+            <DailyMoneyBars days={report?.days} />
           </Panel>
           <Panel title={t("dash.howPaid")} description={t("dash.howPaidNote")} icon={Wallet}>
-            <PaymentMethodBars methods={report?.byMethod} />
+            <PaymentDonut methods={report?.byMethod} caption={t("dash.daysCaption")} />
           </Panel>
         </Grid>
       )}
 
+      {runsShop && (
+        <Grid templateColumns={{ base: "1fr", lg: "1fr 1fr" }} gap="6" alignItems="start">
+          <TopSellers today={todayReport} />
+          <BusyHours today={todayReport} />
+        </Grid>
+      )}
+
+      {runsShop && (
+        <Grid templateColumns={{ base: "1fr", xl: "3fr 2fr" }} gap="6" alignItems="start">
+          <RecentSales today={today} />
+          <Stack gap="6">
+            <Balances unpaid={report?.unpaid} />
+            <StockWatchlist />
+          </Stack>
+        </Grid>
+      )}
+
+      {runsShop && <DaySummary />}
+      {role && takesPayment(role) && <CashierToday />}
+
       <PriceList role={role} products={productList} />
     </Stack>
-  );
-}
-
-function ViewAll({
-  href,
-  children,
-}: {
-  href: "/products" | "/pricing" | "/reports";
-  children: string;
-}) {
-  return (
-    <NextLink href={href}>
-      <HStack
-        gap="1"
-        fontSize="sm"
-        fontWeight="semibold"
-        color="brand.fg"
-        _hover={{ textDecoration: "underline" }}
-      >
-        <Text>{children}</Text>
-        <ArrowRight size={14} />
-      </HStack>
-    </NextLink>
   );
 }
 

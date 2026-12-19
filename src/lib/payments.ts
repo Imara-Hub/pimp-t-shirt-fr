@@ -9,6 +9,19 @@ export const PAYMENT_METHODS = [
   'BANK',
 ] as const satisfies readonly PaymentMethod[];
 
+/**
+ * One colour a payment method everywhere, whatever its rank: `chart` is the chart palette's categorical slot in this
+ * fixed order (checked for colour-blind readers), `palette` the Chakra colour of the same hue for badges.
+ */
+export const PAYMENT_COLOURS: Record<PaymentMethod, { chart: string; palette: string }> = {
+  CASH: { chart: '#257de0', palette: 'blue' },
+  MPESA: { chart: '#f47230', palette: 'orange' },
+  MIXX_BY_YAS: { chart: '#00b894', palette: 'teal' },
+  AIRTEL_MONEY: { chart: '#f2a600', palette: 'yellow' },
+  HALOPESA: { chart: '#ee7fac', palette: 'pink' },
+  BANK: { chart: '#008a17', palette: 'green' },
+};
+
 /** A payment as typed: `amount` holds digits only. */
 export interface PaymentRow {
   method: PaymentMethod;

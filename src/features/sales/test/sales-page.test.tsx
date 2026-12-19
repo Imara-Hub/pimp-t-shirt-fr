@@ -64,6 +64,32 @@ describe('SalesPage', () => {
     expect(await screen.findByText('No sales yet')).toBeDefined();
   });
 
+  it('narrows to dates typed in the boxes, and the period list says they were chosen by hand', async () => {
+    const days: SaleFilter = { ...ALL, from: '2026-12-01T00:00:00+03:00', to: '2026-12-04T00:00:00+03:00' };
+    render('MANAGER', [salesMock({ ...ALL, from: days.from }, []), summaryMock({ ...ALL, from: days.from }, 2, 40_000), salesMock(days, []), summaryMock(days, 3, 50_000)]);
+    // One refund among the sales shown, as a chip at the top.
+    expect((await screen.findByTestId('refunded-chip')).textContent).toBe('1 refunded');
+    const u = user();
+    await u.type(screen.getByLabelText('From'), '2026-12-01');
+    await u.type(screen.getByLabelText('To'), '2026-12-03');
+    await waitFor(() => expect(screen.getByTestId('stat-Money taken').textContent).toBe('TZS 50,000'));
+    expect(screen.getByRole('combobox', { name: 'Period' }).textContent).toContain('Chosen dates');
+  });
+
+  it('saves every sale the filters match as a CSV file, a page at a time', async () => {
+    const createObjectURL = vi.fn((_blob: Blob) => 'blob:sales');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    render('MANAGER', [{ request: { query: SalesDocument, variables: { filter: ALL, first: 200, offset: 0 } }, result: { data: { sales: { __typename: 'SalePage', items: [sale()], total: 1 } } } }]);
+    await user().click(await screen.findByRole('button', { name: 'Export CSV' }));
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    const text = await createObjectURL.mock.calls[0]![0].text();
+    expect(text).toContain('"S-000001"');
+    expect(text).toContain('"30000","Completed"');
+    click.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
   it('opens a sale to show what was sold and how it was paid; a Cashier cannot refund', async () => {
     render('CASHIER');
     await user().click(await screen.findByRole('button', { name: 'Open S-000001' }));

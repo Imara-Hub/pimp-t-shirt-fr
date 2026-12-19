@@ -14,7 +14,7 @@ import {
   type InputProps,
 } from '@chakra-ui/react';
 import { useMessage, useT } from '@/lib/i18n/i18n';
-import { Eye, EyeOff, UserRound } from 'lucide-react';
+import { Eye, EyeOff, LockKeyhole, Phone, UserRound, type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { formatAmount, moneyDigits } from '@/lib/money';
 import { groupPhone, phoneDigits } from '@/lib/phone';
@@ -24,10 +24,11 @@ import { BOX_STYLE } from './box-style';
 
 const INPUT_PROPS = { size: 'xl', variant: 'outline', ...BOX_STYLE } satisfies InputProps;
 
-/** A fixed start such as +255 or TZS, inside the box and set off by a thin line. */
-function Prefix({ children }: { children: string }) {
+/** A fixed start such as +255 or TZS, after an optional icon, inside the box and set off by a thin line. */
+function Prefix({ children, icon: Icon }: { children: string; icon?: LucideIcon }) {
   return (
     <HStack gap="3" height="6" fontWeight="semibold" color="fg.muted">
+      {Icon && <Icon size={18} aria-hidden />}
       <Text>{children}</Text>
       <Box width="1px" height="full" background="border" />
     </HStack>
@@ -94,11 +95,11 @@ export function PhoneField({
   const t = useT();
   return (
     <FieldShell label={t('field.phone')} error={error}>
-      <InputGroup startElement={<Prefix>+255</Prefix>} startElementProps={{ paddingStart: '4' }}>
+      <InputGroup startElement={<Prefix icon={Phone}>+255</Prefix>} startElementProps={{ paddingStart: '4' }}>
         <Input
           {...INPUT_PROPS}
-          // `ps`, not paddingStart: it replaces the padding InputGroup sets, making room for the prefix.
-          ps="20"
+          // `ps`, not paddingStart: it replaces the padding InputGroup sets, making room for the icon and prefix.
+          ps="28"
           name="phone"
           type="tel"
           inputMode="tel"
@@ -244,6 +245,7 @@ export function PinField({
     <Field.Root invalid={Boolean(error)} gap="2">
       <Flex width="full" alignItems="center" gap="2">
         <Field.Label fontWeight="semibold" marginEnd="auto">
+          <LockKeyhole size={15} aria-hidden />
           {label}
         </Field.Label>
         {action}

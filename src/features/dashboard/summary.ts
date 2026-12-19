@@ -17,14 +17,16 @@ export function marginPercent(price: number, cost: number): number | null {
   return Math.round(((price - cost) / price) * 100);
 }
 
-/** Round gridline amounts from 0 up to just above `max`: 59,000 → 0, 20,000, 40,000, 60,000. An empty week still gets a scale. */
-export function axisTicks(max: number, count = 3): number[] {
-  const top = Math.max(max, 1_000);
-  const rough = top / count;
-  const magnitude = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 2.5, 5, 10].map((factor) => factor * magnitude).find((candidate) => candidate >= rough) ?? 10 * magnitude;
-  const steps = Math.ceil(top / step);
-  return Array.from({ length: steps + 1 }, (_, index) => index * step);
+/** Shop hours always shown on the busy-hours chart, widened to take in any sale made earlier or later. */
+const OPENING_HOUR = 9;
+const CLOSING_HOUR = 18;
+
+/** Every hour from opening (or the first sale) to closing (or the last sale), with its sales: 0 where there were none. */
+export function busyHours(byHour: readonly { hour: number; salesCount: number }[]): { hour: number; salesCount: number }[] {
+  const counts = new Map(byHour.map((row) => [row.hour, row.salesCount]));
+  const first = Math.min(OPENING_HOUR, ...counts.keys());
+  const last = Math.max(CLOSING_HOUR, ...counts.keys());
+  return Array.from({ length: last - first + 1 }, (_, index) => ({ hour: first + index, salesCount: counts.get(first + index) ?? 0 }));
 }
 
 /** Short money for chart labels: 59,000 → "59k", 1,250,000 → "1.3M", 800 → "800". */

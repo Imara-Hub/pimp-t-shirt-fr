@@ -24,9 +24,14 @@ export function presetRanges(t: Translate, today: string): { key: Preset; label:
   ];
 }
 
-/** The moments a range of shop days starts and ends: midnight in Tanzania (always UTC+3), the end exclusive. */
+/** Midnight at the start of a shop day, in Tanzania (always UTC+3). */
+export function dayStart(date: string): string {
+  return `${date}T00:00:00+03:00`;
+}
+
+/** The moments a range of shop days starts and ends, the end exclusive. */
 export function rangeMoments(range: DateRange): { from: string; to: string } {
-  return { from: `${range.from}T00:00:00+03:00`, to: `${addDays(range.to, 1)}T00:00:00+03:00` };
+  return { from: dayStart(range.from), to: dayStart(addDays(range.to, 1)) };
 }
 
 /** Profit as a share of revenue, rounded; null when nothing was sold. */

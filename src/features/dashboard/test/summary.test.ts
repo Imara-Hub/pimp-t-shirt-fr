@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { axisTicks, compactMoney, dayLabel, greeting, marginPercent } from '../summary';
+import { busyHours, compactMoney, dayLabel, greeting, marginPercent } from '../summary';
 
 // Tanzania is UTC+3 all year.
 describe('greeting', () => {
@@ -19,15 +19,15 @@ describe('marginPercent', () => {
   });
 });
 
-describe('axisTicks', () => {
-  it('steps in round amounts to just above the largest day', () => {
-    expect(axisTicks(59_000)).toEqual([0, 20_000, 40_000, 60_000]);
-    expect(axisTicks(250_000)).toEqual([0, 100_000, 200_000, 300_000]);
-    expect(axisTicks(60_000)).toEqual([0, 20_000, 40_000, 60_000]);
-  });
-
-  it('still draws a scale for a week with no money', () => {
-    expect(axisTicks(0)).toEqual([0, 500, 1_000]);
+describe('busyHours', () => {
+  it('shows 9:00 to 18:00 with the sales in them, widened for a sale outside those hours', () => {
+    const day = busyHours([{ hour: 11, salesCount: 2 }]);
+    expect(day.map((row) => row.hour)).toEqual([9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
+    expect(day.find((row) => row.hour === 11)?.salesCount).toBe(2);
+    expect(day.filter((row) => row.salesCount === 0)).toHaveLength(9);
+    expect(busyHours([{ hour: 7, salesCount: 1 }, { hour: 20, salesCount: 3 }]).map((row) => row.hour)).toEqual([
+      7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+    ]);
   });
 });
 
