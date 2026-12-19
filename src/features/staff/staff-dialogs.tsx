@@ -4,127 +4,83 @@ import { useMutation } from '@apollo/client/react';
 import { SimpleGrid, Text } from '@chakra-ui/react';
 import { useState } from 'react';
 import { FormDialog } from '@/components/form-dialog';
-import { NameField, PhoneField, PinField, PinLengthToggle, SelectField } from '@/components/form/fields';
-import type { Role, StaffQuery } from '@/gql/graphql';
+import { NameField, PhoneField, SelectField } from '@/components/form/fields';
+import type { InviteKind, Role, StaffQuery } from '@/gql/graphql';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { localPhone } from '@/lib/phone';
-import { isManager } from '@/lib/access';
 import { useT } from '@/lib/i18n/i18n';
 import { ROLES } from '@/lib/roles';
-import type { PinLength } from '@/lib/validation/auth';
-import { newPinSchema, newStaffSchema, staffDetailsSchema, type StaffDetailsValues } from '@/lib/validation/staff';
-import { CreateStaffDocument, DeactivateStaffDocument, StaffDocument, UpdateStaffDocument } from './documents';
+import { inviteStaffSchema, staffDetailsSchema } from '@/lib/validation/staff';
+import {
+  DeactivateStaffDocument,
+  InvitesDocument,
+  InviteStaffDocument,
+  PinResetLinkDocument,
+  UpdateStaffDocument,
+} from './documents';
+import { InviteLinkDialog } from './invite-link';
 import { notifySaved } from '@/components/toaster';
 
 export type StaffMember = StaffQuery['users'][number];
 
-/** Name, phone and role: the same three boxes when adding and when editing. */
-function StaffDetailsFields<V extends StaffDetailsValues>({
-  values,
-  onChange,
-  errors,
-}: {
-  values: V;
-  onChange: (update: (current: V) => V) => void;
-  errors: Partial<Record<keyof StaffDetailsValues, string>>;
-}) {
+function StaffNameField({ value, onChange, error }: { value: string; onChange: (name: string) => void; error: string | undefined }) {
   const t = useT();
-  return (
-    <>
-      <NameField
-        label={t('common.name')}
-        placeholder={t('common.fullName')}
-        value={values.name}
-        onChange={(name) => onChange((v) => ({ ...v, name }))}
-        error={errors.name}
-      />
-      <SimpleGrid columns={{ base: 1, sm: 2 }} gap="5">
-        <PhoneField
-          autoComplete="off"
-          value={values.phone}
-          onChange={(phone) => onChange((v) => ({ ...v, phone }))}
-          error={errors.phone}
-        />
-        <SelectField
-          label={t('staff.role')}
-          value={values.role}
-          options={ROLES.map((role) => ({ value: role, label: t(`role.${role}`) }))}
-          onChange={(role) => onChange((v) => ({ ...v, role }))}
-          error={errors.role}
-        />
-      </SimpleGrid>
-    </>
-  );
+  return <NameField label={t('common.name')} placeholder={t('common.fullName')} value={value} onChange={onChange} error={error} />;
 }
 
-/**
- * A PIN box with its 4 / 6 digits switch; changing the length cuts the PIN to fit. For an Owner or Manager
- * (`sixOnly`) there is no switch: their PIN has 6 digits.
- */
-function NewPinField<V extends { pin: string; pinLength: PinLength }>({
-  label,
-  values,
-  onChange,
-  error,
-  sixOnly,
-}: {
-  label: string;
-  values: V;
-  onChange: (update: (current: V) => V) => void;
-  error: string | undefined;
-  sixOnly: boolean;
-}) {
+function RoleField({ value, onChange, error }: { value: Role; onChange: (role: Role) => void; error: string | undefined }) {
+  const t = useT();
   return (
-    <PinField
-      label={label}
-      action={
-        sixOnly ? undefined : (
-          <PinLengthToggle
-            value={values.pinLength}
-            onChange={(pinLength) => onChange((v) => ({ ...v, pinLength, pin: v.pin.slice(0, pinLength) }))}
-          />
-        )
-      }
-      length={sixOnly ? 6 : values.pinLength}
-      value={values.pin}
-      onChange={(pin) => onChange((v) => ({ ...v, pin }))}
+    <SelectField
+      label={t('staff.role')}
+      value={value}
+      options={ROLES.map((role) => ({ value: role, label: t(`role.${role}`) }))}
+      onChange={onChange}
       error={error}
     />
   );
 }
 
-const NEW_FIELDS = ['name', 'phone', 'role', 'pin'] as const;
+/** A link just made: shown once, to send. */
+interface MadeLink {
+  kind: InviteKind;
+  name: string;
+  token: string;
+}
 
+const INVITE_FIELDS = ['name', 'role'] as const;
+
+/** The Owner names the new person and their role, and gets a link to send them; they type their own phone and PIN. */
 export function AddStaffDialog({ onClose }: { onClose: () => void }) {
-  const [values, setValues] = useState({ name: '', phone: '', role: 'CASHIER' as Role, pin: '', pinLength: 4 as PinLength });
-  const errors = useFormErrors(NEW_FIELDS);
-  const [createStaff, { loading }] = useMutation(CreateStaffDocument, { refetchQueries: [StaffDocument] });
+  const [values, setValues] = useState({ name: '', role: 'CASHIER' as Role });
+  const [made, setMade] = useState<MadeLink | null>(null);
+  const errors = useFormErrors(INVITE_FIELDS);
+  const [inviteStaff, { loading }] = useMutation(InviteStaffDocument, { refetchQueries: [InvitesDocument] });
   const t = useT();
 
-  const sixOnly = isManager(values.role);
-
   async function submit() {
-    const parsed = newStaffSchema.safeParse(sixOnly ? { ...values, pinLength: 6 } : values);
+    const parsed = inviteStaffSchema.safeParse(values);
     if (!parsed.success) return errors.showInvalid(parsed.error);
-    const { name, phone, role, pin } = parsed.data;
-    if (await errors.attempt(() => createStaff({ variables: { input: { name, phone, role, pin } } }))) {
-      notifySaved(t('toast.added', { name }));
-      onClose();
-    }
+    await errors.attempt(async () => {
+      const { data } = await inviteStaff({ variables: { input: parsed.data } });
+      if (data) setMade({ kind: 'JOIN', name: parsed.data.name, token: data.inviteStaff.token });
+    });
   }
+
+  if (made) return <InviteLinkDialog {...made} onClose={onClose} />;
 
   return (
     <FormDialog
       onClose={onClose}
       title={t('staff.add')}
       description={t('staff.addHint')}
-      submitLabel={t('staff.add')}
+      submitLabel={t('staff.makeLink')}
       loading={loading}
       formError={errors.formError}
       onSubmit={submit}
     >
-      <StaffDetailsFields values={values} onChange={setValues} errors={errors.fieldErrors} />
-      <NewPinField label={t('staff.pin')} values={values} onChange={setValues} error={errors.fieldErrors.pin} sixOnly={sixOnly} />
+      <StaffNameField value={values.name} onChange={(name) => setValues((v) => ({ ...v, name }))} error={errors.fieldErrors.name} />
+      <RoleField value={values.role} onChange={(role) => setValues((v) => ({ ...v, role }))} error={errors.fieldErrors.role} />
     </FormDialog>
   );
 }
@@ -155,46 +111,51 @@ export function EditStaffDialog({ member, onClose }: { member: StaffMember; onCl
       formError={errors.formError}
       onSubmit={submit}
     >
-      <StaffDetailsFields values={values} onChange={setValues} errors={errors.fieldErrors} />
-    </FormDialog>
-  );
-}
-
-const PIN_FIELDS = ['pin'] as const;
-
-export function ResetPinDialog({ member, onClose }: { member: StaffMember; onClose: () => void }) {
-  const [values, setValues] = useState({ pin: '', pinLength: 4 as PinLength });
-  const errors = useFormErrors(PIN_FIELDS);
-  const [updateStaff, { loading }] = useMutation(UpdateStaffDocument);
-  const t = useT();
-  const sixOnly = isManager(member.role);
-
-  async function submit() {
-    const parsed = newPinSchema.safeParse(sixOnly ? { ...values, pinLength: 6 } : values);
-    if (!parsed.success) return errors.showInvalid(parsed.error);
-    const { pin } = parsed.data;
-    if (await errors.attempt(() => updateStaff({ variables: { id: member.id, input: { pin } } }))) {
-      notifySaved(t('toast.newPin', { name: member.name }));
-      onClose();
-    }
-  }
-
-  return (
-    <FormDialog
-      onClose={onClose}
-      title={t('staff.newPinFor', { name: member.name })}
-      description={t('staff.pinHint')}
-      submitLabel={t('staff.setPin')}
-      loading={loading}
-      formError={errors.formError}
-      onSubmit={submit}
-    >
-      <NewPinField label={t('staff.newPin')} values={values} onChange={setValues} error={errors.fieldErrors.pin} sixOnly={sixOnly} />
+      <StaffNameField value={values.name} onChange={(name) => setValues((v) => ({ ...v, name }))} error={errors.fieldErrors.name} />
+      <SimpleGrid columns={{ base: 1, sm: 2 }} gap="5">
+        <PhoneField
+          autoComplete="off"
+          value={values.phone}
+          onChange={(phone) => setValues((v) => ({ ...v, phone }))}
+          error={errors.fieldErrors.phone}
+        />
+        <RoleField value={values.role} onChange={(role) => setValues((v) => ({ ...v, role }))} error={errors.fieldErrors.role} />
+      </SimpleGrid>
     </FormDialog>
   );
 }
 
 const NO_FIELDS = [] as const;
+
+/** A link for `member` to choose a new PIN themselves; an earlier one stops working. */
+export function PinResetLinkDialog({ member, onClose }: { member: StaffMember; onClose: () => void }) {
+  const [token, setToken] = useState<string | null>(null);
+  const errors = useFormErrors(NO_FIELDS);
+  const [makeLink, { loading }] = useMutation(PinResetLinkDocument, { refetchQueries: [InvitesDocument] });
+  const t = useT();
+
+  async function submit() {
+    await errors.attempt(async () => {
+      const { data } = await makeLink({ variables: { userId: member.id } });
+      if (data) setToken(data.pinResetLink.token);
+    });
+  }
+
+  if (token) return <InviteLinkDialog kind="PIN_RESET" name={member.name} token={token} onClose={onClose} />;
+
+  return (
+    <FormDialog
+      onClose={onClose}
+      title={t('staff.newPinFor', { name: member.name })}
+      submitLabel={t('staff.makeLink')}
+      loading={loading}
+      formError={errors.formError}
+      onSubmit={submit}
+    >
+      <Text color="fg.muted">{t('staff.resetHint', { name: member.name })}</Text>
+    </FormDialog>
+  );
+}
 
 export function DeactivateStaffDialog({ member, onClose }: { member: StaffMember; onClose: () => void }) {
   const errors = useFormErrors(NO_FIELDS);

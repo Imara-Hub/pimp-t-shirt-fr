@@ -20,6 +20,11 @@ const EXACT: Record<string, string> = {
   'You must be logged in.': 'Lazima uingie kwanza.',
   'You do not have permission to do this.': 'Huna ruhusa ya kufanya hili.',
   'A user with this phone number already exists.': 'Tayari kuna mtumiaji mwenye namba hii ya simu.',
+  'This link has expired or was already used. Ask the Owner for a new one.':
+    'Kiungo hiki kimeisha muda au kimeshatumika. Muombe Mmiliki kiungo kipya.',
+  'This link was already used, cancelled or has expired.': 'Kiungo hiki kimeshatumika, kimeghairiwa au kimeisha muda.',
+  'Enter your phone number': 'Weka namba yako ya simu',
+  'Invite not found.': 'Kiungo hakikupatikana.',
   'The shop is already set up. Log in instead.': 'Duka limeshaanzishwa. Ingia badala yake.',
   'The shop must keep at least one active Owner.': 'Duka lazima libaki na angalau Mmiliki mmoja anayefanya kazi.',
   'You cannot deactivate your own account.': 'Huwezi kuzima akaunti yako mwenyewe.',
@@ -81,10 +86,7 @@ const EXACT: Record<string, string> = {
 };
 
 const PATTERNS: readonly [RegExp, (...parts: string[]) => string][] = [
-  [
-    /^Owners and Managers need a 6-digit PIN: give (.+) a new 6-digit PIN first\.$/,
-    (name) => `Wamiliki na Mameneja wanahitaji PIN ya tarakimu 6: mpe ${name} PIN mpya ya tarakimu 6 kwanza.`,
-  ],
+  [/^(.+) is deactivated: reactivate them first\.$/, (name) => `${name} amesimamishwa: mrudishe kwanza.`],
   [/^Enter all (\d+) digits of the PIN$/, (n) => `Weka tarakimu zote ${n} za PIN`],
   [/^At most ([\d,]+) at a time$/, (n) => `Isizidi ${n} kwa mara moja`],
   [/^At most (\d+) sheets$/, (n) => `Isizidi shiti ${n}`],

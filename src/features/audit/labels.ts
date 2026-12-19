@@ -1,6 +1,7 @@
 import type { Translate } from '@/lib/i18n/i18n';
 import type { MessageKey } from '@/lib/i18n/en';
 import { formatMoney } from '@/lib/money';
+import { INVITE_KINDS } from '@/features/staff/invite-link';
 import { ROLES } from '@/lib/roles';
 import { PRODUCT_TYPES } from '@/lib/validation/catalogue';
 
@@ -9,6 +10,7 @@ const FIELDS = [
   'name',
   'phone',
   'role',
+  'kind',
   'active',
   'pin',
   'type',
@@ -41,6 +43,8 @@ export function displayValue(t: Translate, field: string, value: string | null |
   if (field === 'role' && role) return t(`role.${role}`);
   const type = PRODUCT_TYPES.find((candidate) => candidate === value);
   if (field === 'type' && type) return t(`productType.${type}`);
+  const kind = INVITE_KINDS.find((candidate) => candidate === value);
+  if (field === 'kind' && kind) return t(`invite.kind.${kind}`);
   if (value === 'true') return t('common.yes');
   if (value === 'false') return t('common.no');
   return value;
