@@ -63,6 +63,14 @@ describe('SellPage', () => {
     expect(screen.getByTestId('on-shelf').textContent).toBe('On the shelf now: 2 shirts ready to sell.');
   });
 
+  it("the shirt list says each shirt's code, colours and how many are on the shelf", async () => {
+    renderWithProviders(<SellPage />, [meMock('CASHIER'), shiftMock(null), stockMock, lowStockMock]);
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: 'Add shirt' }));
+    await u.click(await within(await screen.findByRole('dialog')).findByRole('combobox', { name: 'Shirt' }));
+    expect((await screen.findByRole('option', { name: /^Classic round neck/ })).textContent).toContain('RN1 · Black · 2 on the shelf');
+  });
+
   it('builds a sale, takes cash with change, and shows the receipt', async () => {
     const seen: CreateSaleMutationVariables[] = [];
     renderWithProviders(<SellPage />, [

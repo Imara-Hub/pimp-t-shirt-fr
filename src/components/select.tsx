@@ -1,6 +1,6 @@
 'use client';
 
-import { Box, createListCollection, Input, Portal, Select, Text, VisuallyHidden } from '@chakra-ui/react';
+import { Box, createListCollection, Input, Portal, Select, Stack, Text, VisuallyHidden } from '@chakra-ui/react';
 import { Search } from 'lucide-react';
 import { createContext, useContext, useMemo, useState, type KeyboardEvent } from 'react';
 import { useT } from '@/lib/i18n/i18n';
@@ -21,12 +21,15 @@ const LIST_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Enter', 'Escape', 'Tab', 'Ho
 export interface Choice<V extends string> {
   value: V;
   label: string;
+  /** A second, smaller line under the label in the open list (the closed box shows the label only); searched too. */
+  description?: string;
 }
 
 /**
  * The one dropdown of the app: a rounded box that opens a list of choices, the chosen one ticked. Works with the
  * keyboard (arrows, Enter, typing the start of a choice). `label` is shown above the box, or only read out when
- * `hideLabel`. A long list (SEARCH_FROM or more) has a search box at its top.
+ * `hideLabel`. A long list (SEARCH_FROM or more) has a search box at its top. Inside a dialog the list is placed
+ * against the screen, so the dialog's scrolling box does not cut it off.
  */
 export function AppSelect<V extends string>({
   label,
@@ -54,7 +57,7 @@ export function AppSelect<V extends string>({
   const searchable = options.length >= SEARCH_FROM;
   const [query, setQuery] = useState('');
   const words = query.trim().toLowerCase();
-  const matching = (option: Choice<V>) => option.label.toLowerCase().includes(words);
+  const matching = (option: Choice<V>) => `${option.label} ${option.description ?? ''}`.toLowerCase().includes(words);
   const collection = useMemo(() => {
     // The chosen one always stays, so the box keeps showing it while the list is narrowed.
     const shown = words ? options.filter((option) => option.value === value || matching(option)) : options;
@@ -82,7 +85,7 @@ export function AppSelect<V extends string>({
       width={width}
       invalid={invalid}
       disabled={disabled}
-      positioning={{ sameWidth: true, gutter: 6 }}
+      positioning={{ sameWidth: true, gutter: 6, strategy: insideDialog ? 'fixed' : 'absolute' }}
       onOpenChange={(details) => {
         if (!details.open) setQuery('');
       }}
@@ -127,7 +130,16 @@ export function AppSelect<V extends string>({
                 _highlighted={{ background: 'brand.subtle' }}
                 _checked={{ fontWeight: 'semibold', color: 'brand.fg' }}
               >
-                {item.label}
+                {item.description ? (
+                  <Stack gap="0" minWidth="0">
+                    <Select.ItemText>{item.label}</Select.ItemText>
+                    <Text fontSize="xs" color="fg.muted" fontWeight="normal">
+                      {item.description}
+                    </Text>
+                  </Stack>
+                ) : (
+                  item.label
+                )}
                 <Select.ItemIndicator />
               </Select.Item>
             ))}

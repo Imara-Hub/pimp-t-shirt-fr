@@ -89,6 +89,11 @@ export function AddShirtDialog({ stock, cart, onAdd, onClose }: AddShirtDialogPr
               ...products.map((group) => ({
                 value: group.product.id,
                 label: `${group.product.name} · ${formatMoney(group.product.price)}`,
+                description: t('add.shirtDetail', {
+                  code: group.product.code,
+                  colours: group.colours.map((row) => row.colour).join(', '),
+                  count: stock.reduce((sum, shirt) => sum + (shirt.product.id === group.product.id ? leftToAdd(cart, shirt) : 0), 0),
+                }),
               })),
             ]}
           />

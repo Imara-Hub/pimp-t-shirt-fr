@@ -140,6 +140,7 @@ export const baseEn = {
   'add.submitAmount': 'Add to sale · {amount}',
   'add.empty': 'No shirts left on the shelf',
   'add.shirt': 'Shirt',
+  'add.shirtDetail': '{code} · {colours} · {count} on the shelf',
   'add.choose': 'Choose a shirt',
   'add.colour': 'Colour',
   'add.size': 'Size',

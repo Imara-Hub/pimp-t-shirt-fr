@@ -19,7 +19,7 @@ import { useState, type ReactNode } from 'react';
 import { formatAmount, moneyDigits } from '@/lib/money';
 import { groupPhone, phoneDigits } from '@/lib/phone';
 import { PIN_LENGTHS, type PinLength } from '@/lib/validation/auth';
-import { AppSelect } from '../select';
+import { AppSelect, type Choice } from '../select';
 import { BOX_STYLE } from './box-style';
 import { Tip } from '@/components/tip';
 
@@ -169,7 +169,7 @@ export function SelectField<V extends string>({
   value: V;
   onChange: (value: V) => void;
   error?: string | undefined;
-  options: readonly { value: V; label: string }[];
+  options: readonly Choice<V>[];
 }) {
   const translated = useMessage();
   // The dropdown names itself with its own label, so the field adds only the error under it.

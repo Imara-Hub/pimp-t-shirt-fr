@@ -138,6 +138,7 @@ const baseSw: Record<keyof typeof baseEn, string> = {
   'add.submitAmount': 'Weka kwenye mauzo · {amount}',
   'add.empty': 'Hakuna fulana iliyobaki stoo',
   'add.shirt': 'Fulana',
+  'add.shirtDetail': '{code} · {colours} · {count} zipo stoo',
   'add.choose': 'Chagua fulana',
   'add.colour': 'Rangi',
   'add.size': 'Saizi',
