@@ -4,7 +4,7 @@ import { useQuery } from '@apollo/client/react';
 import { Badge, Box, Flex, IconButton, Popover, Portal, Stack, Text } from '@chakra-ui/react';
 import { ArrowRight, Bell } from 'lucide-react';
 import NextLink from 'next/link';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { LowStockDocument } from '@/features/stock/documents';
 import { stockLevel, variantLabel } from '@/features/stock/stock';
 import { useT } from '@/lib/i18n/i18n';
@@ -15,6 +15,7 @@ const SHOWN = 8;
 /** The bell in the top bar: a count of sizes and colours at or below their low-stock level, listed when opened. */
 export function LowStockBell() {
   const [open, setOpen] = useState(false);
+  const triggerId = useId();
   const t = useT();
   // Checked again every minute, so a sale elsewhere in the shop shows up without a reload.
   const { data } = useQuery(LowStockDocument, { fetchPolicy: 'cache-and-network', pollInterval: 60_000 });
@@ -22,8 +23,15 @@ export function LowStockBell() {
   const count = variants.length;
 
   return (
-    <Popover.Root open={open} onOpenChange={(details) => setOpen(details.open)} positioning={{ placement: 'bottom-end' }} lazyMount unmountOnExit>
-      <Tip label={count === 0 ? t('bell.nothingLow') : t('bell.someLow', { count })}>
+    <Popover.Root
+      ids={{ trigger: triggerId }}
+      open={open}
+      onOpenChange={(details) => setOpen(details.open)}
+      positioning={{ placement: 'bottom-end' }}
+      lazyMount
+      unmountOnExit
+    >
+      <Tip label={count === 0 ? t('bell.nothingLow') : t('bell.someLow', { count })} triggerId={triggerId}>
         <Popover.Trigger asChild>
           <IconButton
             variant="ghost"
