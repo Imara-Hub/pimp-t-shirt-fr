@@ -103,7 +103,7 @@ export const baseEn = {
   'signup.loading': 'Creating account…',
   'signup.pinSix': 'Choose a 6-digit PIN',
   'lock.title': 'Screen locked',
-  'lock.hint': '{name}, enter your PIN to carry on. The screen locks after {minutes} minutes without use.',
+  'lock.hint': 'Enter your PIN to carry on. The screen locks after {minutes} minutes without use.',
   'lock.unlock': 'Unlock',
   'lock.unlocking': 'Unlocking…',
   'lock.switchUser': 'Switch user',

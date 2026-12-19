@@ -101,7 +101,7 @@ const baseSw: Record<keyof typeof baseEn, string> = {
   'signup.loading': 'Inafungua akaunti…',
   'signup.pinSix': 'Chagua PIN ya tarakimu 6',
   'lock.title': 'Skrini imefungwa',
-  'lock.hint': '{name}, weka PIN yako ili kuendelea. Skrini hujifunga baada ya dakika {minutes} bila kutumika.',
+  'lock.hint': 'Weka PIN yako ili kuendelea. Skrini hujifunga baada ya dakika {minutes} bila kutumika.',
   'lock.unlock': 'Fungua',
   'lock.unlocking': 'Inafungua…',
   'lock.switchUser': 'Badilisha mtumiaji',

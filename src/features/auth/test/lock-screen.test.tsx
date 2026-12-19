@@ -55,7 +55,7 @@ describe('LockScreen', () => {
       loginMock('9999', { errors: [{ message: WRONG, extensions: { code: 'UNAUTHENTICATED' } }] }),
       loginMock('1234', { data: { login: { __typename: 'AuthPayload', expiresAt: EXPIRES_AT, user: { __typename: 'User', id: 'u-1' } } } }),
     ]);
-    expect(screen.getByText('Baraka John, enter your PIN to carry on. The screen locks after 10 minutes without use.')).toBeDefined();
+    expect(screen.getByText('Enter your PIN to carry on. The screen locks after 10 minutes without use.')).toBeDefined();
 
     await typePin('9999');
     expect(await screen.findByText(WRONG)).toBeDefined();
