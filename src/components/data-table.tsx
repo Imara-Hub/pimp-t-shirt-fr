@@ -158,3 +158,13 @@ export function LoadingRows({ count = 3 }: { count?: number }) {
     </FullWidthRow>
   ));
 }
+
+/** Label-and-figure rows for a two-column TableView, e.g. "Sold · TZS 74,000"; `strong` rows are bold (a total). */
+export function FigureRows({ rows }: { rows: readonly { label: string; value: string; strong?: boolean }[] }) {
+  return rows.map((row) => (
+    <Table.Row key={row.label} fontWeight={row.strong ? 'bold' : undefined}>
+      <Table.Cell>{row.label}</Table.Cell>
+      <NoWrapCell textAlign="end">{row.value}</NoWrapCell>
+    </Table.Row>
+  ));
+}

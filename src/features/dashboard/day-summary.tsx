@@ -1,9 +1,9 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
-import { Input, SimpleGrid, Skeleton, Stack, Text } from '@chakra-ui/react';
+import { Input, SimpleGrid, Skeleton } from '@chakra-ui/react';
 import { useState } from 'react';
-import { AmountRow } from '@/components/amount-row';
+import { FigureRows, TableView } from '@/components/data-table';
 import { ErrorAlert } from '@/components/error-alert';
 import { Panel } from '@/components/panel';
 import { ReportDocument } from '@/features/reports/documents';
@@ -41,24 +41,28 @@ export function DaySummary() {
     >
       <ErrorAlert message={error ? readGraphQLError(error).message : null} />
       {report ? (
-        <SimpleGrid columns={{ base: 1, md: 2 }} gap="6" data-testid="day-summary">
-          <Stack gap="2">
-            <Text fontWeight="semibold">{t('daySummary.sold')}</Text>
-            <AmountRow left={t('daySummary.money')} right={formatMoney(report.money.total)} strong />
-            {report.byMethod.map((paid) => (
-              <AmountRow key={paid.method} left={t(`payment.${paid.method}`)} right={formatMoney(paid.amount)} />
-            ))}
-            <AmountRow left={t('daySummary.sales')} right={String(report.money.salesCount)} />
-            <AmountRow left={t('daySummary.shirts')} right={String(report.shirtsSold)} />
-            <AmountRow left={t('daySummary.printOrders')} right={String(report.printOrdersTaken)} />
-          </Stack>
-          <Stack gap="2">
-            <Text fontWeight="semibold">{t('daySummary.left')}</Text>
-            <AmountRow left={t('daySummary.available')} right={String(report.stock.available)} strong />
-            <AmountRow left={t('daySummary.reserved')} right={String(report.stock.reserved)} />
-            <AmountRow left={t('daySummary.low')} right={String(report.stock.lowCount)} />
-            <AmountRow left={t('daySummary.out')} right={String(report.stock.outCount)} />
-          </Stack>
+        <SimpleGrid columns={{ base: 1, md: 2 }} gap={{ base: '4', md: '8' }} alignItems="start" data-testid="day-summary">
+          <TableView columns={[{ label: t('daySummary.sold') }, { label: t('col.amount'), numeric: true }]}>
+            <FigureRows
+              rows={[
+                { label: t('daySummary.money'), value: formatMoney(report.money.total), strong: true },
+                ...report.byMethod.map((paid) => ({ label: t(`payment.${paid.method}`), value: formatMoney(paid.amount) })),
+                { label: t('daySummary.sales'), value: String(report.money.salesCount) },
+                { label: t('daySummary.shirts'), value: String(report.shirtsSold) },
+                { label: t('daySummary.printOrders'), value: String(report.printOrdersTaken) },
+              ]}
+            />
+          </TableView>
+          <TableView columns={[{ label: t('daySummary.left') }, { label: t('col.howMany'), numeric: true }]}>
+            <FigureRows
+              rows={[
+                { label: t('daySummary.available'), value: String(report.stock.available), strong: true },
+                { label: t('daySummary.reserved'), value: String(report.stock.reserved) },
+                { label: t('daySummary.low'), value: String(report.stock.lowCount) },
+                { label: t('daySummary.out'), value: String(report.stock.outCount) },
+              ]}
+            />
+          </TableView>
         </SimpleGrid>
       ) : (
         !error && <Skeleton height="40" borderRadius="xl" />

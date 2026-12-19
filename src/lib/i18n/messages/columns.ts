@@ -35,6 +35,7 @@ export const columns = defineMessages(
     'col.monthSales': 'Sales this month',
     'col.amount': 'Amount',
     'col.share': 'Share',
+    'col.howMany': 'How many',
   },
   {
     'col.number': 'Namba',
@@ -69,5 +70,6 @@ export const columns = defineMessages(
     'col.monthSales': 'Mauzo mwezi huu',
     'col.amount': 'Kiasi',
     'col.share': 'Sehemu',
+    'col.howMany': 'Ngapi',
   },
 );

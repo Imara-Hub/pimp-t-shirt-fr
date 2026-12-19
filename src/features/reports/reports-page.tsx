@@ -4,7 +4,7 @@ import { useQuery } from '@apollo/client/react';
 import { Badge, Box, Button, Flex, HStack, SimpleGrid, Stack, Table, Text } from '@chakra-ui/react';
 import { Banknote, CalendarDays, Package, Printer, Receipt, ShoppingCart, Wallet } from 'lucide-react';
 import { useState } from 'react';
-import { NoWrapCell, TableView } from '@/components/data-table';
+import { FigureRows, NoWrapCell, TableView } from '@/components/data-table';
 import { ErrorAlert } from '@/components/error-alert';
 import { DateField } from '@/components/form/fields';
 import { PageHeader } from '@/components/page-header';
@@ -112,15 +112,6 @@ function ReportBody({ report }: { report: Report | undefined }) {
 }
 
 /** Rows of a figure and its value, under a two-column heading. */
-function FigureRows({ rows }: { rows: readonly { label: string; value: string; strong?: boolean }[] }) {
-  return rows.map((row) => (
-    <Table.Row key={row.label} fontWeight={row.strong ? 'bold' : undefined}>
-      <Table.Cell>{row.label}</Table.Cell>
-      <NoWrapCell textAlign="end">{row.value}</NoWrapCell>
-    </Table.Row>
-  ));
-}
-
 function MethodsPanel({ byMethod, total }: { byMethod: Report['byMethod']; total: number }) {
   const t = useT();
   return (
