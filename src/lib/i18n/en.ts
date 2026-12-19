@@ -51,6 +51,9 @@ export const baseEn = {
   'shell.openMenu': 'Open menu',
   'shell.accountMenu': 'Account menu',
   'shell.logOut': 'Log out',
+  'shell.installApp': 'Install app',
+  'shell.darkMode': 'Dark mode',
+  'shell.lightMode': 'Light mode',
   'shell.tagline': 'T-shirts & DTF printing',
   'auth.brandLine': 'Sell shirts, take print orders and keep the stock right, all in one place.',
 

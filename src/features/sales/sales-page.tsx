@@ -1,7 +1,7 @@
 'use client';
 
 import { useApolloClient, useQuery } from '@apollo/client/react';
-import { Avatar, Badge, Button, HStack, Input, SimpleGrid, Stack, Table, Text } from '@chakra-ui/react';
+import { Avatar, Badge, Button, HStack, Input, Stack, Table, Text } from '@chakra-ui/react';
 import { Banknote, Download, Receipt, RotateCcw, Shirt } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { ClickableRow, DataTable, NoWrapCell, OpenButton } from '@/components/data-table';
@@ -11,6 +11,8 @@ import { BOX_STYLE } from '@/components/form/box-style';
 import { FilterSelect } from '@/components/filter-select';
 import { PageHeader } from '@/components/page-header';
 import { PageRows, PagingBar, usePaging } from '@/components/paging';
+import { SearchBox } from '@/components/search-box';
+import { StatRow } from '@/components/stat-row';
 import { StatTile } from '@/components/stat-tile';
 import { MeDocument } from '@/features/auth/documents';
 import { addDays, dayStart, presetRanges, type Preset } from '@/features/reports/ranges';
@@ -22,6 +24,7 @@ import { formatMoney } from '@/lib/money';
 import { PAYMENT_COLOURS } from '@/lib/payments';
 import { readGraphQLError } from '@/lib/graphql/errors';
 import { shopToday } from '@/lib/time';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 import type { Sale } from './cart';
 import { SalesDocument, SalesSummaryDocument } from './documents';
 import { SaleDialog, SaleStatusBadge } from './sale-parts';
@@ -40,6 +43,8 @@ export function SalesPage() {
   // Shop days, both included; either may be left open.
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [search, setSearch] = useState('');
+  const settledSearch = useDebouncedValue(search.trim());
   const [cashierId, setCashierId] = useState('');
   const [open, setOpen] = useState<Sale | null>(null);
   // Only the Owner may list the staff, so only the Owner picks a cashier.
@@ -59,6 +64,7 @@ export function SalesPage() {
     cashierId: cashierId || null,
     ...(from ? { from: dayStart(from) } : {}),
     ...(to ? { to: dayStart(addDays(to, 1)) } : {}),
+    ...(settledSearch ? { search: settledSearch } : {}),
   };
 
   return (
@@ -72,8 +78,11 @@ export function SalesPage() {
       <SalesTable
         filter={filter}
         onOpen={setOpen}
+        title={t('table.sales')}
+        description={t('table.salesNote')}
         toolbar={
           <>
+            <SearchBox label={t('sales.search')} placeholder={t('sales.searchPlaceholder')} value={search} onChange={setSearch} flex="1" minWidth={{ md: '56' }} />
             <FilterSelect
               label={t('sales.period')}
               allLabel={t('sales.anyDay')}
@@ -196,7 +205,7 @@ function SalesFigures({ filter }: { filter: SaleFilter }) {
   const summary = (data ?? previousData)?.salesSummary;
   const t = useT();
   return (
-    <SimpleGrid columns={{ base: 2, lg: 4 }} gap={{ base: '3', md: '4' }} marginBottom="5">
+    <StatRow>
       <StatTile
         icon={Receipt}
         label={t('sales.count')}
@@ -224,12 +233,24 @@ function SalesFigures({ filter }: { filter: SaleFilter }) {
         value={summary && formatMoney(summary.refundedTotal)}
         hint={t('sales.refundedHint', { count: summary?.refundedCount ?? 0 })}
       />
-    </SimpleGrid>
+    </StatRow>
   );
 }
 
 /** The sales matching `filter`, a page at a time, under the filters in `toolbar`; here and for one person's sales on the Staff page. */
-export function SalesTable({ filter, onOpen, toolbar }: { filter: SaleFilter; onOpen: (sale: Sale) => void; toolbar?: ReactNode }) {
+export function SalesTable({
+  filter,
+  onOpen,
+  title,
+  description,
+  toolbar,
+}: {
+  filter: SaleFilter;
+  onOpen: (sale: Sale) => void;
+  title?: string;
+  description?: string;
+  toolbar?: ReactNode;
+}) {
   const paging = usePaging(JSON.stringify(filter));
   const { data, previousData, error } = useQuery(SalesDocument, {
     variables: { filter, first: paging.size, offset: paging.offset },
@@ -249,6 +270,8 @@ export function SalesTable({ filter, onOpen, toolbar }: { filter: SaleFilter; on
         { label: t('common.total'), numeric: true },
         { label: t('common.status') },
       ]}
+      title={title}
+      description={description}
       toolbar={toolbar}
       footer={<PagingBar paging={paging} total={page?.total} />}
     >

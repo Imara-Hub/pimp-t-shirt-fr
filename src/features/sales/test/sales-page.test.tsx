@@ -76,6 +76,14 @@ describe('SalesPage', () => {
     expect(screen.getByRole('combobox', { name: 'Period' }).textContent).toContain('Chosen dates');
   });
 
+  it('searches by sale number or customer once typing stops', async () => {
+    const found: SaleFilter = { ...ALL, search: 'asha' };
+    render('MANAGER', [salesMock(found, []), summaryMock(found, 0, 0)]);
+    await screen.findByTestId('sale-row');
+    await user().type(screen.getByLabelText('Search sales'), 'asha');
+    expect(await screen.findByText('No sales yet')).toBeDefined();
+  });
+
   it('saves every sale the filters match as a CSV file, a page at a time', async () => {
     const createObjectURL = vi.fn((_blob: Blob) => 'blob:sales');
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));

@@ -10,16 +10,16 @@ export const PAYMENT_METHODS = [
 ] as const satisfies readonly PaymentMethod[];
 
 /**
- * One colour a payment method everywhere, whatever its rank: `chart` is the chart palette's categorical slot in this
- * fixed order (checked for colour-blind readers), `palette` the Chakra colour of the same hue for badges.
+ * One colour a payment method everywhere, whatever its rank: `chart` is its colour in charts (the theme's payment
+ * tokens, light or dark), `palette` the Chakra colour of the same hue for badges.
  */
 export const PAYMENT_COLOURS: Record<PaymentMethod, { chart: string; palette: string }> = {
-  CASH: { chart: '#257de0', palette: 'blue' },
-  MPESA: { chart: '#f47230', palette: 'orange' },
-  MIXX_BY_YAS: { chart: '#00b894', palette: 'teal' },
-  AIRTEL_MONEY: { chart: '#f2a600', palette: 'yellow' },
-  HALOPESA: { chart: '#ee7fac', palette: 'pink' },
-  BANK: { chart: '#008a17', palette: 'green' },
+  CASH: { chart: 'var(--chakra-colors-payment-cash)', palette: 'blue' },
+  MPESA: { chart: 'var(--chakra-colors-payment-mpesa)', palette: 'orange' },
+  MIXX_BY_YAS: { chart: 'var(--chakra-colors-payment-mixx)', palette: 'teal' },
+  AIRTEL_MONEY: { chart: 'var(--chakra-colors-payment-airtel)', palette: 'yellow' },
+  HALOPESA: { chart: 'var(--chakra-colors-payment-halopesa)', palette: 'pink' },
+  BANK: { chart: 'var(--chakra-colors-payment-bank)', palette: 'green' },
 };
 
 /** A payment as typed: `amount` holds digits only. */

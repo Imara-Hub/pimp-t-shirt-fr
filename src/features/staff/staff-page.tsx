@@ -2,10 +2,13 @@
 
 import { useMutation, useQuery } from '@apollo/client/react';
 import { Avatar, Badge, Button, HStack, Table, Text } from '@chakra-ui/react';
-import { KeyRound, Pencil, Receipt, UserCheck, UserMinus, UserPlus } from 'lucide-react';
+import { KeyRound, Pencil, Printer, Receipt, ShoppingCart, UserCheck, UserMinus, UserPlus, Users } from 'lucide-react';
 import { useState } from 'react';
-import { DataTable, LoadingRows, NoWrapCell } from '@/components/data-table';
+import { DataTable, LoadingRows, NoWrapCell, RowButton } from '@/components/data-table';
 import { ErrorAlert } from '@/components/error-alert';
+import { StatRow } from '@/components/stat-row';
+import { StatTile } from '@/components/stat-tile';
+import type { Role, StaffQuery } from '@/gql/graphql';
 import { PageHeader } from '@/components/page-header';
 import { MeDocument } from '@/features/auth/documents';
 import { readGraphQLError } from '@/lib/graphql/errors';
@@ -56,9 +59,13 @@ export function StaffPage() {
         }
       />
 
+      <StaffFigures staff={data?.users} />
+
       <ErrorAlert message={actionError ?? (error ? readGraphQLError(error).message : null)} marginBottom="4" />
 
       <DataTable
+        title={t('table.staff')}
+        description={t('table.staffNote')}
         columns={[
           { label: t('common.name') },
           { label: t('col.phone') },
@@ -140,36 +147,51 @@ function StaffRow({ member, isMe, onSales, onEdit, onResetPin, onDeactivate, onR
         </Badge>
       </Table.Cell>
       <Table.Cell>
-        <HStack gap="1" justifyContent="flex-end">
+        <HStack gap="2" justifyContent="flex-end">
           {sells && (
-            <Button size="xs" variant="ghost" onClick={onSales} aria-label={t('staff.salesBy', name)}>
+            <RowButton onClick={onSales} aria-label={t('staff.salesBy', name)}>
               <Receipt />
               {t('staff.sales')}
-            </Button>
+            </RowButton>
           )}
-          <Button size="xs" variant="ghost" onClick={onEdit} aria-label={t('common.editName', name)}>
+          <RowButton onClick={onEdit} aria-label={t('common.editName', name)}>
             <Pencil />
             {t('common.edit')}
-          </Button>
-          <Button size="xs" variant="ghost" onClick={onResetPin} aria-label={t('staff.newPinFor', name)}>
+          </RowButton>
+          <RowButton onClick={onResetPin} aria-label={t('staff.newPinFor', name)}>
             <KeyRound />
             {t('staff.newPin')}
-          </Button>
+          </RowButton>
           {member.active
             ? !isMe && (
-                <Button size="xs" variant="ghost" colorPalette="red" onClick={onDeactivate} aria-label={t('common.deactivateName', name)}>
+                <RowButton danger onClick={onDeactivate} aria-label={t('common.deactivateName', name)}>
                   <UserMinus />
                   {t('common.deactivate')}
-                </Button>
+                </RowButton>
               )
             : (
-                <Button size="xs" variant="ghost" onClick={onReactivate} aria-label={t('common.reactivateName', name)}>
+                <RowButton onClick={onReactivate} aria-label={t('common.reactivateName', name)}>
                   <UserCheck />
                   {t('common.reactivate')}
-                </Button>
+                </RowButton>
               )}
         </HStack>
       </Table.Cell>
     </Table.Row>
+  );
+}
+
+/** Who is on the team: everyone, those who can log in, and the active cashiers and print operators. */
+function StaffFigures({ staff }: { staff: StaffQuery['users'] | undefined }) {
+  const t = useT();
+  const active = staff?.filter((member) => member.active);
+  const count = (role?: Role) => active && String(active.filter((member) => !role || member.role === role).length);
+  return (
+    <StatRow>
+      <StatTile icon={Users} label={t('staffTiles.team')} value={staff && String(staff.length)} hint={t('staffTiles.teamHint')} />
+      <StatTile accent="green" icon={UserCheck} label={t('staffTiles.active')} value={count()} hint={t('staffTiles.activeHint')} />
+      <StatTile accent="teal" icon={ShoppingCart} label={t('staffTiles.cashiers')} value={count('CASHIER')} hint={t('staffTiles.cashiersHint')} />
+      <StatTile accent="purple" icon={Printer} label={t('staffTiles.printers')} value={count('PRINT_OPERATOR')} hint={t('staffTiles.printersHint')} />
+    </StatRow>
   );
 }

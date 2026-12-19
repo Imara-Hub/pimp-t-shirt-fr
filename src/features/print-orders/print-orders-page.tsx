@@ -2,7 +2,7 @@
 
 import { useQuery } from '@apollo/client/react';
 import { Button, Table, Text } from '@chakra-ui/react';
-import { Plus, Printer } from 'lucide-react';
+import { Clock, PackageCheck, Plus, Printer, ReceiptText } from 'lucide-react';
 import NextLink from 'next/link';
 import { useState } from 'react';
 import { ClickableRow, DataTable, NoWrapCell, OpenButton } from '@/components/data-table';
@@ -10,13 +10,15 @@ import { EmptyNotice } from '@/components/empty-notice';
 import { PageRows, PagingBar, usePaging } from '@/components/paging';
 import { FilterSelect } from '@/components/filter-select';
 import { LabeledSwitch } from '@/components/labeled-switch';
+import { StatRow } from '@/components/stat-row';
+import { StatTile } from '@/components/stat-tile';
 import { PageHeader } from '@/components/page-header';
 import { MeDocument } from '@/features/auth/documents';
-import type { PrintOrderFilter } from '@/gql/graphql';
+import type { PrintOrderFilter, PrintOrderSummaryQuery } from '@/gql/graphql';
 import { canOpen, isManager, takesPayment } from '@/lib/access';
 import { formatMoney } from '@/lib/money';
 import { useDates, useT } from '@/lib/i18n/i18n';
-import { PrintOrdersDocument } from './documents';
+import { PrintOrdersDocument, PrintOrderSummaryDocument } from './documents';
 import type { PrintOrder } from './print-order';
 import { OrderStatusBadge, PrintOrderDialog } from './print-order-parts';
 import { StageBadges } from '@/features/production/stage-badges';
@@ -53,6 +55,7 @@ export function PrintOrdersPage() {
     fetchPolicy: 'network-only',
   });
   const page = (data ?? previousData)?.printOrders;
+  const summary = useQuery(PrintOrderSummaryDocument, { fetchPolicy: 'cache-and-network' });
   const t = useT();
 
   return (
@@ -72,7 +75,10 @@ export function PrintOrdersPage() {
           )
         }
       />
+      <PrintOrderFigures summary={summary.data?.printOrderSummary} />
       <DataTable
+        title={t('table.printOrders')}
+        description={t('table.printOrdersNote')}
         toolbar={
           <>
             <FilterSelect
@@ -113,7 +119,11 @@ export function PrintOrdersPage() {
           order={open}
           canCancel={role !== undefined && isManager(role)}
           takesPayment={role !== undefined && takesPayment(role)}
-          onClose={() => setOpen(null)}
+          onClose={() => {
+            setOpen(null);
+            // A payment, a hand-over or a cancellation in the dialog changes the figures.
+            void summary.refetch();
+          }}
         />
       )}
     </>
@@ -147,5 +157,23 @@ function OrderRow({ order, onOpen }: { order: PrintOrder; onOpen: () => void }) 
         <OrderStatusBadge order={order} />
       </Table.Cell>
     </ClickableRow>
+  );
+}
+
+function PrintOrderFigures({ summary }: { summary: PrintOrderSummaryQuery['printOrderSummary'] | undefined }) {
+  const t = useT();
+  return (
+    <StatRow>
+      <StatTile icon={Printer} label={t('orderTiles.open')} value={summary && String(summary.openCount)} hint={t('orderTiles.openHint')} />
+      <StatTile accent="green" icon={PackageCheck} label={t('orderTiles.ready')} value={summary && String(summary.readyCount)} hint={t('orderTiles.readyHint')} />
+      <StatTile accent="red" icon={Clock} label={t('orderTiles.late')} value={summary && String(summary.lateCount)} hint={t('orderTiles.lateHint')} />
+      <StatTile
+        accent="orange"
+        icon={ReceiptText}
+        label={t('orderTiles.owed')}
+        value={summary && formatMoney(summary.owingTotal)}
+        hint={summary ? t(summary.owingCount === 1 ? 'orderTiles.owedOne' : 'orderTiles.owedMany', { count: summary.owingCount }) : ' '}
+      />
+    </StatRow>
   );
 }

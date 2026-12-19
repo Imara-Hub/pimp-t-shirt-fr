@@ -30,6 +30,7 @@ type Documents = {
     "\n  query Customers($search: String, $first: Int!, $offset: Int!) {\n    customers(search: $search, first: $first, offset: $offset) {\n      items {\n        ...CustomerFields\n      }\n      total\n    }\n  }\n": typeof types.CustomersDocument,
     "\n  mutation CreateCustomer($input: CreateCustomerInput!) {\n    createCustomer(input: $input) {\n      ...CustomerFields\n    }\n  }\n": typeof types.CreateCustomerDocument,
     "\n  mutation UpdateCustomer($id: ID!, $input: UpdateCustomerInput!) {\n    updateCustomer(id: $id, input: $input) {\n      ...CustomerFields\n    }\n  }\n": typeof types.UpdateCustomerDocument,
+    "\n  query CustomerSummary {\n    customerSummary {\n      total\n      newThisMonth\n      owingCount\n      owingTotal\n    }\n  }\n": typeof types.CustomerSummaryDocument,
     "\n  query DashboardToday($input: ReportInput!) {\n    report(input: $input) {\n      from\n      to\n      shirtsSold\n      biggestSale\n      topSellers {\n        productName\n        quantity\n      }\n      byHour {\n        hour\n        salesCount\n      }\n    }\n  }\n": typeof types.DashboardTodayDocument,
     "\n  query UploadsEnabled {\n    uploadsEnabled\n  }\n": typeof types.UploadsEnabledDocument,
     "\n  mutation SignUpload {\n    signUpload {\n      uploadUrl\n      apiKey\n      timestamp\n      folder\n      allowedFormats\n      signature\n      maxBytes\n    }\n  }\n": typeof types.SignUploadDocument,
@@ -40,6 +41,7 @@ type Documents = {
     "\n  mutation AddPrintOrderPayment($id: ID!, $input: AddPrintOrderPaymentInput!) {\n    addPrintOrderPayment(id: $id, input: $input) {\n      ...PrintOrderFields\n    }\n  }\n": typeof types.AddPrintOrderPaymentDocument,
     "\n  mutation CancelPrintOrder($id: ID!, $input: CancelPrintOrderInput!) {\n    cancelPrintOrder(id: $id, input: $input) {\n      ...PrintOrderFields\n    }\n  }\n": typeof types.CancelPrintOrderDocument,
     "\n  mutation CollectPrintOrder($id: ID!, $input: CollectPrintOrderInput) {\n    collectPrintOrder(id: $id, input: $input) {\n      ...PrintOrderFields\n    }\n  }\n": typeof types.CollectPrintOrderDocument,
+    "\n  query PrintOrderSummary {\n    printOrderSummary {\n      openCount\n      readyCount\n      lateCount\n      owingCount\n      owingTotal\n    }\n  }\n": typeof types.PrintOrderSummaryDocument,
     "\n  fragment PrintJobFields on PrintJob {\n    id\n    number\n    customerName\n    productName\n    colour\n    sizes {\n      size\n      quantity\n    }\n    shirtCount\n    placements {\n      position\n      printSize\n    }\n    sheets\n    designUrl\n    notes\n    dueDate\n    rush\n    stage\n    overdue\n    history {\n      stage\n      note\n      actorName\n      at\n    }\n    misprints {\n      size\n      quantity\n      reason\n      wasteCost\n      actorName\n      at\n    }\n  }\n": typeof types.PrintJobFieldsFragmentDoc,
     "\n  query PrintJobs($filter: PrintJobFilter) {\n    printJobs(filter: $filter) {\n      ...PrintJobFields\n    }\n  }\n": typeof types.PrintJobsDocument,
     "\n  mutation MovePrintJob($id: ID!, $input: MovePrintJobInput!) {\n    movePrintJob(id: $id, input: $input) {\n      ...PrintJobFields\n    }\n  }\n": typeof types.MovePrintJobDocument,
@@ -84,6 +86,7 @@ const documents: Documents = {
     "\n  query Customers($search: String, $first: Int!, $offset: Int!) {\n    customers(search: $search, first: $first, offset: $offset) {\n      items {\n        ...CustomerFields\n      }\n      total\n    }\n  }\n": types.CustomersDocument,
     "\n  mutation CreateCustomer($input: CreateCustomerInput!) {\n    createCustomer(input: $input) {\n      ...CustomerFields\n    }\n  }\n": types.CreateCustomerDocument,
     "\n  mutation UpdateCustomer($id: ID!, $input: UpdateCustomerInput!) {\n    updateCustomer(id: $id, input: $input) {\n      ...CustomerFields\n    }\n  }\n": types.UpdateCustomerDocument,
+    "\n  query CustomerSummary {\n    customerSummary {\n      total\n      newThisMonth\n      owingCount\n      owingTotal\n    }\n  }\n": types.CustomerSummaryDocument,
     "\n  query DashboardToday($input: ReportInput!) {\n    report(input: $input) {\n      from\n      to\n      shirtsSold\n      biggestSale\n      topSellers {\n        productName\n        quantity\n      }\n      byHour {\n        hour\n        salesCount\n      }\n    }\n  }\n": types.DashboardTodayDocument,
     "\n  query UploadsEnabled {\n    uploadsEnabled\n  }\n": types.UploadsEnabledDocument,
     "\n  mutation SignUpload {\n    signUpload {\n      uploadUrl\n      apiKey\n      timestamp\n      folder\n      allowedFormats\n      signature\n      maxBytes\n    }\n  }\n": types.SignUploadDocument,
@@ -94,6 +97,7 @@ const documents: Documents = {
     "\n  mutation AddPrintOrderPayment($id: ID!, $input: AddPrintOrderPaymentInput!) {\n    addPrintOrderPayment(id: $id, input: $input) {\n      ...PrintOrderFields\n    }\n  }\n": types.AddPrintOrderPaymentDocument,
     "\n  mutation CancelPrintOrder($id: ID!, $input: CancelPrintOrderInput!) {\n    cancelPrintOrder(id: $id, input: $input) {\n      ...PrintOrderFields\n    }\n  }\n": types.CancelPrintOrderDocument,
     "\n  mutation CollectPrintOrder($id: ID!, $input: CollectPrintOrderInput) {\n    collectPrintOrder(id: $id, input: $input) {\n      ...PrintOrderFields\n    }\n  }\n": types.CollectPrintOrderDocument,
+    "\n  query PrintOrderSummary {\n    printOrderSummary {\n      openCount\n      readyCount\n      lateCount\n      owingCount\n      owingTotal\n    }\n  }\n": types.PrintOrderSummaryDocument,
     "\n  fragment PrintJobFields on PrintJob {\n    id\n    number\n    customerName\n    productName\n    colour\n    sizes {\n      size\n      quantity\n    }\n    shirtCount\n    placements {\n      position\n      printSize\n    }\n    sheets\n    designUrl\n    notes\n    dueDate\n    rush\n    stage\n    overdue\n    history {\n      stage\n      note\n      actorName\n      at\n    }\n    misprints {\n      size\n      quantity\n      reason\n      wasteCost\n      actorName\n      at\n    }\n  }\n": types.PrintJobFieldsFragmentDoc,
     "\n  query PrintJobs($filter: PrintJobFilter) {\n    printJobs(filter: $filter) {\n      ...PrintJobFields\n    }\n  }\n": types.PrintJobsDocument,
     "\n  mutation MovePrintJob($id: ID!, $input: MovePrintJobInput!) {\n    movePrintJob(id: $id, input: $input) {\n      ...PrintJobFields\n    }\n  }\n": types.MovePrintJobDocument,
@@ -203,6 +207,10 @@ export function graphql(source: "\n  mutation UpdateCustomer($id: ID!, $input: U
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  query CustomerSummary {\n    customerSummary {\n      total\n      newThisMonth\n      owingCount\n      owingTotal\n    }\n  }\n"): (typeof documents)["\n  query CustomerSummary {\n    customerSummary {\n      total\n      newThisMonth\n      owingCount\n      owingTotal\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  query DashboardToday($input: ReportInput!) {\n    report(input: $input) {\n      from\n      to\n      shirtsSold\n      biggestSale\n      topSellers {\n        productName\n        quantity\n      }\n      byHour {\n        hour\n        salesCount\n      }\n    }\n  }\n"): (typeof documents)["\n  query DashboardToday($input: ReportInput!) {\n    report(input: $input) {\n      from\n      to\n      shirtsSold\n      biggestSale\n      topSellers {\n        productName\n        quantity\n      }\n      byHour {\n        hour\n        salesCount\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -240,6 +248,10 @@ export function graphql(source: "\n  mutation CancelPrintOrder($id: ID!, $input:
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CollectPrintOrder($id: ID!, $input: CollectPrintOrderInput) {\n    collectPrintOrder(id: $id, input: $input) {\n      ...PrintOrderFields\n    }\n  }\n"): (typeof documents)["\n  mutation CollectPrintOrder($id: ID!, $input: CollectPrintOrderInput) {\n    collectPrintOrder(id: $id, input: $input) {\n      ...PrintOrderFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PrintOrderSummary {\n    printOrderSummary {\n      openCount\n      readyCount\n      lateCount\n      owingCount\n      owingTotal\n    }\n  }\n"): (typeof documents)["\n  query PrintOrderSummary {\n    printOrderSummary {\n      openCount\n      readyCount\n      lateCount\n      owingCount\n      owingTotal\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -54,6 +54,14 @@ describe('StaffPage', () => {
     expect(await within(dialog).findByTestId('sale-row')).toBeDefined();
   });
 
+  it('counts the team above the list: everyone, the active ones, and the active cashiers and print operators', async () => {
+    renderWithProviders(<StaffPage />, [meMock('OWNER'), staffMock([OWNER, CASHIER, { ...PRINTER, active: false }])]);
+    expect((await screen.findByTestId('stat-Team')).textContent).toBe('3');
+    expect(screen.getByTestId('stat-Active').textContent).toBe('2');
+    expect(screen.getByTestId('stat-Cashiers').textContent).toBe('1');
+    expect(screen.getByTestId('stat-Print operators').textContent).toBe('0');
+  });
+
   it('lists staff with their role, and lets nobody deactivate themselves', async () => {
     renderPage();
     const rows = await screen.findAllByTestId('staff-row');

@@ -53,6 +53,8 @@ export function AuditPage() {
       <PageHeader title={t('nav.activity')} description={t('activity.description')} />
 
       <DataTable
+        title={t('table.audit')}
+        description={t('table.auditNote')}
         toolbar={
           <>
             <FilterSelect

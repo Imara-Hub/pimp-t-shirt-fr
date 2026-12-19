@@ -46,7 +46,7 @@ export function LowStockBell() {
               color="white"
               fontSize="2xs"
               fontWeight="bold"
-              boxShadow="0 0 0 2px white"
+              boxShadow="0 0 0 2px var(--chakra-colors-bg)"
               data-testid="low-stock-count"
             >
               {count > 99 ? '99+' : count}

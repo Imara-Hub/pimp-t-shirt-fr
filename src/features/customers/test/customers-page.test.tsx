@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '@/test/render';
 import { CustomersPage } from '../customers-page';
-import { CreateCustomerDocument, CustomersDocument, UpdateCustomerDocument } from '../documents';
+import { CreateCustomerDocument, CustomerSummaryDocument, CustomersDocument, UpdateCustomerDocument } from '../documents';
 
 const JUMA = { __typename: 'Customer' as const, id: 'c-1', name: 'Juma Ally', phone: '+255754111222', note: 'Prefers WhatsApp' };
 const NEEMA = { __typename: 'Customer' as const, id: 'c-2', name: 'Neema Mushi', phone: '+255712345678', note: null };
@@ -20,6 +20,20 @@ function listMock(search: string | null, items: (typeof JUMA | typeof NEEMA)[]):
 const user = () => userEvent.setup();
 
 describe('CustomersPage', () => {
+  it('sums up the customers above the list', async () => {
+    renderWithProviders(<CustomersPage />, [
+      listMock(null, [JUMA]),
+      {
+        request: { query: CustomerSummaryDocument },
+        result: { data: { customerSummary: { __typename: 'CustomerSummary', total: 12, newThisMonth: 3, owingCount: 2, owingTotal: 38_000 } } },
+      },
+    ]);
+    expect((await screen.findByTestId('stat-Customers')).textContent).toBe('12');
+    await waitFor(() => expect(screen.getByTestId('stat-Owed to the shop').textContent).toBe('TZS 38,000'));
+    expect(screen.getByTestId('stat-New this month').textContent).toBe('3');
+    expect(screen.getByTestId('stat-Owing money').textContent).toBe('2');
+  });
+
   it('lists customers with a tap-to-call number and their note', async () => {
     renderWithProviders(<CustomersPage />, [listMock(null, [NEEMA, JUMA])]);
     const rows = await screen.findAllByTestId('customer-row');

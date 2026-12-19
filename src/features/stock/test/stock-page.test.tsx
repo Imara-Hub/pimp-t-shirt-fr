@@ -50,6 +50,14 @@ function renderPage(role: Role, mocks: MockLink.MockedResponse[] = []) {
 const user = () => userEvent.setup();
 
 describe('StockPage', () => {
+  it('sums up the whole shelf above the list', async () => {
+    renderPage('CASHIER');
+    expect((await screen.findByTestId('stat-On the shelf')).textContent).toBe('15');
+    expect(screen.getByTestId('stat-Held for orders').textContent).toBe('3');
+    expect(screen.getByTestId('stat-Running low').textContent).toBe('1');
+    expect(screen.getByTestId('stat-Sold out').textContent).toBe('1');
+  });
+
   it('shows each colour by size, with held shirts and low or out sizes marked', async () => {
     renderPage('MANAGER');
     const grid = await screen.findByTestId('stock-product');

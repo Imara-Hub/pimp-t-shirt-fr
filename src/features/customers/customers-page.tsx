@@ -2,18 +2,22 @@
 
 import { useQuery } from '@apollo/client/react';
 import { Avatar, Button, HStack, Link, Table, Text } from '@chakra-ui/react';
-import { Contact, Pencil, UserPlus } from 'lucide-react';
+import { Contact, Pencil, ReceiptText, UserPlus, Wallet } from 'lucide-react';
 import { useState } from 'react';
-import { DataTable, NoWrapCell } from '@/components/data-table';
+import { DataTable, NoWrapCell, RowButton } from '@/components/data-table';
 import { EmptyNotice } from '@/components/empty-notice';
 import { PageRows, PagingBar, usePaging } from '@/components/paging';
+import { StatRow } from '@/components/stat-row';
+import { StatTile } from '@/components/stat-tile';
+import type { CustomerSummaryQuery } from '@/gql/graphql';
+import { formatMoney } from '@/lib/money';
 import { PageHeader } from '@/components/page-header';
 import { SearchBox } from '@/components/search-box';
 import { useT } from '@/lib/i18n/i18n';
 import { formatPhone } from '@/lib/phone';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { CustomerDialog, type Customer } from './customer-dialogs';
-import { CustomersDocument } from './documents';
+import { CustomerSummaryDocument, CustomersDocument } from './documents';
 
 type OpenDialog = { kind: 'add' } | { kind: 'edit'; customer: Customer } | null;
 
@@ -27,6 +31,7 @@ export function CustomersPage() {
     fetchPolicy: 'network-only',
   });
   const page = (data ?? previousData)?.customers;
+  const summary = useQuery(CustomerSummaryDocument, { fetchPolicy: 'cache-and-network' });
   const t = useT();
 
   return (
@@ -42,7 +47,11 @@ export function CustomersPage() {
         }
       />
 
+      <CustomerFigures summary={summary.data?.customerSummary} />
+
       <DataTable
+        title={t('table.customers')}
+        description={t('table.customersNote')}
         toolbar={<SearchBox label={t('customers.search')} placeholder={t('customers.searchPlaceholder')} value={search} onChange={setSearch} flex="1" />}
         columns={[{ label: t('common.name') }, { label: t('col.phone') }, { label: t('common.note') }, { label: '' }]}
         footer={<PagingBar paging={paging} total={page?.total} />}
@@ -68,6 +77,7 @@ export function CustomersPage() {
           onAdded={() => {
             paging.setPage(1);
             void refetch({ offset: 0 });
+            void summary.refetch();
           }}
           onClose={() => setDialog(null)}
         />
@@ -97,11 +107,23 @@ function CustomerRow({ customer, onEdit }: { customer: Customer; onEdit: () => v
         {customer.note}
       </Table.Cell>
       <Table.Cell textAlign="end">
-        <Button size="xs" variant="ghost" onClick={onEdit} aria-label={t('common.editName', { name: customer.name })}>
+        <RowButton onClick={onEdit} aria-label={t('common.editName', { name: customer.name })}>
           <Pencil />
           {t('common.edit')}
-        </Button>
+        </RowButton>
       </Table.Cell>
     </Table.Row>
+  );
+}
+
+function CustomerFigures({ summary }: { summary: CustomerSummaryQuery['customerSummary'] | undefined }) {
+  const t = useT();
+  return (
+    <StatRow>
+      <StatTile icon={Contact} label={t('customerTiles.total')} value={summary && String(summary.total)} hint={t('customerTiles.totalHint')} />
+      <StatTile accent="green" icon={UserPlus} label={t('customerTiles.new')} value={summary && String(summary.newThisMonth)} hint={t('customerTiles.newHint')} />
+      <StatTile accent="orange" icon={ReceiptText} label={t('customerTiles.owing')} value={summary && String(summary.owingCount)} hint={t('customerTiles.owingHint')} />
+      <StatTile accent="red" icon={Wallet} label={t('customerTiles.owed')} value={summary && formatMoney(summary.owingTotal)} hint={t('customerTiles.owedHint')} />
+    </StatRow>
   );
 }

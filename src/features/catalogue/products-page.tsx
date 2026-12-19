@@ -2,13 +2,16 @@
 
 import { useMutation, useQuery } from '@apollo/client/react';
 import { Badge, Button, HStack, Table } from '@chakra-ui/react';
-import { Pencil, Plus, PowerOff, RotateCcw, Shirt } from 'lucide-react';
+import { Pencil, Plus, PowerOff, RotateCcw, Shirt, Tags, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
-import { DataTable, FullWidthRow, LoadingRows, NoWrapCell } from '@/components/data-table';
+import { DataTable, FullWidthRow, LoadingRows, NoWrapCell, RowButton } from '@/components/data-table';
 import { EmptyNotice } from '@/components/empty-notice';
 import { ErrorAlert } from '@/components/error-alert';
 import { FilterSelect } from '@/components/filter-select';
 import { LabeledSwitch } from '@/components/labeled-switch';
+import { StatRow } from '@/components/stat-row';
+import { StatTile } from '@/components/stat-tile';
+import { marginPercent } from '@/features/dashboard/summary';
 import { PageHeader } from '@/components/page-header';
 import { SearchBox } from '@/components/search-box';
 import type { ProductType } from '@/gql/graphql';
@@ -60,9 +63,13 @@ export function ProductsPage() {
         }
       />
 
+      <ProductFigures />
+
       <ErrorAlert message={actionError ?? (error ? readGraphQLError(error).message : null)} marginBottom="4" />
 
       <DataTable
+        title={t('table.products')}
+        description={t('table.productsNote')}
         toolbar={
           <>
             <SearchBox label={t('products.search')} placeholder={t('products.searchPlaceholder')} value={search} onChange={setSearch} flex="1" />
@@ -149,30 +156,52 @@ function ProductRow({ product, onEdit, onDeactivate, onReactivate }: ProductRowP
         </Badge>
       </Table.Cell>
       <Table.Cell>
-        <HStack gap="1" justifyContent="flex-end">
-          <Button size="xs" variant="ghost" onClick={onEdit} aria-label={t('common.editName', { name: product.name })}>
+        <HStack gap="2" justifyContent="flex-end">
+          <RowButton onClick={onEdit} aria-label={t('common.editName', { name: product.name })}>
             <Pencil />
             {t('common.edit')}
-          </Button>
+          </RowButton>
           {product.active ? (
-            <Button
-              size="xs"
-              variant="ghost"
-              colorPalette="red"
+            <RowButton
+              danger
               onClick={onDeactivate}
               aria-label={t('common.deactivateName', { name: product.name })}
             >
               <PowerOff />
               {t('common.deactivate')}
-            </Button>
+            </RowButton>
           ) : (
-            <Button size="xs" variant="ghost" onClick={onReactivate} aria-label={t('common.reactivateName', { name: product.name })}>
+            <RowButton onClick={onReactivate} aria-label={t('common.reactivateName', { name: product.name })}>
               <RotateCcw />
               {t('common.reactivate')}
-            </Button>
+            </RowButton>
           )}
         </HStack>
       </Table.Cell>
     </Table.Row>
+  );
+}
+
+/** The whole catalogue, whatever the filters: shirts on sale, those put away, their average price and margin. */
+function ProductFigures() {
+  const t = useT();
+  const { data } = useQuery(ProductsDocument, { variables: { search: null, type: null, includeInactive: true } });
+  const all = data?.products;
+  const onSale = all?.filter((product) => product.active);
+  const average = (values: number[]) => (values.length === 0 ? 0 : Math.round(values.reduce((sum, value) => sum + value, 0) / values.length));
+  const margins = onSale?.flatMap((product) => (product.cost === null ? [] : [marginPercent(product.price, product.cost) ?? 0]));
+  return (
+    <StatRow>
+      <StatTile icon={Shirt} label={t('productTiles.onSale')} value={onSale && String(onSale.length)} hint={t('productTiles.onSaleHint')} />
+      <StatTile accent="orange" icon={PowerOff} label={t('productTiles.inactive')} value={all && onSale && String(all.length - onSale.length)} hint={t('productTiles.inactiveHint')} />
+      <StatTile
+        accent="green"
+        icon={Tags}
+        label={t('productTiles.averagePrice')}
+        value={onSale && formatMoney(average(onSale.map((product) => product.price)))}
+        hint={t('productTiles.averagePriceHint')}
+      />
+      <StatTile accent="purple" icon={TrendingUp} label={t('productTiles.margin')} value={margins && `${average(margins)}%`} hint={t('productTiles.marginHint')} />
+    </StatRow>
   );
 }

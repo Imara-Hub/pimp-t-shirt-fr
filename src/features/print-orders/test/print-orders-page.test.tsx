@@ -10,6 +10,7 @@ import {
   CancelPrintOrderDocument,
   CollectPrintOrderDocument,
   PrintOrdersDocument,
+  PrintOrderSummaryDocument,
 } from '../documents';
 import { PrintOrdersPage } from '../print-orders-page';
 import { printOrder } from './fixtures';
@@ -33,6 +34,24 @@ const CANCELLATION = {
 };
 
 describe('PrintOrdersPage', () => {
+  it('sums up the open orders above the list', async () => {
+    render('CASHIER', [
+      {
+        request: { query: PrintOrderSummaryDocument },
+        result: {
+          data: {
+            printOrderSummary: { __typename: 'PrintOrderSummary', openCount: 4, readyCount: 1, lateCount: 2, owingCount: 3, owingTotal: 57_000 },
+          },
+        },
+      },
+    ]);
+    expect((await screen.findByTestId('stat-Open orders')).textContent).toBe('4');
+    await waitFor(() => expect(screen.getByTestId('stat-Still owed').textContent).toBe('TZS 57,000'));
+    expect(screen.getByTestId('stat-Ready to collect').textContent).toBe('1');
+    expect(screen.getByTestId('stat-Late').textContent).toBe('2');
+    expect(screen.getByText('On 3 orders')).toBeDefined();
+  });
+
   it('lists open orders with what is left to pay, and filters to those with a balance', async () => {
     render('CASHIER', [listMock({ status: 'OPEN', unpaidOnly: true })]);
     const row = await screen.findByTestId('print-order-row');

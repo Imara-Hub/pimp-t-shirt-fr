@@ -1,6 +1,6 @@
 'use client';
 
-import { Box, Card, chakra, Flex, Heading, Skeleton, Stack, Table, Text, type TableCellProps, type TableRowProps } from '@chakra-ui/react';
+import { Box, Button, Card, chakra, Flex, Heading, Skeleton, Stack, Table, Text, type ButtonProps, type TableCellProps, type TableRowProps } from '@chakra-ui/react';
 import { createContext, useContext, type ReactNode } from 'react';
 
 export interface Column {
@@ -124,6 +124,22 @@ export function OpenButton({ label, children }: { label: string; children: React
     >
       {children}
     </chakra.button>
+  );
+}
+
+/** A small framed button with an icon for a row's actions (Edit, New PIN…); `danger` ones are red. */
+export function RowButton({ danger = false, ...props }: ButtonProps & { danger?: boolean }) {
+  return (
+    <Button
+      size="xs"
+      variant="outline"
+      borderRadius="md"
+      background="bg"
+      color={danger ? 'fg.error' : 'fg'}
+      borderColor={danger ? 'red.muted' : 'border'}
+      _hover={{ background: danger ? 'red.subtle' : 'bg.muted' }}
+      {...props}
+    />
   );
 }
 

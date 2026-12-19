@@ -2,11 +2,13 @@
 
 import { useQuery } from '@apollo/client/react';
 import { Box, Button, Card, Flex, HStack, Skeleton, Stack, Table, Text } from '@chakra-ui/react';
-import { PackagePlus, Warehouse } from 'lucide-react';
+import { PackagePlus, PackageX, Printer, TriangleAlert, Warehouse } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyNotice } from '@/components/empty-notice';
 import { ErrorAlert } from '@/components/error-alert';
 import { LabeledSwitch } from '@/components/labeled-switch';
+import { StatRow } from '@/components/stat-row';
+import { StatTile } from '@/components/stat-tile';
 import { PageHeader } from '@/components/page-header';
 import { SearchBox } from '@/components/search-box';
 import { MeDocument } from '@/features/auth/documents';
@@ -61,6 +63,8 @@ export function StockPage() {
           )
         }
       />
+
+      <StockFigures />
 
       <Flex direction={{ base: 'column', md: 'row' }} gap="3" marginBottom="4" alignItems={{ md: 'center' }}>
         <SearchBox label={t('stock.search')} placeholder={t('stock.searchPlaceholder')} value={search} onChange={setSearch} flex="1" />
@@ -198,5 +202,23 @@ function StockCell({ variant, onAdjust }: { variant: Variant; onAdjust: ((varian
     <Box {...style} title={label}>
       {content}
     </Box>
+  );
+}
+
+/** The whole shelf, whatever the search: shirts on it, those held for print orders, and sizes running low or sold out. */
+function StockFigures() {
+  const t = useT();
+  // The same request as the list before anything is searched, so it is fetched once.
+  const { data } = useQuery(StockDocument, { variables: { productId: null, search: null }, fetchPolicy: 'cache-and-network' });
+  const all = data?.stock;
+  const total = (pick: (variant: Variant) => number) => all && String(all.reduce((sum, variant) => sum + pick(variant), 0));
+  const sizes = (level: 'low' | 'out') => all && String(all.filter((variant) => stockLevel(variant) === level).length);
+  return (
+    <StatRow>
+      <StatTile icon={Warehouse} label={t('stockTiles.onShelf')} value={total((variant) => variant.onHand)} hint={t('stockTiles.onShelfHint')} />
+      <StatTile accent="purple" icon={Printer} label={t('stockTiles.held')} value={total((variant) => variant.reserved)} hint={t('stockTiles.heldHint')} />
+      <StatTile accent="orange" icon={TriangleAlert} label={t('stockTiles.low')} value={sizes('low')} hint={t('stockTiles.lowHint')} />
+      <StatTile accent="red" icon={PackageX} label={t('stockTiles.out')} value={sizes('out')} hint={t('stockTiles.outHint')} />
+    </StatRow>
   );
 }

@@ -34,6 +34,8 @@ export function ShiftsPage() {
     <>
       <PageHeader title={t('nav.shifts')} description={t('shifts.description')} />
       <DataTable
+        title={t('table.shifts')}
+        description={t('table.shiftsNote')}
         toolbar={
           <>
             <FilterSelect

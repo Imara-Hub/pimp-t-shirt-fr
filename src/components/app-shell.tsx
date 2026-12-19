@@ -16,7 +16,7 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react';
-import { ChevronDown, LogOut, Menu as MenuIcon } from 'lucide-react';
+import { ChevronDown, Download, LogOut, Menu as MenuIcon } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { MeDocument } from '@/features/auth/documents';
@@ -24,9 +24,11 @@ import { useStartShift } from '@/features/shifts/use-start-shift';
 import type { MeQuery } from '@/gql/graphql';
 import { useAuth } from '@/lib/auth/auth-context';
 import { LOCALES, useLanguage, useT } from '@/lib/i18n/i18n';
+import { useInstallApp } from '@/lib/use-install-prompt';
 import { findPage } from '@/lib/navigation';
 import { formatPhone } from '@/lib/phone';
 import { SHOP_TIME_ZONE } from '@/lib/time';
+import { ColorModeButton } from './color-mode-button';
 import { LanguageSwitch } from './language-switch';
 import { Logo } from './logo';
 import { LowStockBell } from './low-stock-bell';
@@ -38,7 +40,7 @@ type Me = MeQuery['me'];
 
 
 /**
- * White sidebar with the shop's name on top and the menu under it on large screens; a white top bar everywhere with
+ * White (or, in dark mode, near-black) sidebar with the shop's name on top and the menu under it on large screens; a white top bar everywhere with
  * the language, the stock alerts and who is logged in, and a menu drawer on phones.
  */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -50,7 +52,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useStartShift(me?.role);
 
   return (
-    <Box minHeight="100dvh" background="#f3f4f8">
+    <Box minHeight="100dvh" background="canvas">
       <Flex
         as="aside"
         display={{ base: 'none', lg: 'flex' }}
@@ -91,6 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Box display={{ base: 'none', sm: 'block' }}>
                   <LanguageSwitch />
                 </Box>
+                <ColorModeButton />
                 <LowStockBell />
                 <UserMenu me={me} onSignOut={signOut} />
               </HStack>
@@ -206,6 +209,7 @@ function PageTitle() {
 /** Avatar button that opens the user's details and Log out. */
 function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const t = useT();
+  const install = useInstallApp();
   return (
     <Menu.Root positioning={{ placement: 'bottom-end' }}>
       <Menu.Trigger asChild>
@@ -261,6 +265,12 @@ function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
             <Box display={{ base: 'block', sm: 'none' }} paddingX="2" paddingBottom="2">
               <LanguageSwitch />
             </Box>
+            {install && (
+              <Menu.Item value="install" borderRadius="lg" paddingY="2.5" cursor="pointer" onClick={() => void install()}>
+                <Download size={16} />
+                {t('shell.installApp')}
+              </Menu.Item>
+            )}
             <Menu.Separator />
             <Menu.Item
               value="logout"

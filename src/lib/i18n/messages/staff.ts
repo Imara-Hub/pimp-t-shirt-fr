@@ -19,6 +19,14 @@ export const staff = defineMessages(
     'staff.setPin': 'Set new PIN',
     'staff.deactivateHint':
       'They are logged out at once and can no longer log in. Their past sales stay in the records. You can reactivate them later.',
+    'staffTiles.team': 'Team',
+    'staffTiles.teamHint': 'Everyone with a login',
+    'staffTiles.active': 'Active',
+    'staffTiles.activeHint': 'Can log in today',
+    'staffTiles.cashiers': 'Cashiers',
+    'staffTiles.cashiersHint': 'Active, taking money',
+    'staffTiles.printers': 'Print operators',
+    'staffTiles.printersHint': 'Active, in the workshop',
   },
   {
     'staff.description': 'Kila anayeingia kwenye POS, na anachoruhusiwa kufanya.',
@@ -38,5 +46,13 @@ export const staff = defineMessages(
     'staff.setPin': 'Weka PIN mpya',
     'staff.deactivateHint':
       'Anatolewa mara moja na hawezi kuingia tena. Mauzo yake ya zamani yanabaki kwenye kumbukumbu. Unaweza kumrudisha baadaye.',
+    'staffTiles.team': 'Timu',
+    'staffTiles.teamHint': 'Kila mwenye akaunti',
+    'staffTiles.active': 'Wanaofanya kazi',
+    'staffTiles.activeHint': 'Wanaweza kuingia leo',
+    'staffTiles.cashiers': 'Makeshia',
+    'staffTiles.cashiersHint': 'Wanaofanya kazi, wanapokea pesa',
+    'staffTiles.printers': 'Wachapishaji',
+    'staffTiles.printersHint': 'Wanaofanya kazi, karakana',
   },
 );

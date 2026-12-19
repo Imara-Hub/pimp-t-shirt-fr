@@ -49,6 +49,9 @@ const baseSw: Record<keyof typeof baseEn, string> = {
   'shell.openMenu': 'Fungua menyu',
   'shell.accountMenu': 'Menyu ya akaunti',
   'shell.logOut': 'Toka',
+  'shell.installApp': 'Sakinisha programu',
+  'shell.darkMode': 'Mandhari ya giza',
+  'shell.lightMode': 'Mandhari ya mwanga',
   'shell.tagline': 'Fulana na uchapishaji wa DTF',
   'auth.brandLine': 'Uza fulana, pokea oda za uchapishaji na tunza stoo sawasawa, mahali pamoja.',
 

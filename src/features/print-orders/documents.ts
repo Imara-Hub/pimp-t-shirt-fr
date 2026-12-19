@@ -122,3 +122,15 @@ export const CollectPrintOrderDocument = graphql(`
     }
   }
 `);
+
+export const PrintOrderSummaryDocument = graphql(`
+  query PrintOrderSummary {
+    printOrderSummary {
+      openCount
+      readyCount
+      lateCount
+      owingCount
+      owingTotal
+    }
+  }
+`);

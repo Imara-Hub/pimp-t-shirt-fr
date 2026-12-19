@@ -45,6 +45,8 @@ export function StockHistoryPage() {
       <PageHeader title={t('nav.stockHistory')} description={t('stockHistory.description')} />
 
       <DataTable
+        title={t('table.stockHistory')}
+        description={t('table.stockHistoryNote')}
         toolbar={
           <>
             <FilterSelect label={t('stock.product')} allLabel={t('stockHistory.allProducts')} value={productId} options={productOptions(products ?? [])} onChange={setProductId} />

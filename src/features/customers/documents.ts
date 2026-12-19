@@ -36,3 +36,14 @@ export const UpdateCustomerDocument = graphql(`
     }
   }
 `);
+
+export const CustomerSummaryDocument = graphql(`
+  query CustomerSummary {
+    customerSummary {
+      total
+      newThisMonth
+      owingCount
+      owingTotal
+    }
+  }
+`);
