@@ -12,6 +12,7 @@ import { NameField, PhoneField, PinField } from '@/components/form/fields';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { useT } from '@/lib/i18n/i18n';
 import { AuthCard, SubmitButton } from './form-parts';
+import { RecoveryCodeNotice } from './recovery-code';
 
 const FIELDS = ['name', 'phone', 'pin', 'confirmPin'] as const;
 
@@ -20,6 +21,8 @@ type SignupField = (typeof FIELDS)[number];
 /** Creates the Owner account the first time the app is opened, and logs them in. The Owner's PIN has 6 digits. */
 export function SignupForm({ onSuccess }: { onSuccess: (session: Session) => void }) {
   const [values, setValues] = useState<SignupValues>({ name: '', phone: '', pin: '', confirmPin: '', pinLength: 6 });
+  // Signed up: the recovery code is shown before going in, since it is never shown again.
+  const [done, setDone] = useState<{ session: Session; code: string } | null>(null);
   const errors = useFormErrors(FIELDS);
   const [signUp, { loading }] = useMutation(SignUpOwnerDocument);
   const client = useApolloClient();
@@ -38,12 +41,23 @@ export function SignupForm({ onSuccess }: { onSuccess: (session: Session) => voi
     try {
       const { name, phone, pin } = parsed.data;
       const { data } = await signUp({ variables: { input: { name, phone, pin } } });
-      if (data) onSuccess({ userId: data.signUpOwner.user.id, expiresAt: data.signUpOwner.expiresAt });
+      const result = data?.signUpOwner;
+      if (result?.recoveryCode) {
+        setDone({ session: { userId: result.user.id, expiresAt: result.expiresAt }, code: result.recoveryCode });
+      }
     } catch (error) {
       errors.showServer(error);
       // Someone else set the shop up first: refresh the setup check so the page moves on to login.
       if (hasErrorCode(error, 'FORBIDDEN')) await client.refetchQueries({ include: [SetupStatusDocument] });
     }
+  }
+
+  if (done) {
+    return (
+      <AuthCard eyebrow={t('signup.eyebrow')} title={t('recovery.title')} subtitle={t('recovery.signupSubtitle')}>
+        <RecoveryCodeNotice code={done.code} doneLabel={t('recovery.continue')} onDone={() => onSuccess(done.session)} />
+      </AuthCard>
+    );
   }
 
   return (

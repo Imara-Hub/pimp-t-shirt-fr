@@ -16,12 +16,14 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react';
-import { ChevronDown, Download, LockKeyhole, LogOut, Menu as MenuIcon } from 'lucide-react';
+import { ChevronDown, Download, KeyRound, LockKeyhole, LogOut, Menu as MenuIcon } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { ChangePinScreen } from '@/features/auth/change-pin-screen';
 import { MeDocument } from '@/features/auth/documents';
 import { LockScreen } from '@/features/auth/lock-screen';
+import { NewRecoveryCodeDialog } from '@/features/auth/new-recovery-code-dialog';
+import { RecoveryCodeReminder } from '@/features/auth/recovery-code';
 import { useStartShift } from '@/features/shifts/use-start-shift';
 import type { MeQuery } from '@/gql/graphql';
 import { useAuth } from '@/lib/auth/auth-context';
@@ -51,7 +53,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { signOut } = useAuth();
   const { data } = useQuery(MeDocument);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [makingCode, setMakingCode] = useState(false);
   const me = data?.me;
+  const isOwner = me?.role === 'OWNER';
   const t = useT();
   const screen = useIdleLock(me !== undefined);
   useStartShift(me?.role);
@@ -102,13 +106,25 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Box>
                 <ColorModeButton />
                 <LowStockBell />
-                <UserMenu me={me} onLock={screen.lock} onSignOut={signOut} />
+                <UserMenu
+                  me={me}
+                  onLock={screen.lock}
+                  onRecoveryCode={isOwner ? () => setMakingCode(true) : undefined}
+                  onSignOut={signOut}
+                />
               </HStack>
             )}
           </Flex>
         </Box>
         <Container as="main" maxWidth="7xl" paddingX={{ base: '4', md: '8' }} paddingY={{ base: '6', md: '8' }}>
-          {me?.mustChangePin ? <ChangePinScreen onSignOut={signOut} /> : children}
+          {me?.mustChangePin ? (
+            <ChangePinScreen onSignOut={signOut} />
+          ) : (
+            <>
+              {isOwner && !me.hasRecoveryCode && <RecoveryCodeReminder onMake={() => setMakingCode(true)} />}
+              {children}
+            </>
+          )}
         </Container>
       </Box>
 
@@ -126,6 +142,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Portal>
       </Drawer.Root>
 
+      {makingCode && <NewRecoveryCodeDialog onClose={() => setMakingCode(false)} />}
       {me && screen.locked && <LockScreen me={me} onUnlocked={screen.unlock} onSwitchUser={signOut} />}
     </Box>
   );
@@ -215,8 +232,19 @@ function PageTitle() {
   );
 }
 
-/** Avatar button that opens the user's details, Lock screen and Log out. */
-function UserMenu({ me, onLock, onSignOut }: { me: Me; onLock: () => void; onSignOut: () => void }) {
+/** Avatar button that opens the user's details, Lock screen, an Owner's recovery code and Log out. */
+function UserMenu({
+  me,
+  onLock,
+  onRecoveryCode,
+  onSignOut,
+}: {
+  me: Me;
+  onLock: () => void;
+  /** Owners only. */
+  onRecoveryCode: (() => void) | undefined;
+  onSignOut: () => void;
+}) {
   const t = useT();
   const install = useInstallApp();
   return (
@@ -284,6 +312,12 @@ function UserMenu({ me, onLock, onSignOut }: { me: Me; onLock: () => void; onSig
               <LockKeyhole size={16} />
               {t('lock.now')}
             </Menu.Item>
+            {onRecoveryCode && (
+              <Menu.Item value="recovery" borderRadius="lg" paddingY="2.5" cursor="pointer" onClick={onRecoveryCode}>
+                <KeyRound size={16} />
+                {t('recovery.newTitle')}
+              </Menu.Item>
+            )}
             <Menu.Separator />
             <Menu.Item
               value="logout"

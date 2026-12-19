@@ -38,15 +38,30 @@ async function fillAndSubmit(confirmPin = '135790') {
 }
 
 describe('SignupForm', () => {
-  it('creates the Owner and hands back the session', async () => {
+  it('creates the Owner, shows the recovery code once, and goes in only once it is written down', async () => {
     const onSuccess = vi.fn();
     renderWithProviders(<SignupForm onSuccess={onSuccess} />, [
-      signUpMock({ data: { signUpOwner: { __typename: 'AuthPayload', user: { __typename: 'User', id: 'u-1' }, expiresAt: EXPIRES_AT } } }),
+      signUpMock({
+        data: {
+          signUpOwner: {
+            __typename: 'AuthPayload',
+            user: { __typename: 'User', id: 'u-1' },
+            expiresAt: EXPIRES_AT,
+            recoveryCode: '7K3M-Q9TD-2XHC-WP4R',
+          },
+        },
+      }),
     ]);
 
     await fillAndSubmit();
 
-    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith({ userId: 'u-1', expiresAt: EXPIRES_AT }));
+    expect(await screen.findByText('7K3M-Q9TD-2XHC-WP4R')).toBeDefined();
+    const go = screen.getByRole('button', { name: 'Continue to the shop' });
+    expect(go).toHaveProperty('disabled', true);
+    const user = userEvent.setup();
+    await user.click(screen.getByLabelText('I have written it down'));
+    await user.click(go);
+    expect(onSuccess).toHaveBeenCalledWith({ userId: 'u-1', expiresAt: EXPIRES_AT });
   });
 
   it('shows the server message when the shop is already set up', async () => {

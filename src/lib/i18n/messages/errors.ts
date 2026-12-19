@@ -11,6 +11,8 @@ const EXACT: Record<string, string> = {
   'Owners and Managers need a 6-digit PIN: choose one to carry on.':
     'Wamiliki na Mameneja wanahitaji PIN ya tarakimu 6: chagua moja ili kuendelea.',
   'That is not your current PIN.': 'Hiyo si PIN yako ya sasa.',
+  'That phone number and recovery code do not match an Owner.': 'Namba hiyo ya simu na msimbo wa kurejesha havilingani na Mmiliki yeyote.',
+  'Enter your recovery code': 'Weka msimbo wako wa kurejesha',
   'Choose a PIN different from the one you have now.': 'Chagua PIN tofauti na uliyonayo sasa.',
   'Too many wrong PINs: the account is locked for now. Try again later.':
     'PIN zisizo sahihi zimezidi: akaunti imefungwa kwa sasa. Jaribu tena baadaye.',
