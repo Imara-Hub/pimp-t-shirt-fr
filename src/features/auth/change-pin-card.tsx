@@ -45,7 +45,8 @@ export function ChangePinCard() {
     });
     if (saved) {
       notifySaved(t('pin.saved'));
-      set(EMPTY);
+      // The PIN they have now is the one just saved.
+      set({ ...EMPTY, currentLength: newLength });
     } else set({ currentPin: '' });
   }
 

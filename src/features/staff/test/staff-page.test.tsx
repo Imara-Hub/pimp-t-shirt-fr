@@ -165,6 +165,23 @@ describe('StaffPage', () => {
     expect(await within(dialog).findByText('A user with this phone number already exists.')).toBeDefined();
   });
 
+  it("removes a staff member's phone when the box is cleared", async () => {
+    const updated = vi.fn(() => ({ data: { updateUser: { ...CASHIER, phone: null } } }));
+    renderPage([
+      {
+        request: { query: UpdateStaffDocument, variables: { id: 'u-2', input: { name: 'Asha Juma', phone: null, role: 'CASHIER' } } },
+        result: updated,
+      },
+    ]);
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: 'Edit Asha Juma' }));
+    const dialog = await screen.findByRole('dialog');
+    await u.clear(within(dialog).getByLabelText('Phone number (optional; Owners need one)'));
+    await u.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(updated).toHaveBeenCalled());
+  });
+
   it('sets a new PIN for a staff member', async () => {
     const updated = vi.fn(() => ({ data: { updateUser: CASHIER } }));
     renderPage([

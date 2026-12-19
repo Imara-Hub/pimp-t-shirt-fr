@@ -396,7 +396,7 @@ export type UpdateProductInput = {
   price?: number | null | undefined;
 };
 
-/** Only the fields you send are changed. Setting a new PIN also unlocks the account and logs the user out of every device. Owners and Managers need a 6-digit PIN; someone made one while on 4 digits is reminded to choose 6. */
+/** Only the fields you send are changed; send phone as null to remove a staff member's number (an Owner must keep one). Setting a new PIN also unlocks the account and logs the user out of every device. Owners and Managers need a 6-digit PIN; someone made one while on 4 digits is reminded to choose 6. */
 export type UpdateUserInput = {
   active?: boolean | null | undefined;
   name?: string | null | undefined;
