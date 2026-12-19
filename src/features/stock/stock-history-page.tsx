@@ -1,78 +1,83 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
-import { Badge, Card, Flex, HStack, Stack, Text } from '@chakra-ui/react';
+import { Badge, Table, Text } from '@chakra-ui/react';
 import { ClipboardList } from 'lucide-react';
 import { useState } from 'react';
-import { CursorPages, PageItems, type PageSlot } from '@/components/cursor-pages';
+import { DataTable, NoWrapCell } from '@/components/data-table';
 import { EmptyNotice } from '@/components/empty-notice';
+import { PageRows, PagingBar, usePaging } from '@/components/paging';
 import { FilterSelect } from '@/components/filter-select';
-import { ListRow } from '@/components/list-row';
 import { PageHeader } from '@/components/page-header';
 import { actorLabel } from '@/features/audit/labels';
-import { formatTime } from '@/lib/time';
+import { useDates, useT } from '@/lib/i18n/i18n';
 import { ProductsDocument } from '@/features/catalogue/documents';
 import type { StockMovementsQuery, StockReason } from '@/gql/graphql';
 import { formatAmount } from '@/lib/money';
 import { productOptions } from '@/lib/validation/catalogue';
 import { StockMovementsDocument } from './documents';
-import { REASON_LABELS, variantLabel } from './stock';
+import { variantLabel } from './stock';
 
-const PAGE_SIZE = 50;
-
-const REASON_OPTIONS = (Object.keys(REASON_LABELS) as StockReason[]).map((reason) => ({
-  value: reason,
-  label: REASON_LABELS[reason],
-}));
+const REASONS = ['RECEIVE', 'SALE', 'ADJUST', 'SPOILAGE', 'RESERVE', 'RELEASE', 'RETURN'] as const satisfies readonly StockReason[];
 
 type Movement = StockMovementsQuery['stockMovements']['items'][number];
 
 export function StockHistoryPage() {
   const [productId, setProductId] = useState('');
   const [reason, setReason] = useState<StockReason | ''>('');
+  const t = useT();
   // Inactive products too: their old movements are still in the history.
   const products = useQuery(ProductsDocument, { variables: { includeInactive: true }, fetchPolicy: 'cache-and-network' }).data
     ?.products;
-
-  return (
-    <>
-      <PageHeader title="Stock history" description="Every delivery, sale, correction and hold, newest first." />
-
-      <Flex direction={{ base: 'column', sm: 'row' }} gap="3" marginBottom="4">
-        <FilterSelect label="Product" allLabel="All products" value={productId} options={productOptions(products ?? [])} onChange={setProductId} />
-        <FilterSelect label="Reason" allLabel="All reasons" value={reason} options={REASON_OPTIONS} onChange={setReason} />
-      </Flex>
-
-      <Card.Root borderRadius="2xl" borderWidth="0">
-        <Stack gap="0">
-          <CursorPages
-            key={`${productId}-${reason}`}
-            renderPage={(slot) => <MovementsChunk productId={productId} reason={reason} slot={slot} />}
-          />
-        </Stack>
-      </Card.Root>
-    </>
-  );
-}
-
-function MovementsChunk({ productId, reason, slot }: { productId: string; reason: StockReason | ''; slot: PageSlot }) {
-  const { data, error } = useQuery(StockMovementsDocument, {
+  const paging = usePaging(`${productId}-${reason}`);
+  const { data, previousData, error } = useQuery(StockMovementsDocument, {
     variables: {
       filter: { productId: productId || null, reason: reason || null },
-      first: PAGE_SIZE,
-      after: slot.after,
+      first: paging.size,
+      offset: paging.offset,
     },
     fetchPolicy: 'network-only',
   });
+  const page = (data ?? previousData)?.stockMovements;
 
   return (
-    <PageItems
-      page={data?.stockMovements}
-      error={error}
-      slot={slot}
-      empty={<EmptyNotice icon={ClipboardList} title="No stock changes yet" />}
-      renderItem={(movement) => <MovementRow movement={movement} />}
-    />
+    <>
+      <PageHeader title={t('nav.stockHistory')} description={t('stockHistory.description')} />
+
+      <DataTable
+        title={t('table.stockHistory')}
+        description={t('table.stockHistoryNote')}
+        toolbar={
+          <>
+            <FilterSelect label={t('stock.product')} allLabel={t('stockHistory.allProducts')} value={productId} options={productOptions(products ?? [])} onChange={setProductId} />
+            <FilterSelect
+              label={t('stockHistory.reason')}
+              allLabel={t('stockHistory.allReasons')}
+              value={reason}
+              options={REASONS.map((value) => ({ value, label: t(`reason.${value}`) }))}
+              onChange={setReason}
+            />
+          </>
+        }
+        columns={[
+          { label: t('col.time') },
+          { label: t('col.shirt') },
+          { label: t('common.reason') },
+          { label: t('col.change'), numeric: true },
+          { label: t('col.after'), numeric: true },
+          { label: t('col.by') },
+          { label: t('common.note') },
+        ]}
+        footer={<PagingBar paging={paging} total={page?.total} />}
+      >
+        <PageRows
+          page={page}
+          error={error}
+          empty={<EmptyNotice icon={ClipboardList} title={t('stockHistory.empty')} />}
+          renderItem={(movement) => <MovementRow movement={movement} />}
+        />
+      </DataTable>
+    </>
   );
 }
 
@@ -82,37 +87,34 @@ const MOVES_RESERVED: ReadonlySet<StockReason> = new Set(['RESERVE', 'RELEASE'])
 function MovementRow({ movement }: { movement: Movement }) {
   const up = movement.quantity > 0;
   const held = MOVES_RESERVED.has(movement.reason);
+  const t = useT();
+  const dates = useDates();
   return (
-    <ListRow data-testid="movement-row">
-      <Flex justifyContent="space-between" gap="3" flexWrap="wrap" alignItems="baseline">
-        <Stack gap="0.5" minWidth="0">
-          <HStack gap="2" flexWrap="wrap">
-            <Badge variant="subtle" colorPalette={movement.reason === 'SPOILAGE' ? 'red' : 'brand'}>
-              {REASON_LABELS[movement.reason]}
-            </Badge>
-            <Text fontWeight="semibold">{variantLabel(movement.variant)}</Text>
-          </HStack>
-          <Text fontSize="sm" color="fg.muted">
-            {actorLabel(movement.actorName)} · {formatTime(movement.createdAt)}
+    <Table.Row data-testid="movement-row">
+      <NoWrapCell>{dates.time(movement.createdAt)}</NoWrapCell>
+      <Table.Cell fontWeight="semibold">{variantLabel(movement.variant)}</Table.Cell>
+      <Table.Cell>
+        <Badge variant="subtle" colorPalette={movement.reason === 'SPOILAGE' ? 'red' : 'brand'}>
+          {t(`reason.${movement.reason}`)}
+        </Badge>
+      </Table.Cell>
+      <NoWrapCell textAlign="end" fontWeight="bold" color={held ? 'fg' : up ? 'green.fg' : 'red.fg'}>
+        {up ? '+' : '−'}
+        {formatAmount(Math.abs(movement.quantity))}
+        {held && t('stockHistory.held')}
+      </NoWrapCell>
+      <NoWrapCell textAlign="end">
+        <Text as="span">{t('stockHistory.onHand', { count: formatAmount(movement.onHandAfter) })}</Text>
+        {movement.reservedAfter > 0 && (
+          <Text as="span" color="fg.muted">
+            {t('stockHistory.heldAfter', { count: formatAmount(movement.reservedAfter) })}
           </Text>
-        </Stack>
-        <Stack gap="0" alignItems="flex-end">
-          <Text fontWeight="bold" color={held ? 'fg' : up ? 'green.fg' : 'red.fg'}>
-            {up ? '+' : '−'}
-            {formatAmount(Math.abs(movement.quantity))}
-            {held && ' held'}
-          </Text>
-          <Text fontSize="xs" color="fg.muted">
-            {formatAmount(movement.onHandAfter)} on hand
-            {movement.reservedAfter > 0 && `, ${formatAmount(movement.reservedAfter)} held`}
-          </Text>
-        </Stack>
-      </Flex>
-      {movement.note && (
-        <Text fontSize="sm" color="fg.muted" marginTop="1">
-          {movement.note}
-        </Text>
-      )}
-    </ListRow>
+        )}
+      </NoWrapCell>
+      <Table.Cell>{actorLabel(t, movement.actorName)}</Table.Cell>
+      <Table.Cell color="fg.muted" minWidth="40">
+        {movement.note}
+      </Table.Cell>
+    </Table.Row>
   );
 }

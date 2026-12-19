@@ -6,6 +6,7 @@ import { Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { graphql } from '@/gql';
 import { readGraphQLError } from '@/lib/graphql/errors';
+import { useMessage, useT } from '@/lib/i18n/i18n';
 import { DESIGN_ACCEPT, designFileProblem, uploadDesign, uploadedKind } from '@/lib/upload';
 
 export const UploadsEnabledDocument = graphql(`
@@ -37,6 +38,8 @@ export function DesignUpload({ url, onUploaded }: { url: string; onUploaded: (ur
   const [sign] = useMutation(SignUploadDocument);
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const t = useT();
+  const translated = useMessage();
   const [error, setError] = useState<string | null>(null);
   const kind = uploadedKind(url);
 
@@ -55,14 +58,14 @@ export function DesignUpload({ url, onUploaded }: { url: string; onUploaded: (ur
     } catch (failure) {
       return readGraphQLError(failure).message;
     }
-    if (!signed) return 'The upload could not be started.';
-    const problem = designFileProblem(file, signed.maxBytes);
+    if (!signed) return t('upload.notStarted');
+    const problem = designFileProblem(t, file, signed.maxBytes);
     if (problem) return problem;
     try {
       onUploaded(await uploadDesign(file, signed));
       return null;
-    } catch (failure) {
-      return failure instanceof Error ? failure.message : String(failure);
+    } catch {
+      return t('upload.failed');
     }
   }
 
@@ -75,7 +78,7 @@ export function DesignUpload({ url, onUploaded }: { url: string; onUploaded: (ur
             type="file"
             accept={DESIGN_ACCEPT}
             hidden
-            aria-label="Design file"
+            aria-label={t('upload.file')}
             onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = '';
@@ -84,19 +87,19 @@ export function DesignUpload({ url, onUploaded }: { url: string; onUploaded: (ur
           />
           <Button variant="outline" size="sm" loading={busy} onClick={() => input.current?.click()}>
             <Upload />
-            Upload design
+            {t('upload.button')}
           </Button>
         </HStack>
       )}
       {error && (
         <Text fontSize="sm" color="red.fg">
-          {error}
+          {translated(error)}
         </Text>
       )}
-      {kind === 'picture' && <Image src={url} alt="The customer's design" maxHeight="32" width="fit-content" borderRadius="md" />}
+      {kind === 'picture' && <Image src={url} alt={t('upload.picture')} maxHeight="32" width="fit-content" borderRadius="md" />}
       {kind === 'pdf' && (
         <Link href={url} target="_blank" rel="noreferrer" color="brand.fg" fontSize="sm">
-          Open the attached PDF
+          {t('upload.pdf')}
         </Link>
       )}
     </Stack>

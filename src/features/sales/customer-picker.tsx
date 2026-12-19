@@ -8,7 +8,9 @@ import { SearchBox } from '@/components/search-box';
 import { CustomerDialog, type Customer } from '@/features/customers/customer-dialogs';
 import { CustomersDocument } from '@/features/customers/documents';
 import { formatPhone } from '@/lib/phone';
+import { useT } from '@/lib/i18n/i18n';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
+import { Tip } from '@/components/tip';
 
 const SUGGESTIONS = 5;
 
@@ -16,9 +18,10 @@ const SUGGESTIONS = 5;
 export function CustomerPicker({ value, onChange }: { value: Customer | null; onChange: (customer: Customer | null) => void }) {
   const [search, setSearch] = useState('');
   const [adding, setAdding] = useState(false);
+  const t = useT();
   const settled = useDebouncedValue(search.trim());
   const { data } = useQuery(CustomersDocument, {
-    variables: { search: settled, first: SUGGESTIONS, after: null },
+    variables: { search: settled, first: SUGGESTIONS, offset: 0 },
     skip: settled === '' || value !== null,
   });
 
@@ -31,9 +34,11 @@ export function CustomerPicker({ value, onChange }: { value: Customer | null; on
             {formatPhone(value.phone)}
           </Text>
         </Stack>
-        <Button size="xs" variant="ghost" onClick={() => onChange(null)} aria-label="Remove customer">
-          <X />
-        </Button>
+        <Tip label={t('customer.remove')}>
+          <Button size="xs" variant="ghost" onClick={() => onChange(null)} aria-label={t('customer.remove')}>
+            <X />
+          </Button>
+        </Tip>
       </Flex>
     );
   }
@@ -42,10 +47,12 @@ export function CustomerPicker({ value, onChange }: { value: Customer | null; on
   return (
     <Stack gap="2">
       <HStack gap="2">
-        <SearchBox label="Find customer" placeholder="Customer name or phone (optional)" value={search} onChange={setSearch} flex="1" />
-        <Button variant="outline" onClick={() => setAdding(true)} aria-label="Add new customer">
-          <UserPlus />
-        </Button>
+        <SearchBox label={t('customer.find')} placeholder={t('customer.placeholder')} value={search} onChange={setSearch} flex="1" />
+        <Tip label={t('customer.addNew')}>
+          <Button variant="outline" onClick={() => setAdding(true)} aria-label={t('customer.addNew')}>
+            <UserPlus />
+          </Button>
+        </Tip>
       </HStack>
       {matches.map((customer) => (
         <Button

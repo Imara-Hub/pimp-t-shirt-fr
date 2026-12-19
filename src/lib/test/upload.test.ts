@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { translatorFor } from '../i18n/i18n';
 import { designFileProblem, uploadDesign, uploadedKind, type SignedUpload } from '../upload';
 
 const SIGNED: SignedUpload = {
@@ -13,12 +14,14 @@ const SIGNED: SignedUpload = {
 
 const file = (type: string, size = 1_000) => new File([new Uint8Array(size)], 'design', { type });
 
+const t = translatorFor('en');
+
 describe('designFileProblem', () => {
   it('takes pictures and PDFs up to the size limit', () => {
-    expect(designFileProblem(file('image/png'), 10_485_760)).toBeNull();
-    expect(designFileProblem(file('application/pdf'), 10_485_760)).toBeNull();
-    expect(designFileProblem(file('image/gif'), 10_485_760)).toBe('Pick a picture (JPG, PNG, WebP) or a PDF.');
-    expect(designFileProblem(file('image/png', 2_000), 1_048_576 / 1_000)).toBe('The file is too big: at most 0 MB.');
+    expect(designFileProblem(t, file('image/png'), 10_485_760)).toBeNull();
+    expect(designFileProblem(t, file('application/pdf'), 10_485_760)).toBeNull();
+    expect(designFileProblem(t, file('image/gif'), 10_485_760)).toBe('Pick a picture (JPG, PNG, WebP) or a PDF.');
+    expect(designFileProblem(t, file('image/png', 2_000), 1_048_576 / 1_000)).toBe('The file is too big: at most 0 MB.');
   });
 });
 

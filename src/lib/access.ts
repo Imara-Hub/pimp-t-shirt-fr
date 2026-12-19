@@ -12,8 +12,13 @@ export function isManager(role: Role): boolean {
 /** The roles that serve customers at the counter. Print operators only see names on their jobs. */
 export const SERVES_CUSTOMERS = ['OWNER', 'MANAGER', 'CASHIER'] as const satisfies readonly Role[];
 
-/** The roles that take money at the till: they open shifts and sell. */
-export const TAKES_PAYMENT = SERVES_CUSTOMERS;
+/** Only the Cashier takes money: sales, print orders and their payments, through a shift that opens by itself. */
+export const TAKES_PAYMENT = ['CASHIER'] as const satisfies readonly Role[];
+
+export function takesPayment(role: Role): boolean {
+  const cashiers: readonly Role[] = TAKES_PAYMENT;
+  return cashiers.includes(role);
+}
 
 /** The workshop: print operators and the people who run the shop. */
 export const PRODUCES = ['OWNER', 'MANAGER', 'PRINT_OPERATOR'] as const satisfies readonly Role[];
@@ -26,10 +31,10 @@ export const PAGE_ROLES = {
   '/': ROLES,
   '/reports': MANAGERS,
   '/sell': TAKES_PAYMENT,
-  '/sales': TAKES_PAYMENT,
-  '/print-orders': TAKES_PAYMENT,
+  '/sales': SERVES_CUSTOMERS,
+  '/print-orders': SERVES_CUSTOMERS,
+  '/print-orders/new': TAKES_PAYMENT,
   '/production': PRODUCES,
-  '/shift': TAKES_PAYMENT,
   '/shifts': MANAGERS,
   '/customers': SERVES_CUSTOMERS,
   '/staff': ['OWNER'],

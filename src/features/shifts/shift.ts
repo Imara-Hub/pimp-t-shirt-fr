@@ -1,12 +1,15 @@
 import type { ShiftFieldsFragment } from '@/gql/graphql';
+import type { Translate } from '@/lib/i18n/i18n';
 import { formatMoney } from '@/lib/money';
 
 export type Shift = ShiftFieldsFragment;
 
 /** How a counted drawer compares with what it should hold. */
-export function differenceLabel(difference: number): string {
-  if (difference === 0) return 'Exactly right';
-  return difference > 0 ? `Over by ${formatMoney(difference)}` : `Short by ${formatMoney(-difference)}`;
+export function differenceLabel(t: Translate, difference: number): string {
+  if (difference === 0) return t('shift.exact');
+  return difference > 0
+    ? t('shift.over', { amount: formatMoney(difference) })
+    : t('shift.short', { amount: formatMoney(-difference) });
 }
 
 /** Green when right, orange when over, red when short. */

@@ -1,5 +1,4 @@
 import type { PaymentInput, SaleFieldsFragment } from '@/gql/graphql';
-import { formatMoney } from '@/lib/money';
 import { sumPayments, toPayments, type PaymentRow } from '@/lib/payments';
 import type { Variant } from '@/features/stock/stock';
 
@@ -10,11 +9,23 @@ export interface CartLine {
   quantity: number;
 }
 
-/** One more of this shirt, but never more than are available. `variant` is its latest copy, which the line keeps. */
-export function addToCart(cart: readonly CartLine[], variant: Variant): CartLine[] {
+/**
+ * `quantity` more of this shirt (one by default), but never more than are available. `variant` is its latest copy,
+ * which the line keeps.
+ */
+export function addToCart(cart: readonly CartLine[], variant: Variant, quantity = 1): CartLine[] {
   const line = cart.find((candidate) => candidate.variant.id === variant.id);
-  if (!line) return variant.available > 0 ? [...cart, { variant, quantity: 1 }] : [...cart];
-  return setQuantity(cart, variant, line.quantity + 1);
+  if (!line) {
+    const kept = Math.min(quantity, variant.available);
+    return kept > 0 ? [...cart, { variant, quantity: kept }] : [...cart];
+  }
+  return setQuantity(cart, variant, line.quantity + quantity);
+}
+
+/** How many more of this shirt can still go into the sale. */
+export function leftToAdd(cart: readonly CartLine[], variant: Variant): number {
+  const inCart = cart.find((line) => line.variant.id === variant.id)?.quantity ?? 0;
+  return Math.max(0, variant.available - inCart);
 }
 
 /**
@@ -42,21 +53,41 @@ export function paymentsFor(total: number, rows: readonly PaymentRow[]): { payme
   return { payments, remaining: total - sumPayments(payments) };
 }
 
+/** Why the sale cannot be completed yet: a text to show (see en.ts), with the amount it mentions. */
+export interface SaleProblem {
+  key: 'sell.problemEmpty' | 'sell.problemAmount' | 'sell.problemRemaining' | 'sell.problemOver';
+  amount?: number;
+}
+
 /** Why the sale cannot be completed yet, or null when it can. */
-export function saleProblem(cart: readonly CartLine[], rows: readonly PaymentRow[]): string | null {
-  if (cart.length === 0) return 'Add a shirt first.';
+export function saleProblem(cart: readonly CartLine[], rows: readonly PaymentRow[]): SaleProblem | null {
+  if (cart.length === 0) return { key: 'sell.problemEmpty' };
   const { payments, remaining } = paymentsFor(cartTotal(cart), rows);
-  if (payments.some((payment) => payment.amount <= 0)) return 'Enter an amount for each payment, or remove it.';
-  if (remaining > 0) return `${formatMoney(remaining)} still to pay.`;
-  if (remaining < 0) return `The payments are ${formatMoney(-remaining)} more than the total.`;
+  if (payments.some((payment) => payment.amount <= 0)) return { key: 'sell.problemAmount' };
+  if (remaining > 0) return { key: 'sell.problemRemaining', amount: remaining };
+  if (remaining < 0) return { key: 'sell.problemOver', amount: -remaining };
   return null;
+}
+
+/** The part of the total to be paid in cash: all of it with one cash payment, the cash row's amount when split. */
+export function cashDue(rows: readonly PaymentRow[], total: number): number | null {
+  return paymentsFor(total, rows).payments.find((payment) => payment.method === 'CASH')?.amount ?? null;
 }
 
 /** Change to give for the cash handed over, or null when not enough was handed over (or nothing was typed). */
 export function changeDue(received: string, rows: readonly PaymentRow[], total: number): number | null {
   if (received === '' || total === 0) return null;
-  const cash = paymentsFor(total, rows).payments.find((payment) => payment.method === 'CASH');
-  if (!cash) return null;
-  const change = Number(received) - cash.amount;
+  const cash = cashDue(rows, total);
+  if (cash === null) return null;
+  const change = Number(received) - cash;
   return change >= 0 ? change : null;
+}
+
+const NOTE_STEPS = [5_000, 10_000, 50_000, 100_000];
+
+/** Round amounts a customer is likely to hand over for `amount`, e.g. 36,000 → 40,000, 50,000, 100,000. */
+export function quickCash(amount: number): number[] {
+  if (amount <= 0) return [];
+  const rounded = NOTE_STEPS.map((step) => Math.ceil(amount / step) * step).filter((value) => value > amount);
+  return [...new Set(rounded)].slice(0, 3);
 }

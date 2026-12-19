@@ -9,16 +9,18 @@ export const PAYMENT_METHODS = [
   'BANK',
 ] as const satisfies readonly PaymentMethod[];
 
-export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
-  CASH: 'Cash',
-  MPESA: 'M-Pesa',
-  MIXX_BY_YAS: 'Mixx by Yas',
-  AIRTEL_MONEY: 'Airtel Money',
-  HALOPESA: 'HaloPesa',
-  BANK: 'Bank',
+/**
+ * One colour a payment method everywhere, whatever its rank: `chart` is its colour in charts (the theme's payment
+ * tokens, light or dark), `palette` the Chakra colour of the same hue for badges.
+ */
+export const PAYMENT_COLOURS: Record<PaymentMethod, { chart: string; palette: string }> = {
+  CASH: { chart: 'var(--chakra-colors-payment-cash)', palette: 'blue' },
+  MPESA: { chart: 'var(--chakra-colors-payment-mpesa)', palette: 'orange' },
+  MIXX_BY_YAS: { chart: 'var(--chakra-colors-payment-mixx)', palette: 'teal' },
+  AIRTEL_MONEY: { chart: 'var(--chakra-colors-payment-airtel)', palette: 'yellow' },
+  HALOPESA: { chart: 'var(--chakra-colors-payment-halopesa)', palette: 'pink' },
+  BANK: { chart: 'var(--chakra-colors-payment-bank)', palette: 'green' },
 };
-
-export const PAYMENT_OPTIONS = PAYMENT_METHODS.map((method) => ({ value: method, label: PAYMENT_LABELS[method] }));
 
 /** A payment as typed: `amount` holds digits only. */
 export interface PaymentRow {

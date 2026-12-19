@@ -1,4 +1,5 @@
 import type { SignUploadMutation } from '@/gql/graphql';
+import type { Translate } from '@/lib/i18n/i18n';
 
 export type SignedUpload = SignUploadMutation['signUpload'];
 
@@ -6,9 +7,9 @@ export type SignedUpload = SignUploadMutation['signUpload'];
 export const DESIGN_ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf';
 
 /** Why this file cannot be uploaded, or null. */
-export function designFileProblem(file: File, maxBytes: number): string | null {
-  if (!DESIGN_ACCEPT.split(',').includes(file.type)) return 'Pick a picture (JPG, PNG, WebP) or a PDF.';
-  if (file.size > maxBytes) return `The file is too big: at most ${Math.round(maxBytes / 1024 / 1024)} MB.`;
+export function designFileProblem(t: Translate, file: File, maxBytes: number): string | null {
+  if (!DESIGN_ACCEPT.split(',').includes(file.type)) return t('upload.wrongType');
+  if (file.size > maxBytes) return t('upload.tooBig', { mb: Math.round(maxBytes / 1024 / 1024) });
   return null;
 }
 

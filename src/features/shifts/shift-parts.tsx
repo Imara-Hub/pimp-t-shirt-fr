@@ -1,124 +1,50 @@
 'use client';
 
-import { useMutation, useQuery } from '@apollo/client/react';
-import { Badge, Button, Card, Flex, SimpleGrid, Skeleton, Stack, Text } from '@chakra-ui/react';
-import { LockKeyhole, PlayCircle } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
-import { ErrorAlert } from '@/components/error-alert';
+import { useMutation } from '@apollo/client/react';
+import { Text } from '@chakra-ui/react';
+import { useState } from 'react';
+import { FigureStrip, type StripFigure } from '@/components/figure-strip';
 import { FormDialog } from '@/components/form-dialog';
 import { MoneyField, TextField } from '@/components/form/fields';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
-import { readGraphQLError } from '@/lib/graphql/errors';
 import { formatMoney } from '@/lib/money';
-import { PAYMENT_LABELS } from '@/lib/payments';
-import { formatTime } from '@/lib/time';
-import { closeShiftSchema, openShiftSchema, type CloseShiftValues } from '@/lib/validation/shift';
-import { CloseShiftDocument, MyShiftDocument, OpenShiftDocument } from './documents';
+import { useDates, useT } from '@/lib/i18n/i18n';
+import { closeShiftSchema, type CloseShiftValues } from '@/lib/validation/shift';
+import { CloseShiftDocument } from './documents';
 import { DifferenceBadge } from './difference-badge';
 import { differenceLabel, usedTakings, type Shift } from './shift';
+import { notifySaved } from '@/components/toaster';
 
-const OPEN_FIELDS = ['openingFloat'] as const;
+/** Cashier's-day bar: two figures a line on phones, as many as fit on wider screens. */
+const STRIP_COLUMNS = { base: 'repeat(2, minmax(0, 1fr))', md: 'repeat(auto-fit, minmax(150px, 1fr))' } as const;
 
-/** Shown when the person has no open shift: count the drawer and start. */
-export function OpenShiftCard() {
-  const [openingFloat, setOpeningFloat] = useState('');
-  const errors = useFormErrors(OPEN_FIELDS);
-  const [open, { loading }] = useMutation(OpenShiftDocument, { refetchQueries: [MyShiftDocument], awaitRefetchQueries: true });
-
-  async function submit() {
-    const parsed = openShiftSchema.safeParse({ openingFloat });
-    if (!parsed.success) return errors.showInvalid(parsed.error);
-    await errors.attempt(() => open({ variables: { input: parsed.data } }));
-  }
-
-  return (
-    <Card.Root borderRadius="2xl" borderWidth="0" maxWidth="md">
-      <Card.Body
-        as="form"
-        gap="5"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit();
-        }}
-      >
-        <Stack gap="1">
-          <Text fontWeight="bold" fontSize="lg">
-            Open your shift
-          </Text>
-          <Text color="fg.muted">Count the cash in the drawer before the first sale. At the end you count it again.</Text>
-        </Stack>
-        <ErrorAlert message={errors.formError} />
-        <MoneyField
-          label="Cash in the drawer"
-          value={openingFloat}
-          onChange={setOpeningFloat}
-          error={errors.fieldErrors.openingFloat}
-        />
-        <Button type="submit" loading={loading} fontWeight="bold">
-          <PlayCircle />
-          Open shift
-        </Button>
-      </Card.Body>
-    </Card.Root>
-  );
-}
-
-/** Shows `children` with the person's open shift, or the form to open one when they have none. */
-export function WithOpenShift({ children }: { children: (shift: Shift) => ReactNode }) {
-  const { data, error } = useQuery(MyShiftDocument, { fetchPolicy: 'cache-and-network' });
-  if (error) return <ErrorAlert message={readGraphQLError(error).message} />;
-  if (!data) return <Skeleton height="48" borderRadius="2xl" />;
-  return data.myShift ? children(data.myShift) : <OpenShiftCard />;
-}
-
-/** One figure in the shift summary. */
-function Figure({ label, value }: { label: string; value: string }) {
-  return (
-    <Stack gap="0.5">
-      <Text fontSize="sm" color="fg.muted">
-        {label}
-      </Text>
-      <Text fontWeight="bold" fontSize="lg">
-        {value}
-      </Text>
-    </Stack>
-  );
-}
-
-/** What a shift has taken so far (or took), and the cash the drawer should hold. */
+/**
+ * What a shift has taken so far, as one slim bar: when it opened today (the day opens by itself each morning), the sales, the cash the drawer should hold, the
+ * money by payment method and its total, and the count with over or short once made.
+ */
 export function ShiftSummary({ shift }: { shift: Shift }) {
   const takings = usedTakings(shift);
-  return (
-    <Stack gap="5">
-      <SimpleGrid columns={{ base: 2, md: 4 }} gap="5">
-        <Figure label="Opened" value={formatTime(shift.openedAt)} />
-        <Figure label="Cash at start" value={formatMoney(shift.openingFloat)} />
-        <Figure label="Sales" value={String(shift.salesCount)} />
-        <Figure label="Expected cash in drawer" value={formatMoney(shift.expectedCash)} />
-      </SimpleGrid>
-      <Stack gap="2">
-        <Text fontWeight="semibold">Money taken{shift.refundsCount > 0 ? ', less refunds' : ''}</Text>
-        {takings.length === 0 ? (
-          <Text color="fg.muted" fontSize="sm">
-            Nothing yet.
-          </Text>
-        ) : (
-          takings.map((taking) => (
-            <Flex key={taking.method} justifyContent="space-between" data-testid="shift-taking">
-              <Text>{PAYMENT_LABELS[taking.method]}</Text>
-              <Text fontWeight="semibold">{formatMoney(taking.amount)}</Text>
-            </Flex>
-          ))
-        )}
-      </Stack>
-      {shift.countedCash !== null && shift.cashDifference !== null && (
-        <Flex gap="3" alignItems="center" flexWrap="wrap">
-          <Text>Counted {formatMoney(shift.countedCash)}</Text>
-          <DifferenceBadge difference={shift.cashDifference} />
-        </Flex>
-      )}
-    </Stack>
-  );
+  const total = takings.reduce((sum, taking) => sum + taking.amount, 0);
+  const t = useT();
+  const dates = useDates();
+  const figures: StripFigure[] = [
+    { key: 'opened', label: t('myShift.opened'), value: dates.clock(shift.openedAt) },
+    { key: 'sales', label: t('myShift.sales'), value: String(shift.salesCount) },
+    { key: 'expected', label: t('myShift.expected'), value: formatMoney(shift.expectedCash) },
+    ...(takings.length === 0
+      ? [{ key: 'taken', label: t('myShift.taken'), value: <Text as="span" fontWeight="normal" color="fg.muted">{t('myShift.nothing')}</Text> }]
+      : [
+          ...takings.map((taking) => ({ key: taking.method, label: t(`payment.${taking.method}`), value: formatMoney(taking.amount), testId: 'shift-taking' })),
+          { key: 'total', label: shift.refundsCount > 0 ? t('myShift.takenLessRefunds') : t('myShift.total'), value: formatMoney(total) },
+        ]),
+    ...(shift.countedCash === null || shift.cashDifference === null
+      ? []
+      : [
+          { key: 'counted', label: t('myShift.countedRow'), value: formatMoney(shift.countedCash) },
+          { key: 'difference', label: t('col.overShort'), value: <DifferenceBadge difference={shift.cashDifference} /> },
+        ]),
+  ];
+  return <FigureStrip figures={figures} templateColumns={STRIP_COLUMNS} testId="shift-summary" />;
 }
 
 const CLOSE_FIELDS = ['countedCash', 'note'] as const;
@@ -127,62 +53,44 @@ const CLOSE_FIELDS = ['countedCash', 'note'] as const;
 export function CloseShiftDialog({ shift, onClose }: { shift: Shift; onClose: () => void }) {
   const [values, setValues] = useState<CloseShiftValues>({ countedCash: '', note: '' });
   const errors = useFormErrors(CLOSE_FIELDS);
-  const [close, { loading }] = useMutation(CloseShiftDocument, { refetchQueries: [MyShiftDocument] });
+  const [close, { loading }] = useMutation(CloseShiftDocument);
   const difference = values.countedCash === '' ? null : Number(values.countedCash) - shift.expectedCash;
+  const t = useT();
 
   async function submit() {
     const parsed = closeShiftSchema.safeParse(values);
     if (!parsed.success) return errors.showInvalid(parsed.error);
-    if (await errors.attempt(() => close({ variables: { id: shift.id, input: parsed.data } }))) onClose();
+    if (await errors.attempt(() => close({ variables: { id: shift.id, input: parsed.data } }))) {
+      notifySaved(t('toast.shiftClosed'));
+      onClose();
+    }
   }
 
   return (
     <FormDialog
       onClose={onClose}
-      title={`Close ${shift.userName}'s shift`}
-      description={`The drawer should hold ${formatMoney(shift.expectedCash)}.`}
-      submitLabel="Close shift"
+      title={t('shifts.closeName', { name: shift.userName })}
+      description={t('myShift.closeHint', { amount: formatMoney(shift.expectedCash) })}
+      submitLabel={t('myShift.closeShift')}
       loading={loading}
       formError={errors.formError}
       onSubmit={submit}
     >
       <MoneyField
-        label="Cash counted in the drawer"
+        label={t('myShift.countedLabel')}
         value={values.countedCash}
         onChange={(countedCash) => setValues((v) => ({ ...v, countedCash }))}
         error={errors.fieldErrors.countedCash}
-        {...(difference === null ? {} : { helper: differenceLabel(difference) })}
+        {...(difference === null ? {} : { helper: differenceLabel(t, difference) })}
       />
       <TextField
-        label="Note (optional)"
+        label={t('common.noteOptional')}
         name="note"
-        placeholder="e.g. Gave wrong change"
+        placeholder={t('myShift.noteExample')}
         value={values.note}
         onChange={(note) => setValues((v) => ({ ...v, note }))}
         error={errors.fieldErrors.note}
       />
     </FormDialog>
-  );
-}
-
-/** The person's open shift: the summary and a button to close it. */
-export function OpenShiftPanel({ shift }: { shift: Shift }) {
-  const [closing, setClosing] = useState(false);
-  return (
-    <Card.Root borderRadius="2xl" borderWidth="0">
-      <Card.Header flexDirection="row" justifyContent="space-between" alignItems="center">
-        <Badge colorPalette="green" variant="subtle" size="lg">
-          Shift open
-        </Badge>
-        <Button variant="outline" onClick={() => setClosing(true)}>
-          <LockKeyhole />
-          Close shift
-        </Button>
-      </Card.Header>
-      <Card.Body>
-        <ShiftSummary shift={shift} />
-      </Card.Body>
-      {closing && <CloseShiftDialog shift={shift} onClose={() => setClosing(false)} />}
-    </Card.Root>
   );
 }

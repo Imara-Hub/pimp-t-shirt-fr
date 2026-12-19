@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { StaffFieldsFragment } from '@/gql/graphql';
 import { meMock } from '@/test/mocks';
+import { choose } from '@/test/choose';
 import { renderWithProviders } from '@/test/render';
 import { SalesDocument } from '@/features/sales/documents';
 import { sale } from '@/features/sales/test/fixtures';
@@ -39,18 +40,26 @@ describe('StaffPage', () => {
       meMock('OWNER'),
       staffMock([OWNER, CASHIER, PRINTER]),
       {
-        request: { query: SalesDocument, variables: { filter: { cashierId: 'u-2' }, first: 50, after: null } },
-        result: { data: { sales: { __typename: 'SalePage', items: [sale()], nextCursor: null } } },
+        request: { query: SalesDocument, variables: { filter: { cashierId: 'u-2' }, first: 25, offset: 0 } },
+        result: { data: { sales: { __typename: 'SalePage', items: [sale()], total: 1 } } },
       },
     ]);
     const rows = await screen.findAllByTestId('staff-row');
     expect(within(rows[1]!).getByTestId('staff-month-sales').textContent).toBe('1 sale this month · TZS 18,000');
-    expect(within(rows[2]!).queryByTestId('staff-month-sales')).toBeNull();
+    expect(within(rows[2]!).getByTestId('staff-month-sales').textContent).toBe('');
     expect(within(rows[2]!).queryByRole('button', { name: /Sales by/ })).toBeNull();
 
     await user().click(within(rows[1]!).getByRole('button', { name: 'Sales by Asha Juma' }));
     const dialog = await screen.findByRole('dialog', { name: 'Sales by Asha Juma' });
     expect(await within(dialog).findByTestId('sale-row')).toBeDefined();
+  });
+
+  it('counts the team above the list: everyone, the active ones, and the active cashiers and print operators', async () => {
+    renderWithProviders(<StaffPage />, [meMock('OWNER'), staffMock([OWNER, CASHIER, { ...PRINTER, active: false }])]);
+    expect((await screen.findByTestId('stat-Team')).textContent).toBe('3');
+    expect(screen.getByTestId('stat-Active').textContent).toBe('2');
+    expect(screen.getByTestId('stat-Cashiers').textContent).toBe('1');
+    expect(screen.getByTestId('stat-Print operators').textContent).toBe('0');
   });
 
   it('lists staff with their role, and lets nobody deactivate themselves', async () => {
@@ -72,7 +81,7 @@ describe('StaffPage', () => {
       {
         request: {
           query: CreateStaffDocument,
-          variables: { input: { name: 'Baraka', phone: '+255687654321', role: 'MANAGER', pin: '2468' } },
+          variables: { input: { name: 'Baraka', phone: '+255687654321', role: 'MANAGER', pin: '246802' } },
         },
         result: created,
       },
@@ -82,9 +91,13 @@ describe('StaffPage', () => {
     const dialog = await screen.findByRole('dialog');
     await u.type(within(dialog).getByPlaceholderText('Full name'), 'Baraka');
     await u.type(within(dialog).getByLabelText('Phone number'), '0687 654 321');
-    await u.selectOptions(within(dialog).getByLabelText('Role'), 'MANAGER');
+    expect(within(dialog).getByRole('radio', { name: '4 digits' })).toBeDefined();
+    await choose(u, 'Role', 'Manager', dialog);
+    // A Manager's PIN has 6 digits: no 4-digit choice.
+    expect(within(dialog).queryByRole('radio', { name: '4 digits' })).toBeNull();
+    expect(within(dialog).getAllByLabelText(/^PIN digit /)).toHaveLength(6);
     await u.click(within(dialog).getAllByLabelText(/^PIN digit /)[0]!);
-    await u.keyboard('2468');
+    await u.keyboard('246802');
     await u.click(within(dialog).getByRole('button', { name: 'Add staff' }));
 
     await waitFor(() => expect(created).toHaveBeenCalled());

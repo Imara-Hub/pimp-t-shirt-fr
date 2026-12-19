@@ -1,20 +1,23 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
-import { Avatar, Box, Button, Card, Flex, HStack, Link, Stack, Text } from '@chakra-ui/react';
-import { Contact, Pencil, UserPlus } from 'lucide-react';
+import { Avatar, Button, HStack, Link, Table, Text } from '@chakra-ui/react';
+import { Contact, Pencil, ReceiptText, UserPlus, Wallet } from 'lucide-react';
 import { useState } from 'react';
-import { CursorPages, PageItems, type PageSlot } from '@/components/cursor-pages';
+import { DataTable, NoWrapCell, RowButton } from '@/components/data-table';
 import { EmptyNotice } from '@/components/empty-notice';
-import { ListRow } from '@/components/list-row';
+import { PageRows, PagingBar, usePaging } from '@/components/paging';
+import { StatRow } from '@/components/stat-row';
+import { StatTile } from '@/components/stat-tile';
+import type { CustomerSummaryQuery } from '@/gql/graphql';
+import { formatMoney } from '@/lib/money';
 import { PageHeader } from '@/components/page-header';
 import { SearchBox } from '@/components/search-box';
+import { useT } from '@/lib/i18n/i18n';
 import { formatPhone } from '@/lib/phone';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { CustomerDialog, type Customer } from './customer-dialogs';
-import { CustomersDocument } from './documents';
-
-const PAGE_SIZE = 50;
+import { CustomerSummaryDocument, CustomersDocument } from './documents';
 
 type OpenDialog = { kind: 'add' } | { kind: 'edit'; customer: Customer } | null;
 
@@ -22,43 +25,60 @@ export function CustomersPage() {
   const [search, setSearch] = useState('');
   const settledSearch = useDebouncedValue(search.trim());
   const [dialog, setDialog] = useState<OpenDialog>(null);
-  // Bumped after adding someone: the list starts again from the top, where they now are.
-  const [listVersion, setListVersion] = useState(0);
+  const paging = usePaging(settledSearch);
+  const { data, previousData, error, refetch } = useQuery(CustomersDocument, {
+    variables: { search: settledSearch || null, first: paging.size, offset: paging.offset },
+    fetchPolicy: 'network-only',
+  });
+  const page = (data ?? previousData)?.customers;
+  const summary = useQuery(CustomerSummaryDocument, { fetchPolicy: 'cache-and-network' });
+  const t = useT();
 
   return (
     <>
       <PageHeader
-        title="Customers"
-        description="People who buy or order prints, and how to reach them."
+        title={t('nav.customers')}
+        description={t('customers.description')}
         action={
           <Button onClick={() => setDialog({ kind: 'add' })} fontWeight="bold">
             <UserPlus />
-            Add customer
+            {t('customers.add')}
           </Button>
         }
       />
 
-      <SearchBox label="Search customers" placeholder="Search by name or phone" value={search} onChange={setSearch} marginBottom="4" />
+      <CustomerFigures summary={summary.data?.customerSummary} />
 
-      <Card.Root borderRadius="2xl" borderWidth="0">
-        <Stack gap="0">
-          <CursorPages
-            key={`${settledSearch}-${listVersion}`}
-            renderPage={(slot) => (
-              <CustomersChunk
-                search={settledSearch}
-                slot={slot}
-                onEdit={(customer) => setDialog({ kind: 'edit', customer })}
-              />
-            )}
-          />
-        </Stack>
-      </Card.Root>
+      <DataTable
+        title={t('table.customers')}
+        description={t('table.customersNote')}
+        toolbar={<SearchBox label={t('customers.search')} placeholder={t('customers.searchPlaceholder')} value={search} onChange={setSearch} flex="1" />}
+        columns={[{ label: t('common.name') }, { label: t('col.phone') }, { label: t('common.note') }, { label: '' }]}
+        footer={<PagingBar paging={paging} total={page?.total} />}
+      >
+        <PageRows
+          page={page}
+          error={error}
+          empty={
+            <EmptyNotice
+              icon={Contact}
+              title={settledSearch ? t('customers.noMatch') : t('customers.empty')}
+              description={settledSearch ? t('customers.tryAnother') : t('customers.addHint')}
+            />
+          }
+          renderItem={(customer) => <CustomerRow customer={customer} onEdit={() => setDialog({ kind: 'edit', customer })} />}
+        />
+      </DataTable>
 
       {dialog && (
         <CustomerDialog
           {...(dialog.kind === 'edit' ? { customer: dialog.customer } : {})}
-          onAdded={() => setListVersion((version) => version + 1)}
+          // Newest first: back to the first page, where they now are.
+          onAdded={() => {
+            paging.setPage(1);
+            void refetch({ offset: 0 });
+            void summary.refetch();
+          }}
           onClose={() => setDialog(null)}
         />
       )}
@@ -66,58 +86,44 @@ export function CustomersPage() {
   );
 }
 
-function CustomersChunk({ search, slot, onEdit }: { search: string; slot: PageSlot; onEdit: (customer: Customer) => void }) {
-  const { data, error } = useQuery(CustomersDocument, {
-    variables: { search: search || null, first: PAGE_SIZE, after: slot.after },
-    fetchPolicy: 'network-only',
-  });
-
+function CustomerRow({ customer, onEdit }: { customer: Customer; onEdit: () => void }) {
+  const t = useT();
   return (
-    <PageItems
-      page={data?.customers}
-      error={error}
-      slot={slot}
-      empty={
-        <EmptyNotice
-          icon={Contact}
-          title={search ? 'Nobody matches' : 'No customers yet'}
-          description={
-            search ? 'Try part of the name, or the phone number.' : 'Add a customer to keep their number for later orders.'
-          }
-        />
-      }
-      renderItem={(customer) => <CustomerRow customer={customer} onEdit={() => onEdit(customer)} />}
-    />
+    <Table.Row data-testid="customer-row">
+      <Table.Cell>
+        <HStack gap="3">
+          <Avatar.Root size="sm">
+            <Avatar.Fallback name={customer.name} />
+          </Avatar.Root>
+          <Text fontWeight="semibold">{customer.name}</Text>
+        </HStack>
+      </Table.Cell>
+      <NoWrapCell>
+        <Link href={`tel:${customer.phone}`} color="fg.muted">
+          {formatPhone(customer.phone)}
+        </Link>
+      </NoWrapCell>
+      <Table.Cell color="fg.muted" minWidth="40">
+        {customer.note}
+      </Table.Cell>
+      <Table.Cell textAlign="end">
+        <RowButton onClick={onEdit} aria-label={t('common.editName', { name: customer.name })}>
+          <Pencil />
+          {t('common.edit')}
+        </RowButton>
+      </Table.Cell>
+    </Table.Row>
   );
 }
 
-function CustomerRow({ customer, onEdit }: { customer: Customer; onEdit: () => void }) {
+function CustomerFigures({ summary }: { summary: CustomerSummaryQuery['customerSummary'] | undefined }) {
+  const t = useT();
   return (
-    <ListRow data-testid="customer-row">
-      <Flex justifyContent="space-between" alignItems="center" gap="3">
-        <HStack gap="3" minWidth="0">
-          <Avatar.Root size="md">
-            <Avatar.Fallback name={customer.name} />
-          </Avatar.Root>
-          <Box minWidth="0">
-            <Text fontWeight="semibold" truncate>
-              {customer.name}
-            </Text>
-            <Link href={`tel:${customer.phone}`} fontSize="sm" color="fg.muted">
-              {formatPhone(customer.phone)}
-            </Link>
-            {customer.note && (
-              <Text fontSize="sm" color="fg.muted" truncate>
-                {customer.note}
-              </Text>
-            )}
-          </Box>
-        </HStack>
-        <Button size="xs" variant="ghost" onClick={onEdit} aria-label={`Edit ${customer.name}`} flexShrink={0}>
-          <Pencil />
-          Edit
-        </Button>
-      </Flex>
-    </ListRow>
+    <StatRow>
+      <StatTile icon={Contact} label={t('customerTiles.total')} value={summary && String(summary.total)} hint={t('customerTiles.totalHint')} />
+      <StatTile accent="green" icon={UserPlus} label={t('customerTiles.new')} value={summary && String(summary.newThisMonth)} hint={t('customerTiles.newHint')} />
+      <StatTile accent="orange" icon={ReceiptText} label={t('customerTiles.owing')} value={summary && String(summary.owingCount)} hint={t('customerTiles.owingHint')} />
+      <StatTile accent="red" icon={Wallet} label={t('customerTiles.owed')} value={summary && formatMoney(summary.owingTotal)} hint={t('customerTiles.owedHint')} />
+    </StatRow>
   );
 }

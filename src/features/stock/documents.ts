@@ -37,8 +37,8 @@ export const LowStockDocument = graphql(`
 `);
 
 export const StockMovementsDocument = graphql(`
-  query StockMovements($filter: StockMovementFilter, $first: Int, $after: ID) {
-    stockMovements(filter: $filter, first: $first, after: $after) {
+  query StockMovements($filter: StockMovementFilter, $first: Int, $offset: Int!) {
+    stockMovements(filter: $filter, first: $first, offset: $offset) {
       items {
         id
         reason
@@ -52,7 +52,7 @@ export const StockMovementsDocument = graphql(`
           ...VariantFields
         }
       }
-      nextCursor
+      total
     }
   }
 `);

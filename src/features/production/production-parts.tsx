@@ -8,18 +8,20 @@ import { ViewDialog } from '@/components/dialog-shell';
 import { ErrorAlert } from '@/components/error-alert';
 import { FormDialog } from '@/components/form-dialog';
 import { CountField, SelectField, TextField } from '@/components/form/fields';
-import { placementsLabel } from '@/features/print-orders/print-order';
+import { placementsLabel, sheetsLabel } from '@/features/print-orders/print-order';
 import { DesignAndNotes } from '@/features/print-orders/print-order-parts';
+import { LowStockDocument, StockDocument } from '@/features/stock/documents';
 import type { PrintJobFieldsFragment, PrintStage } from '@/gql/graphql';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { readGraphQLError } from '@/lib/graphql/errors';
 import { formatMoney } from '@/lib/money';
-import { formatDate, formatTime } from '@/lib/time';
+import { useDates, useMessage, useT } from '@/lib/i18n/i18n';
 import { misprintSchema } from '@/lib/validation/production';
 import { reasonSchema } from '@/lib/validation/reason';
 import { LogSpoilageDocument, MovePrintJobDocument, PrintJobFieldsFragment as JobFragment, PrintJobsDocument } from './documents';
 import { StageBadges } from './stage-badges';
-import { canLogMisprint, NEXT_MOVE, sizesLabel, STAGE_LABELS } from './stages';
+import { canLogMisprint, NEXT_STAGE, sizesLabel } from './stages';
+import { notifySaved } from '@/components/toaster';
 
 export type PrintJob = PrintJobFieldsFragment;
 
@@ -46,11 +48,12 @@ function useMoveJob(job: PrintJob) {
 
 /** The button that moves a job on: Start printing, Printed or Passed check. */
 function NextMoveButton({ job, move, size }: { job: PrintJob; move: ReturnType<typeof useMoveJob>; size?: 'sm' }) {
-  const next = NEXT_MOVE[job.stage];
-  if (!next) return null;
+  const t = useT();
+  const { stage } = job;
+  if (stage === 'READY') return null;
   return (
-    <Button size={size} loading={move.loading} onClick={() => void move.to(next.stage)} fontWeight="bold">
-      {next.label}
+    <Button size={size} loading={move.loading} onClick={() => void move.to(NEXT_STAGE[stage])} fontWeight="bold">
+      {t(`move.${stage}`)}
       <ArrowRight />
     </Button>
   );
@@ -58,6 +61,8 @@ function NextMoveButton({ job, move, size }: { job: PrintJob; move: ReturnType<t
 
 /** What to print and for whom. */
 function JobSummary({ job }: { job: PrintJob }) {
+  const t = useT();
+  const dates = useDates();
   return (
     <Stack gap="0.5" fontSize="sm">
       <Text fontWeight="medium">{job.customerName}</Text>
@@ -65,8 +70,11 @@ function JobSummary({ job }: { job: PrintJob }) {
         {job.productName} · {job.colour}
       </Text>
       <Text>{sizesLabel(job.sizes)}</Text>
-      <Text>{placementsLabel(job.placements)}</Text>
-      <Text color={job.overdue ? 'red.fg' : 'fg.muted'}>Due {formatDate(job.dueDate)}</Text>
+      <Text>
+        {placementsLabel(t, job.placements)}
+        {job.sheets > 0 && ` · ${sheetsLabel(t, job.sheets)}`}
+      </Text>
+      <Text color={job.overdue ? 'red.fg' : 'fg.muted'}>{t('common.due', { date: dates.date(job.dueDate) })}</Text>
     </Stack>
   );
 }
@@ -74,6 +82,8 @@ function JobSummary({ job }: { job: PrintJob }) {
 /** A job on the board: open it for the details, or move it on from here. */
 export function JobCard({ job, onOpen }: { job: PrintJob; onOpen: () => void }) {
   const move = useMoveJob(job);
+  const t = useT();
+  const translated = useMessage();
   return (
     <Card.Root borderRadius="xl" borderWidth="1px" borderColor="border.muted" data-testid="job-card">
       <Card.Body padding="4" gap="3">
@@ -82,7 +92,7 @@ export function JobCard({ job, onOpen }: { job: PrintJob; onOpen: () => void }) 
           textAlign="start"
           cursor="pointer"
           onClick={onOpen}
-          aria-label={`Open ${job.number}`}
+          aria-label={t('common.openNumber', { number: job.number })}
           _hover={{ '& .job-number': { color: 'brand.fg' } }}
         >
           <Stack gap="2">
@@ -96,7 +106,7 @@ export function JobCard({ job, onOpen }: { job: PrintJob; onOpen: () => void }) 
         <NextMoveButton job={job} move={move} size="sm" />
         {move.error && (
           <Text fontSize="sm" color="red.fg">
-            {move.error}
+            {translated(move.error)}
           </Text>
         )}
       </Card.Body>
@@ -113,6 +123,8 @@ export function JobDialog({ job: opened, showCost, onClose }: { job: PrintJob; s
   const live = useFragment({ fragment: JobFragment, from: { __typename: 'PrintJob', id: opened.id } });
   const job = live.complete ? live.data : opened;
   const move = useMoveJob(job);
+  const t = useT();
+  const dates = useDates();
   return (
     <>
       <ViewDialog
@@ -123,18 +135,18 @@ export function JobDialog({ job: opened, showCost, onClose }: { job: PrintJob; s
             {canLogMisprint(job.stage) && (
               <Button variant="outline" colorPalette="red" onClick={() => setAction('misprint')}>
                 <TriangleAlert />
-                Misprint
+                {t('production.misprint')}
               </Button>
             )}
             {job.stage === 'QUALITY_CHECK' && (
               <Button variant="outline" onClick={() => setAction('reprint')}>
                 <RotateCcw />
-                Reprint
+                {t('production.reprint')}
               </Button>
             )}
             <NextMoveButton job={job} move={move} />
             <Button variant="outline" onClick={onClose}>
-              Done
+              {t('common.done')}
             </Button>
           </>
         }
@@ -145,21 +157,21 @@ export function JobDialog({ job: opened, showCost, onClose }: { job: PrintJob; s
         <DesignAndNotes designUrl={job.designUrl} notes={job.notes} />
         <Separator />
         <Stack gap="1.5" fontSize="sm" data-testid="job-history">
-          <Text fontWeight="semibold">History</Text>
+          <Text fontWeight="semibold">{t('production.history')}</Text>
           {job.history.map((event, index) => (
             <Text key={index} color="fg.muted">
-              {STAGE_LABELS[event.stage]} · {event.actorName} · {formatTime(event.at)}
+              {t(`stage.${event.stage}`)} · {event.actorName} · {dates.time(event.at)}
               {event.note && `: ${event.note}`}
             </Text>
           ))}
         </Stack>
         {job.misprints.length > 0 && (
           <Stack gap="1.5" fontSize="sm" data-testid="job-misprints">
-            <Text fontWeight="semibold">Misprints</Text>
+            <Text fontWeight="semibold">{t('production.misprints')}</Text>
             {job.misprints.map((misprint, index) => (
               <Text key={index} color="red.fg">
                 {misprint.quantity} {misprint.size} · {misprint.reason} · {misprint.actorName}
-                {showCost && misprint.wasteCost != null && ` · ${formatMoney(misprint.wasteCost)} lost`}
+                {showCost && misprint.wasteCost != null && ` · ${t('production.lost', { amount: formatMoney(misprint.wasteCost) })}`}
               </Text>
             ))}
           </Stack>
@@ -178,6 +190,7 @@ function ReprintDialog({ job, onClose }: { job: PrintJob; onClose: () => void })
   const move = useMoveJob(job);
   const [reason, setReason] = useState('');
   const errors = useFormErrors(REPRINT_FIELDS);
+  const t = useT();
 
   async function submit() {
     const parsed = reasonSchema.safeParse({ reason });
@@ -188,17 +201,17 @@ function ReprintDialog({ job, onClose }: { job: PrintJob; onClose: () => void })
   return (
     <FormDialog
       onClose={onClose}
-      title={`Reprint ${job.number}?`}
-      description="It failed the check and goes back to printing. Log any ruined shirts with Misprint."
-      submitLabel="Back to printing"
+      title={t('production.reprintTitle', { number: job.number })}
+      description={t('production.reprintHint')}
+      submitLabel={t('production.reprintSubmit')}
       loading={move.loading}
       formError={move.error}
       onSubmit={submit}
     >
       <TextField
-        label="What was wrong"
+        label={t('production.whatWasWrong')}
         name="reason"
-        placeholder="e.g. Colours faded on the back"
+        placeholder={t('production.whatWasWrongExample')}
         value={reason}
         onChange={setReason}
         error={errors.fieldErrors.reason}
@@ -213,38 +226,43 @@ const MISPRINT_FIELDS = ['size', 'quantity', 'reason'] as const;
 function MisprintDialog({ job, onClose }: { job: PrintJob; onClose: () => void }) {
   const [values, setValues] = useState({ size: job.sizes[0]?.size ?? '', quantity: '1', reason: '' });
   const errors = useFormErrors(MISPRINT_FIELDS);
-  const [logSpoilage, { loading }] = useMutation(LogSpoilageDocument);
+  // Replacement shirts come off the shelf: the stock list and the low-stock bell are fetched again.
+  const [logSpoilage, { loading }] = useMutation(LogSpoilageDocument, { refetchQueries: [StockDocument, LowStockDocument] });
+  const t = useT();
   const set = (field: keyof typeof values) => (value: string) => setValues((current) => ({ ...current, [field]: value }));
 
   async function submit() {
     const parsed = misprintSchema(job.sizes).safeParse(values);
     if (!parsed.success) return errors.showInvalid(parsed.error);
-    if (await errors.attempt(() => logSpoilage({ variables: { id: job.id, input: parsed.data } }))) onClose();
+    if (await errors.attempt(() => logSpoilage({ variables: { id: job.id, input: parsed.data } }))) {
+      notifySaved(t('toast.misprint'));
+      onClose();
+    }
   }
 
   return (
     <FormDialog
       onClose={onClose}
-      title={`Misprint on ${job.number}`}
-      description="The ruined shirts are written off and the same number taken from the shelf to print again."
-      submitLabel="Log misprint"
+      title={t('production.misprintTitle', { number: job.number })}
+      description={t('production.misprintHint')}
+      submitLabel={t('production.misprintSubmit')}
       danger
       loading={loading}
       formError={errors.formError}
       onSubmit={submit}
     >
       <SelectField
-        label="Size"
+        label={t('production.size')}
         value={values.size}
         onChange={set('size')}
         error={errors.fieldErrors.size}
-        options={job.sizes.map((line) => ({ value: line.size, label: `${line.size} (${line.quantity} on the order)` }))}
+        options={job.sizes.map((line) => ({ value: line.size, label: t('production.sizeOnOrder', { size: line.size, count: line.quantity }) }))}
       />
-      <CountField label="How many" value={values.quantity} onChange={set('quantity')} error={errors.fieldErrors.quantity} />
+      <CountField label={t('production.howMany')} value={values.quantity} onChange={set('quantity')} error={errors.fieldErrors.quantity} />
       <TextField
-        label="What went wrong"
+        label={t('production.whatWentWrong')}
         name="reason"
-        placeholder="e.g. Ink smudged"
+        placeholder={t('production.whatWentWrongExample')}
         value={values.reason}
         onChange={set('reason')}
         error={errors.fieldErrors.reason}

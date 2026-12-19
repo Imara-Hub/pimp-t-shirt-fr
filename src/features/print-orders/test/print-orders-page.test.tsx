@@ -10,13 +10,14 @@ import {
   CancelPrintOrderDocument,
   CollectPrintOrderDocument,
   PrintOrdersDocument,
+  PrintOrderSummaryDocument,
 } from '../documents';
 import { PrintOrdersPage } from '../print-orders-page';
 import { printOrder } from './fixtures';
 
 const listMock = (filter: Record<string, unknown>, items = [printOrder()]): MockLink.MockedResponse => ({
-  request: { query: PrintOrdersDocument, variables: { filter, first: 50, after: null } },
-  result: { data: { printOrders: { __typename: 'PrintOrderPage', items, nextCursor: null } } },
+  request: { query: PrintOrdersDocument, variables: { filter, first: 25, offset: 0 } },
+  result: { data: { printOrders: { __typename: 'PrintOrderPage', items, total: items.length } } },
 });
 const OPEN_LIST = listMock({ status: 'OPEN', unpaidOnly: null });
 
@@ -33,11 +34,30 @@ const CANCELLATION = {
 };
 
 describe('PrintOrdersPage', () => {
+  it('sums up the open orders above the list', async () => {
+    render('CASHIER', [
+      {
+        request: { query: PrintOrderSummaryDocument },
+        result: {
+          data: {
+            printOrderSummary: { __typename: 'PrintOrderSummary', openCount: 4, readyCount: 1, lateCount: 2, owingCount: 3, owingTotal: 57_000 },
+          },
+        },
+      },
+    ]);
+    expect((await screen.findByTestId('stat-Open orders')).textContent).toBe('4');
+    await waitFor(() => expect(screen.getByTestId('stat-Still owed').textContent).toBe('TZS 57,000'));
+    expect(screen.getByTestId('stat-Ready to collect').textContent).toBe('1');
+    expect(screen.getByTestId('stat-Late').textContent).toBe('2');
+    expect(screen.getByText('On 3 orders')).toBeDefined();
+  });
+
   it('lists open orders with what is left to pay, and filters to those with a balance', async () => {
     render('CASHIER', [listMock({ status: 'OPEN', unpaidOnly: true })]);
     const row = await screen.findByTestId('print-order-row');
-    expect(row.textContent).toContain('Juma Ally · 2 shirts · Due 24 Dec 2026');
-    expect(row.textContent).toContain('TZS 19,000 to pay');
+    expect(within(row).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
+      'P-000001', 'Juma Ally', '2', 'Waiting', '24 Dec 2026', 'TZS 71,000', 'TZS 19,000 to pay', 'Open',
+    ]);
     await user().click(screen.getByLabelText('With a balance only'));
     expect(await screen.findByTestId('print-order-row')).toBeDefined();
   });
@@ -137,7 +157,7 @@ describe('PrintOrdersPage', () => {
     await u.click(await screen.findByRole('button', { name: 'Open P-000001' }));
     await u.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel order' }));
     const confirm = await screen.findByRole('dialog', { name: 'Cancel P-000001?' });
-    expect(within(confirm).getByText(/TZS 52,000 is paid back out of your shift/)).toBeDefined();
+    expect(within(confirm).getByText(/TZS 52,000 is paid back out of the cashier's drawer/)).toBeDefined();
     await u.type(within(confirm).getByLabelText('Why'), 'Changed mind');
     await u.click(within(confirm).getByRole('button', { name: 'Cancel order' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

@@ -3,23 +3,38 @@ import { GraphQLError } from 'graphql';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { Toaster, toaster } from '@/components/toaster';
 import { renderWithProviders } from '@/test/render';
 import { CustomersPage } from '../customers-page';
-import { CreateCustomerDocument, CustomersDocument, UpdateCustomerDocument } from '../documents';
+import { CreateCustomerDocument, CustomerSummaryDocument, CustomersDocument, UpdateCustomerDocument } from '../documents';
 
 const JUMA = { __typename: 'Customer' as const, id: 'c-1', name: 'Juma Ally', phone: '+255754111222', note: 'Prefers WhatsApp' };
 const NEEMA = { __typename: 'Customer' as const, id: 'c-2', name: 'Neema Mushi', phone: '+255712345678', note: null };
 
-function listMock(search: string | null, items: (typeof JUMA | typeof NEEMA)[], nextCursor: string | null = null): MockLink.MockedResponse {
+function listMock(search: string | null, items: (typeof JUMA | typeof NEEMA)[]): MockLink.MockedResponse {
   return {
-    request: { query: CustomersDocument, variables: { search, first: 50, after: null } },
-    result: { data: { customers: { __typename: 'CustomerPage', items, nextCursor } } },
+    request: { query: CustomersDocument, variables: { search, first: 25, offset: 0 } },
+    result: { data: { customers: { __typename: 'CustomerPage', items, total: items.length } } },
   };
 }
 
 const user = () => userEvent.setup();
 
 describe('CustomersPage', () => {
+  it('sums up the customers above the list', async () => {
+    renderWithProviders(<CustomersPage />, [
+      listMock(null, [JUMA]),
+      {
+        request: { query: CustomerSummaryDocument },
+        result: { data: { customerSummary: { __typename: 'CustomerSummary', total: 12, newThisMonth: 3, owingCount: 2, owingTotal: 38_000 } } },
+      },
+    ]);
+    expect((await screen.findByTestId('stat-Customers')).textContent).toBe('12');
+    await waitFor(() => expect(screen.getByTestId('stat-Owed to the shop').textContent).toBe('TZS 38,000'));
+    expect(screen.getByTestId('stat-New this month').textContent).toBe('3');
+    expect(screen.getByTestId('stat-Owing money').textContent).toBe('2');
+  });
+
   it('lists customers with a tap-to-call number and their note', async () => {
     renderWithProviders(<CustomersPage />, [listMock(null, [NEEMA, JUMA])]);
     const rows = await screen.findAllByTestId('customer-row');
@@ -43,16 +58,22 @@ describe('CustomersPage', () => {
     expect(await screen.findByText('Nobody matches')).toBeDefined();
   });
 
-  it('adds a customer and shows the list again from the top', async () => {
+  it('adds a customer, says so, and shows the list again from the top', async () => {
     const created = vi.fn(() => ({ data: { createCustomer: NEEMA } }));
-    renderWithProviders(<CustomersPage />, [
+    renderWithProviders(
+      <>
+        <CustomersPage />
+        <Toaster />
+      </>,
+      [
       listMock(null, []),
       {
         request: { query: CreateCustomerDocument, variables: { input: { name: 'Neema Mushi', phone: '+255712345678', note: '' } } },
         result: created,
       },
       listMock(null, [NEEMA]),
-    ]);
+      ],
+    );
     expect(await screen.findByText('No customers yet')).toBeDefined();
     const u = user();
     await u.click(screen.getByRole('button', { name: 'Add customer' }));
@@ -63,7 +84,9 @@ describe('CustomersPage', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(created).toHaveBeenCalled();
-    expect(await screen.findByText('Neema Mushi')).toBeDefined();
+    expect((await screen.findByTestId('toast')).textContent).toContain('Neema Mushi added');
+    expect(await screen.findByTestId('customer-row')).toBeDefined();
+    toaster.remove();
   });
 
   it('shows who already has the number', async () => {

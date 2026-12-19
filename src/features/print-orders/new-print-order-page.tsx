@@ -20,6 +20,7 @@ import { groupStock, type ProductStock } from '@/features/stock/stock';
 import type { PrintSize } from '@/gql/graphql';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { readGraphQLError } from '@/lib/graphql/errors';
+import { useMessage, useT, type Translate } from '@/lib/i18n/i18n';
 import { formatMoney } from '@/lib/money';
 import { CASH_ROW, sumPayments, toPayments, type PaymentRow } from '@/lib/payments';
 import { shopToday } from '@/lib/time';
@@ -28,8 +29,9 @@ import { useRequestId } from '@/lib/use-request-id';
 import { SIZES } from '@/lib/validation/catalogue';
 import {
   DEFAULT_DEPOSIT_PERCENT,
+  DTF_SHEET_PRICE,
+  DTF_SHEET_SIZE,
   dueDateTime,
-  POSITION_LABELS,
   PRINT_POSITIONS,
   PRINT_SIZES,
   printOrderSchema,
@@ -47,6 +49,7 @@ const EMPTY: PrintOrderValues = {
   colour: '',
   quantities: {},
   placements: { FRONT: '', BACK: '', SLEEVE: '' },
+  sheets: '1',
   designUrl: '',
   notes: '',
   dueDate: '',
@@ -60,6 +63,7 @@ const FIELDS = [
   'colour',
   'sizes',
   'placements',
+  'sheets',
   'designUrl',
   'notes',
   'dueDate',
@@ -67,8 +71,8 @@ const FIELDS = [
   'payments',
 ] as const;
 
-const PRINT_SIZE_OPTIONS: readonly { value: PrintSize | ''; label: string }[] = [
-  { value: '', label: 'None' },
+const printSizeOptions = (t: Translate): { value: PrintSize | ''; label: string }[] => [
+  { value: '', label: t('newOrder.none') },
   ...PRINT_SIZES.map((size) => ({ value: size, label: size })),
 ];
 
@@ -79,6 +83,7 @@ export function NewPrintOrderPage() {
   const [taken, setTaken] = useState<PrintOrder | null>(null);
   const errors = useFormErrors(FIELDS);
   const requestId = useRequestId();
+  const t = useT();
   const stock = useQuery(StockDocument, { variables: { productId: null, search: null }, fetchPolicy: 'cache-and-network' });
   const [create, { loading }] = useMutation(CreatePrintOrderDocument, {
     refetchQueries: [StockDocument, LowStockDocument, MyShiftDocument],
@@ -97,7 +102,7 @@ export function NewPrintOrderPage() {
   });
   const quoted = spec ? (quote.data ?? quote.previousData)?.quotePrintOrder : undefined;
   const payments = toPayments(rows, null);
-  const problem = quoted ? paymentProblem(payments, { min: quoted.depositDue, max: quoted.total }) : null;
+  const problem = quoted ? paymentProblem(t, payments, { min: quoted.depositDue, max: quoted.total }) : null;
 
   async function submit() {
     const parsed = printOrderSchema.safeParse({ ...values, customerId: customer?.id ?? '' });
@@ -131,15 +136,15 @@ export function NewPrintOrderPage() {
 
   return (
     <>
-      <PageHeader title="New print order" description="Shirts from stock with the customer's design, paid with a deposit now." />
+      <PageHeader title={t('newOrder.title')} description={t('newOrder.description')} />
       <Grid templateColumns={{ base: '1fr', lg: 'minmax(0, 1fr) 400px' }} gap="5" alignItems="start">
         <Stack gap="5">
-          <Section title="Customer">
+          <Section title={t('newOrder.customer')}>
             <CustomerPicker value={customer} onChange={setCustomer} />
             <FieldError message={errors.fieldErrors.customerId} />
           </Section>
 
-          <Section title="Shirts">
+          <Section title={t('newOrder.shirts')}>
             {!products ? (
               <Skeleton height="24" borderRadius="xl" />
             ) : (
@@ -147,51 +152,58 @@ export function NewPrintOrderPage() {
             )}
           </Section>
 
-          <Section title="Print">
+          <Section title={t('newOrder.print')}>
             <Stack gap="3">
               {PRINT_POSITIONS.map((position) => (
                 <Flex key={position} justifyContent="space-between" alignItems="center" gap="3" flexWrap="wrap">
-                  <Text fontWeight="medium">{POSITION_LABELS[position]}</Text>
+                  <Text fontWeight="medium">{t(`position.${position}`)}</Text>
                   <SegmentedControl
-                    label={`${POSITION_LABELS[position]} print size`}
+                    label={t('newOrder.printSize', { position: t(`position.${position}`) })}
                     value={values.placements[position]}
-                    options={PRINT_SIZE_OPTIONS}
+                    options={printSizeOptions(t)}
                     onChange={(printSize) => set({ placements: { ...values.placements, [position]: printSize } })}
                   />
                 </Flex>
               ))}
               <FieldError message={errors.fieldErrors.placements} />
             </Stack>
+            <CountField
+              label={t('newOrder.sheets')}
+              helper={t('newOrder.sheetsHelp', { size: DTF_SHEET_SIZE, price: formatMoney(DTF_SHEET_PRICE) })}
+              value={values.sheets}
+              onChange={(sheets) => set({ sheets })}
+              error={errors.fieldErrors.sheets}
+            />
             <TextField
-              label="Design link (optional)"
+              label={t('newOrder.designLink')}
               name="designUrl"
-              placeholder="e.g. https://drive.google.com/…"
+              placeholder={t('newOrder.designExample')}
               value={values.designUrl}
               onChange={(designUrl) => set({ designUrl })}
               error={errors.fieldErrors.designUrl}
             />
             <DesignUpload url={values.designUrl} onUploaded={(designUrl) => set({ designUrl })} />
             <TextField
-              label="Notes (optional)"
+              label={t('newOrder.notes')}
               name="notes"
-              placeholder="e.g. Logo centred, 5 cm below the collar"
+              placeholder={t('newOrder.notesExample')}
               value={values.notes}
               onChange={(notes) => set({ notes })}
               error={errors.fieldErrors.notes}
             />
           </Section>
 
-          <Section title="When">
+          <Section title={t('newOrder.when')}>
             <SimpleGrid columns={{ base: 1, sm: 2 }} gap="4" alignItems="end">
               <DateField
-                label="Due on"
+                label={t('newOrder.due')}
                 value={values.dueDate}
                 min={shopToday()}
                 onChange={(dueDate) => set({ dueDate })}
                 error={errors.fieldErrors.dueDate}
               />
               <LabeledSwitch
-                label="Rush (adds the rush fee)"
+                label={t('newOrder.rush')}
                 checked={values.rush}
                 onChange={(rush) => set({ rush })}
                 paddingBottom="3"
@@ -200,14 +212,14 @@ export function NewPrintOrderPage() {
           </Section>
         </Stack>
 
-        <Card.Root borderRadius="2xl" borderWidth="0" position={{ lg: 'sticky' }} top={{ lg: '4' }}>
+        <Card.Root borderRadius="xl" borderColor="border.muted" boxShadow="xs" position={{ lg: 'sticky' }} top={{ lg: '4' }}>
           <Card.Body gap="5">
             <Stack gap="2">
               <Text fontWeight="bold" fontSize="lg">
-                Price
+                {t('newOrder.price')}
               </Text>
               {!spec ? (
-                <Text color="fg.muted">Pick the shirts and where to print to see the price.</Text>
+                <Text color="fg.muted">{t('newOrder.pickFirst')}</Text>
               ) : quote.error ? (
                 <ErrorAlert message={readGraphQLError(quote.error).message} />
               ) : !quoted ? (
@@ -215,10 +227,10 @@ export function NewPrintOrderPage() {
               ) : (
                 <>
                   {quoted.lines.map((line, index) => (
-                    <AmountRow key={index} left={lineLabel(line)} right={formatMoney(line.lineTotal)} />
+                    <AmountRow key={index} left={lineLabel(t, line)} right={formatMoney(line.lineTotal)} />
                   ))}
                   <Flex justifyContent="space-between" fontWeight="bold" fontSize="xl" paddingTop="2">
-                    <Text>Total</Text>
+                    <Text>{t('common.total')}</Text>
                     <Text data-testid="print-order-total">{formatMoney(quoted.total)}</Text>
                   </Flex>
                 </>
@@ -228,7 +240,7 @@ export function NewPrintOrderPage() {
             <HStack gap="3" alignItems="flex-end">
               <Box width="28">
                 <CountField
-                  label="Deposit %"
+                  label={t('newOrder.depositPercent')}
                   value={values.depositPercent}
                   onChange={(depositPercent) => set({ depositPercent })}
                   error={errors.fieldErrors.depositPercent}
@@ -237,7 +249,7 @@ export function NewPrintOrderPage() {
               {quoted && (
                 <Stack gap="1" paddingBottom="2">
                   <Text fontSize="sm" color="fg.muted">
-                    Deposit due now
+                    {t('newOrder.depositDue')}
                   </Text>
                   <Text fontWeight="bold" data-testid="deposit-due">
                     {formatMoney(quoted.depositDue)}
@@ -250,22 +262,22 @@ export function NewPrintOrderPage() {
             {quoted && rows.length === 1 && (
               <HStack gap="2">
                 <Button size="xs" variant="outline" onClick={() => setRows([{ ...CASH_ROW, ...rows[0], amount: String(quoted.depositDue) }])}>
-                  Deposit
+                  {t('newOrder.deposit')}
                 </Button>
                 <Button size="xs" variant="outline" onClick={() => setRows([{ ...CASH_ROW, ...rows[0], amount: String(quoted.total) }])}>
-                  Pay in full
+                  {t('newOrder.payFull')}
                 </Button>
               </HStack>
             )}
             {quoted && (
-              <AmountRow left="Left to pay at pickup" right={formatMoney(Math.max(quoted.total - sumPayments(payments), 0))} />
+              <AmountRow left={t('newOrder.leftAtPickup')} right={formatMoney(Math.max(quoted.total - sumPayments(payments), 0))} />
             )}
 
             <ErrorAlert message={errors.formError} />
             <Stack gap="2">
               <Button size="xl" fontWeight="bold" loading={loading} disabled={problem !== null} onClick={() => void submit()}>
                 <Printer />
-                Take order
+                {t('newOrder.take')}
               </Button>
               {problem && (
                 <Text fontSize="sm" color="fg.muted" textAlign="center">
@@ -279,15 +291,15 @@ export function NewPrintOrderPage() {
 
       {taken && (
         <ViewDialog
-          title={`Order ${taken.number} taken`}
-          description="Give the customer the number: they will need it at pickup."
+          title={t('newOrder.taken', { number: taken.number })}
+          description={t('newOrder.takenHint')}
           onClose={startOver}
           footer={
             <>
               <Button asChild variant="outline">
-                <NextLink href="/print-orders">All orders</NextLink>
+                <NextLink href="/print-orders">{t('orders.all')}</NextLink>
               </Button>
-              <Button onClick={startOver}>New order</Button>
+              <Button onClick={startOver}>{t('orders.new')}</Button>
             </>
           }
         >
@@ -300,7 +312,7 @@ export function NewPrintOrderPage() {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card.Root borderRadius="2xl" borderWidth="0">
+    <Card.Root borderRadius="xl" borderColor="border.muted" boxShadow="xs">
       <Card.Body gap="4">
         <Text fontWeight="bold" fontSize="lg">
           {title}
@@ -312,9 +324,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function FieldError({ message }: { message: string | undefined }) {
+  const translated = useMessage();
   return message ? (
     <Text color="fg.error" fontSize="sm">
-      {message}
+      {translated(message)}
     </Text>
   ) : null;
 }
@@ -334,24 +347,25 @@ function ShirtFields({
   onChange: (change: Partial<PrintOrderValues>) => void;
 }) {
   const colour = product?.colours.find((row) => row.colour === values.colour);
+  const t = useT();
   return (
     <Stack gap="4">
       <SimpleGrid columns={{ base: 1, sm: 2 }} gap="4">
         <SelectField
-          label="Shirt"
+          label={t('newOrder.shirt')}
           value={values.productId}
           options={[
-            { value: '', label: 'Pick a shirt' },
+            { value: '', label: t('newOrder.pickShirt') },
             ...products.map(({ product: p }) => ({ value: p.id, label: p.name })),
           ]}
           onChange={(productId) => onChange({ productId, colour: '', quantities: {} })}
           error={errors.productId}
         />
         <SelectField
-          label="Colour"
+          label={t('newOrder.colour')}
           value={values.colour}
           options={[
-            { value: '', label: product ? 'Pick a colour' : 'Pick a shirt first' },
+            { value: '', label: product ? t('newOrder.pickColour') : t('newOrder.pickShirtFirst') },
             ...(product?.colours.map((row) => ({ value: row.colour, label: row.colour })) ?? []),
           ]}
           onChange={(picked) => onChange({ colour: picked, quantities: {} })}
@@ -369,7 +383,7 @@ function ShirtFields({
                 label={size}
                 value={values.quantities[size] ?? ''}
                 onChange={(quantity) => onChange({ quantities: { ...values.quantities, [size]: quantity } })}
-                helper={`${variant.available} free`}
+                helper={t('newOrder.free', { count: variant.available })}
               />,
             ];
           })}

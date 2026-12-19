@@ -8,10 +8,13 @@ import { NameField, PhoneField, PinField, PinLengthToggle, SelectField } from '@
 import type { Role, StaffQuery } from '@/gql/graphql';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { localPhone } from '@/lib/phone';
-import { ROLE_OPTIONS } from '@/lib/roles';
+import { isManager } from '@/lib/access';
+import { useT } from '@/lib/i18n/i18n';
+import { ROLES } from '@/lib/roles';
 import type { PinLength } from '@/lib/validation/auth';
 import { newPinSchema, newStaffSchema, staffDetailsSchema, type StaffDetailsValues } from '@/lib/validation/staff';
 import { CreateStaffDocument, DeactivateStaffDocument, StaffDocument, UpdateStaffDocument } from './documents';
+import { notifySaved } from '@/components/toaster';
 
 export type StaffMember = StaffQuery['users'][number];
 
@@ -25,11 +28,12 @@ function StaffDetailsFields<V extends StaffDetailsValues>({
   onChange: (update: (current: V) => V) => void;
   errors: Partial<Record<keyof StaffDetailsValues, string>>;
 }) {
+  const t = useT();
   return (
     <>
       <NameField
-        label="Name"
-        placeholder="Full name"
+        label={t('common.name')}
+        placeholder={t('common.fullName')}
         value={values.name}
         onChange={(name) => onChange((v) => ({ ...v, name }))}
         error={errors.name}
@@ -42,9 +46,9 @@ function StaffDetailsFields<V extends StaffDetailsValues>({
           error={errors.phone}
         />
         <SelectField
-          label="Role"
+          label={t('staff.role')}
           value={values.role}
-          options={ROLE_OPTIONS}
+          options={ROLES.map((role) => ({ value: role, label: t(`role.${role}`) }))}
           onChange={(role) => onChange((v) => ({ ...v, role }))}
           error={errors.role}
         />
@@ -53,28 +57,35 @@ function StaffDetailsFields<V extends StaffDetailsValues>({
   );
 }
 
-/** A PIN box with its 4 / 6 digits switch; changing the length cuts the PIN to fit. */
+/**
+ * A PIN box with its 4 / 6 digits switch; changing the length cuts the PIN to fit. For an Owner or Manager
+ * (`sixOnly`) there is no switch: their PIN has 6 digits.
+ */
 function NewPinField<V extends { pin: string; pinLength: PinLength }>({
   label,
   values,
   onChange,
   error,
+  sixOnly,
 }: {
   label: string;
   values: V;
   onChange: (update: (current: V) => V) => void;
   error: string | undefined;
+  sixOnly: boolean;
 }) {
   return (
     <PinField
       label={label}
       action={
-        <PinLengthToggle
-          value={values.pinLength}
-          onChange={(pinLength) => onChange((v) => ({ ...v, pinLength, pin: v.pin.slice(0, pinLength) }))}
-        />
+        sixOnly ? undefined : (
+          <PinLengthToggle
+            value={values.pinLength}
+            onChange={(pinLength) => onChange((v) => ({ ...v, pinLength, pin: v.pin.slice(0, pinLength) }))}
+          />
+        )
       }
-      length={values.pinLength}
+      length={sixOnly ? 6 : values.pinLength}
       value={values.pin}
       onChange={(pin) => onChange((v) => ({ ...v, pin }))}
       error={error}
@@ -88,26 +99,32 @@ export function AddStaffDialog({ onClose }: { onClose: () => void }) {
   const [values, setValues] = useState({ name: '', phone: '', role: 'CASHIER' as Role, pin: '', pinLength: 4 as PinLength });
   const errors = useFormErrors(NEW_FIELDS);
   const [createStaff, { loading }] = useMutation(CreateStaffDocument, { refetchQueries: [StaffDocument] });
+  const t = useT();
+
+  const sixOnly = isManager(values.role);
 
   async function submit() {
-    const parsed = newStaffSchema.safeParse(values);
+    const parsed = newStaffSchema.safeParse(sixOnly ? { ...values, pinLength: 6 } : values);
     if (!parsed.success) return errors.showInvalid(parsed.error);
     const { name, phone, role, pin } = parsed.data;
-    if (await errors.attempt(() => createStaff({ variables: { input: { name, phone, role, pin } } }))) onClose();
+    if (await errors.attempt(() => createStaff({ variables: { input: { name, phone, role, pin } } }))) {
+      notifySaved(t('toast.added', { name }));
+      onClose();
+    }
   }
 
   return (
     <FormDialog
       onClose={onClose}
-      title="Add staff"
-      description="They log in with this phone number and PIN. Tell them the PIN in person."
-      submitLabel="Add staff"
+      title={t('staff.add')}
+      description={t('staff.addHint')}
+      submitLabel={t('staff.add')}
       loading={loading}
       formError={errors.formError}
       onSubmit={submit}
     >
       <StaffDetailsFields values={values} onChange={setValues} errors={errors.fieldErrors} />
-      <NewPinField label="PIN" values={values} onChange={setValues} error={errors.fieldErrors.pin} />
+      <NewPinField label={t('staff.pin')} values={values} onChange={setValues} error={errors.fieldErrors.pin} sixOnly={sixOnly} />
     </FormDialog>
   );
 }
@@ -118,18 +135,22 @@ export function EditStaffDialog({ member, onClose }: { member: StaffMember; onCl
   const [values, setValues] = useState({ name: member.name, phone: localPhone(member.phone), role: member.role });
   const errors = useFormErrors(DETAIL_FIELDS);
   const [updateStaff, { loading }] = useMutation(UpdateStaffDocument);
+  const t = useT();
 
   async function submit() {
     const parsed = staffDetailsSchema.safeParse(values);
     if (!parsed.success) return errors.showInvalid(parsed.error);
-    if (await errors.attempt(() => updateStaff({ variables: { id: member.id, input: parsed.data } }))) onClose();
+    if (await errors.attempt(() => updateStaff({ variables: { id: member.id, input: parsed.data } }))) {
+      notifySaved(t('toast.saved', { name: parsed.data.name }));
+      onClose();
+    }
   }
 
   return (
     <FormDialog
       onClose={onClose}
-      title={`Edit ${member.name}`}
-      submitLabel="Save changes"
+      title={t('common.editName', { name: member.name })}
+      submitLabel={t('common.saveChanges')}
       loading={loading}
       formError={errors.formError}
       onSubmit={submit}
@@ -145,25 +166,30 @@ export function ResetPinDialog({ member, onClose }: { member: StaffMember; onClo
   const [values, setValues] = useState({ pin: '', pinLength: 4 as PinLength });
   const errors = useFormErrors(PIN_FIELDS);
   const [updateStaff, { loading }] = useMutation(UpdateStaffDocument);
+  const t = useT();
+  const sixOnly = isManager(member.role);
 
   async function submit() {
-    const parsed = newPinSchema.safeParse(values);
+    const parsed = newPinSchema.safeParse(sixOnly ? { ...values, pinLength: 6 } : values);
     if (!parsed.success) return errors.showInvalid(parsed.error);
     const { pin } = parsed.data;
-    if (await errors.attempt(() => updateStaff({ variables: { id: member.id, input: { pin } } }))) onClose();
+    if (await errors.attempt(() => updateStaff({ variables: { id: member.id, input: { pin } } }))) {
+      notifySaved(t('toast.newPin', { name: member.name }));
+      onClose();
+    }
   }
 
   return (
     <FormDialog
       onClose={onClose}
-      title={`New PIN for ${member.name}`}
-      description="This also unlocks the account and logs them out of every device."
-      submitLabel="Set new PIN"
+      title={t('staff.newPinFor', { name: member.name })}
+      description={t('staff.pinHint')}
+      submitLabel={t('staff.setPin')}
       loading={loading}
       formError={errors.formError}
       onSubmit={submit}
     >
-      <NewPinField label="New PIN" values={values} onChange={setValues} error={errors.fieldErrors.pin} />
+      <NewPinField label={t('staff.newPin')} values={values} onChange={setValues} error={errors.fieldErrors.pin} sixOnly={sixOnly} />
     </FormDialog>
   );
 }
@@ -173,25 +199,26 @@ const NO_FIELDS = [] as const;
 export function DeactivateStaffDialog({ member, onClose }: { member: StaffMember; onClose: () => void }) {
   const errors = useFormErrors(NO_FIELDS);
   const [deactivate, { loading }] = useMutation(DeactivateStaffDocument);
+  const t = useT();
 
   async function submit() {
-    if (await errors.attempt(() => deactivate({ variables: { id: member.id } }))) onClose();
+    if (await errors.attempt(() => deactivate({ variables: { id: member.id } }))) {
+      notifySaved(t('toast.deactivated', { name: member.name }));
+      onClose();
+    }
   }
 
   return (
     <FormDialog
       onClose={onClose}
-      title={`Deactivate ${member.name}?`}
-      submitLabel="Deactivate"
+      title={t('staff.deactivateName', { name: member.name })}
+      submitLabel={t('common.deactivate')}
       danger
       loading={loading}
       formError={errors.formError}
       onSubmit={submit}
     >
-      <Text color="fg.muted">
-        They are logged out at once and can no longer log in. Their past sales stay in the records. You can
-        reactivate them later.
-      </Text>
+      <Text color="fg.muted">{t('staff.deactivateHint')}</Text>
     </FormDialog>
   );
 }

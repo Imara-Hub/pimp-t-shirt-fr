@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#2563eb" />
+    <title>No internet · Pimp My T-shirt POS</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f3f4f8; color: #111827;
+      }
+      main { max-width: 380px; text-align: center; background: #fff; border-radius: 20px; padding: 32px 28px; box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.2); }
+      img { width: 72px; height: 72px; border-radius: 16px; }
+      h1 { font-size: 20px; margin: 16px 0 8px; }
+      p { margin: 0 0 6px; color: #4b5563; line-height: 1.5; font-size: 15px; }
+      p.sw { color: #6b7280; font-size: 14px; }
+      button { margin-top: 20px; border: 0; border-radius: 10px; padding: 12px 22px; font: inherit; font-weight: 700; color: #fff; background: #2563eb; cursor: pointer; }
+      button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+      @media (prefers-color-scheme: dark) {
+        body { background: #050507; color: #f3f4f6; }
+        main { background: #111111; box-shadow: none; border: 1px solid #27272a; }
+        p { color: #d1d5db; } p.sw { color: #9ca3af; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/logo.png" alt="Pimp My T-shirt" />
+      <h1>No internet</h1>
+      <p>The POS needs the internet to save sales and stock. Check the Wi-Fi or mobile data, then try again.</p>
+      <p class="sw">Hakuna intaneti. Angalia Wi-Fi au data ya simu, kisha jaribu tena.</p>
+      <button type="button" onclick="location.reload()">Try again · Jaribu tena</button>
+    </main>
+  </body>
+</html>

@@ -3,6 +3,7 @@
 import { useQuery } from '@apollo/client/react';
 import {
   Avatar,
+  Badge,
   Box,
   CloseButton,
   Container,
@@ -15,39 +16,48 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react';
-import { ChevronRight, LogOut, Menu as MenuIcon } from 'lucide-react';
+import { ChevronDown, Download, LockKeyhole, LogOut, Menu as MenuIcon } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
+import { ChangePinScreen } from '@/features/auth/change-pin-screen';
 import { MeDocument } from '@/features/auth/documents';
+import { LockScreen } from '@/features/auth/lock-screen';
+import { useStartShift } from '@/features/shifts/use-start-shift';
 import type { MeQuery } from '@/gql/graphql';
 import { useAuth } from '@/lib/auth/auth-context';
+import { useIdleLock } from '@/lib/auth/idle-lock';
+import { LOCALES, useLanguage, useT } from '@/lib/i18n/i18n';
+import { useInstallApp } from '@/lib/use-install-prompt';
 import { findPage } from '@/lib/navigation';
 import { formatPhone } from '@/lib/phone';
 import { SHOP_TIME_ZONE } from '@/lib/time';
-import { ROLE_LABELS } from '@/lib/roles';
+import { ColorModeButton } from './color-mode-button';
+import { LanguageSwitch } from './language-switch';
 import { Logo } from './logo';
+import { LowStockBell } from './low-stock-bell';
 import { NavLinks } from './nav-links';
+import { Tip } from './tip';
 
 const SIDEBAR_WIDTH = '64';
 
 type Me = MeQuery['me'];
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  timeZone: SHOP_TIME_ZONE,
-});
 
-/** Light sidebar with the grouped menu on large screens; a glass top bar everywhere, with a menu drawer on phones. */
+/**
+ * White (or, in dark mode, near-black) sidebar with the shop's name on top and the menu under it on large screens; a white top bar everywhere with
+ * the language, the stock alerts and who is logged in, and a menu drawer on phones.
+ */
 export function AppShell({ children }: { children: ReactNode }) {
   const { signOut } = useAuth();
   const { data } = useQuery(MeDocument);
   const [menuOpen, setMenuOpen] = useState(false);
   const me = data?.me;
+  const t = useT();
+  const screen = useIdleLock(me !== undefined);
+  useStartShift(me?.role);
 
   return (
-    <Box minHeight="100dvh" background="#f5f7fc">
+    <Box minHeight="100dvh" background="canvas">
       <Flex
         as="aside"
         display={{ base: 'none', lg: 'flex' }}
@@ -68,24 +78,37 @@ export function AppShell({ children }: { children: ReactNode }) {
           position="sticky"
           top="0"
           zIndex="sticky"
-          background="rgba(255, 255, 255, 0.75)"
-          backdropFilter="blur(16px) saturate(180%)"
+          background="bg"
           borderBottomWidth="1px"
           borderColor="border.muted"
         >
-          <Flex height="16" alignItems="center" justifyContent="space-between" gap="4" paddingX={{ base: '3', md: '8' }}>
-            <HStack gap="2" display={{ base: 'flex', lg: 'none' }} minWidth="0">
-              <IconButton variant="ghost" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
-                <MenuIcon />
-              </IconButton>
-              <Logo size="10" />
+          <Flex height="16" alignItems="center" justifyContent="space-between" gap="3" paddingX={{ base: '3', md: '8' }}>
+            <HStack gap="2" minWidth="0">
+              <Tip label={t('shell.openMenu')}>
+                <IconButton variant="ghost" display={{ base: 'flex', lg: 'none' }} aria-label={t('shell.openMenu')} onClick={() => setMenuOpen(true)}>
+                  <MenuIcon />
+                </IconButton>
+              </Tip>
+              <Logo size="10" display={{ base: 'none', sm: 'block', lg: 'none' }} />
+              {/* From laptops up the page's own heading names it, as the sidebar shows the shop. */}
+              <Box display={{ base: 'block', lg: 'none' }} minWidth="0">
+                <PageTitle />
+              </Box>
             </HStack>
-            <Breadcrumb />
-            {me && <UserMenu me={me} onSignOut={signOut} />}
+            {me && (
+              <HStack gap="2">
+                <Box display={{ base: 'none', sm: 'block' }}>
+                  <LanguageSwitch />
+                </Box>
+                <ColorModeButton />
+                <LowStockBell />
+                <UserMenu me={me} onLock={screen.lock} onSignOut={signOut} />
+              </HStack>
+            )}
           </Flex>
         </Box>
-        <Container as="main" maxWidth="6xl" paddingX={{ base: '4', md: '8' }} paddingY={{ base: '6', md: '8' }}>
-          {children}
+        <Container as="main" maxWidth="7xl" paddingX={{ base: '4', md: '8' }} paddingY={{ base: '6', md: '8' }}>
+          {me?.mustChangePin ? <ChangePinScreen onSignOut={signOut} /> : children}
         </Container>
       </Box>
 
@@ -102,79 +125,116 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Drawer.Positioner>
         </Portal>
       </Drawer.Root>
+
+      {me && screen.locked && <LockScreen me={me} onUnlocked={screen.unlock} onSwitchUser={signOut} />}
     </Box>
   );
 }
 
-/** Logo, the grouped menu, and who is logged in at the bottom. */
+/** The shop's name and logo in a band as tall as the top bar, the grouped menu, and Log out at the bottom. */
 function SidebarContent({ me, onSignOut, onNavigate }: { me: Me | undefined; onSignOut: () => void; onNavigate?: () => void }) {
+  const t = useT();
   return (
-    <Flex direction="column" width="full" height="full" paddingX="3" paddingY="5" gap="5">
-      <Flex justifyContent="center">
-        <Logo size="24" framed={false} />
-      </Flex>
-      <Box flex="1" overflowY="auto" css={{ scrollbarWidth: 'thin' }}>
+    <Flex direction="column" width="full" height="full">
+      <HStack gap="3" height="16" flexShrink={0} paddingX="5" borderBottomWidth="1px" borderColor="border.muted">
+        <Logo size="10" framed={false} />
+        <Stack gap="0" minWidth="0">
+          <Text fontWeight="black" fontSize="md" letterSpacing="tight" lineHeight="short" truncate>
+            PIMP MY T-SHIRT
+          </Text>
+          <Text fontSize="xs" color="fg.muted" lineHeight="short" truncate>
+            {t('shell.tagline')}
+          </Text>
+        </Stack>
+      </HStack>
+      <Box flex="1" overflowY="auto" paddingX="3" paddingY="5" css={{ scrollbarWidth: 'thin' }}>
         {me && <NavLinks role={me.role} onNavigate={onNavigate} />}
       </Box>
       {me && (
-        <HStack gap="3" padding="3" borderRadius="xl" background="bg.muted">
-          <Avatar.Root size="sm" colorPalette="brand">
-            <Avatar.Fallback name={me.name} />
-          </Avatar.Root>
-          <Stack gap="0" flex="1" minWidth="0">
-            <Text fontSize="sm" fontWeight="semibold" truncate>
-              {me.name}
-            </Text>
-            <Text fontSize="xs" color="fg.muted">
-              {ROLE_LABELS[me.role]}
-            </Text>
-          </Stack>
-          <IconButton variant="ghost" size="sm" color="fg.muted" aria-label="Log out" onClick={onSignOut}>
-            <LogOut />
-          </IconButton>
-        </HStack>
+        <Box padding="3" borderTopWidth="1px" borderColor="border.muted">
+          <HStack
+            as="button"
+            width="full"
+            gap="3"
+            paddingX="3"
+            paddingY="2.5"
+            borderRadius="lg"
+            color="fg.muted"
+            fontSize="sm"
+            fontWeight="medium"
+            cursor="pointer"
+            _hover={{ background: 'red.subtle', color: 'fg.error' }}
+            onClick={onSignOut}
+          >
+            <LogOut size={18} />
+            <Text>{t('shell.logOut')}</Text>
+          </HStack>
+        </Box>
       )}
     </Flex>
   );
 }
 
-/** Where you are ("Catalogue › Products") and today's date, on large screens. */
-function Breadcrumb() {
+/** The page you are on, with its menu icon, and today's date (the date from tablets up). */
+function PageTitle() {
   const page = findPage(usePathname());
+  const t = useT();
+  const language = useLanguage();
+  if (!page) return null;
+  const today = new Intl.DateTimeFormat(LOCALES[language], {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: SHOP_TIME_ZONE,
+  }).format(new Date());
+  const Icon = page.icon;
   return (
-    <Stack gap="0" display={{ base: 'none', lg: 'flex' }}>
-      {page && (
-        <HStack gap="1" fontSize="sm">
-          <Text color="fg.muted">{page.group}</Text>
-          <ChevronRight size={14} color="var(--chakra-colors-fg-subtle)" />
-          <Text fontWeight="semibold">{page.item.label}</Text>
-        </HStack>
-      )}
-      <Text fontSize="xs" color="fg.subtle">
-        {dateFormat.format(new Date())}
-      </Text>
-    </Stack>
+    <HStack gap="3" minWidth="0" data-testid="page-title">
+      <Flex
+        width="9"
+        height="9"
+        flexShrink={0}
+        alignItems="center"
+        justifyContent="center"
+        borderRadius="lg"
+        background="brand.subtle"
+        color="brand.solid"
+        display={{ base: 'none', lg: 'flex' }}
+      >
+        <Icon size={18} />
+      </Flex>
+      <Stack gap="0" minWidth="0">
+        <Text fontWeight="bold" fontSize={{ base: 'md', lg: 'lg' }} lineHeight="short" truncate>
+          {t(page.label)}
+        </Text>
+        <Text fontSize="xs" color="fg.subtle" lineHeight="short" display={{ base: 'none', md: 'block' }}>
+          {today}
+        </Text>
+      </Stack>
+    </HStack>
   );
 }
 
-/** Avatar button that opens the user's details and Log out. */
-function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
+/** Avatar button that opens the user's details, Lock screen and Log out. */
+function UserMenu({ me, onLock, onSignOut }: { me: Me; onLock: () => void; onSignOut: () => void }) {
+  const t = useT();
+  const install = useInstallApp();
   return (
     <Menu.Root positioning={{ placement: 'bottom-end' }}>
       <Menu.Trigger asChild>
         <HStack
           as="button"
-          aria-label="Account menu"
+          aria-label={t('shell.accountMenu')}
           gap="3"
           paddingY="1"
           paddingStart="1"
           paddingEnd={{ base: '1', sm: '3' }}
-          borderRadius="full"
-          borderWidth="1px"
-          borderColor="border.muted"
+          borderRadius="lg"
           background="bg"
           cursor="pointer"
-          _hover={{ borderColor: 'border.emphasized' }}
+          _hover={{ background: 'bg.muted' }}
+          _expanded={{ background: 'bg.muted' }}
+          css={{ '&[data-state=open] .menu-chevron': { transform: 'rotate(180deg)' } }}
         >
           <Avatar.Root size="sm" colorPalette="brand">
             <Avatar.Fallback name={me.name} />
@@ -184,27 +244,58 @@ function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
               {me.name}
             </Text>
             <Text fontSize="xs" color="fg.muted" lineHeight="short">
-              {ROLE_LABELS[me.role]}
+              {t(`role.${me.role}`)}
             </Text>
           </Stack>
+          <Box as="span" className="menu-chevron" color="fg.subtle" display={{ base: 'none', sm: 'block' }} transition="transform 0.15s">
+            <ChevronDown size={16} />
+          </Box>
         </HStack>
       </Menu.Trigger>
       <Portal>
         <Menu.Positioner>
-          <Menu.Content minWidth="60" borderRadius="xl" padding="2">
-            <Stack gap="0" paddingX="2" paddingY="2">
-              <Text fontWeight="semibold">{me.name}</Text>
-              <Text fontSize="sm" color="fg.muted">
-                {formatPhone(me.phone)}
-              </Text>
-              <Text fontSize="xs" color="brand.fg" fontWeight="semibold" marginTop="1">
-                {ROLE_LABELS[me.role]}
-              </Text>
-            </Stack>
+          <Menu.Content minWidth="64" borderRadius="xl" padding="1.5" boxShadow="lg" borderWidth="1px" borderColor="border.muted">
+            <HStack gap="3" padding="2.5">
+              <Avatar.Root size="md" colorPalette="brand">
+                <Avatar.Fallback name={me.name} />
+              </Avatar.Root>
+              <Stack gap="0.5" minWidth="0">
+                <Text fontWeight="semibold" truncate>
+                  {me.name}
+                </Text>
+                <Text fontSize="sm" color="fg.muted">
+                  {formatPhone(me.phone)}
+                </Text>
+                <Badge size="sm" variant="subtle" colorPalette="brand" alignSelf="flex-start">
+                  {t(`role.${me.role}`)}
+                </Badge>
+              </Stack>
+            </HStack>
+            <Box display={{ base: 'block', sm: 'none' }} paddingX="2" paddingBottom="2">
+              <LanguageSwitch />
+            </Box>
+            {install && (
+              <Menu.Item value="install" borderRadius="lg" paddingY="2.5" cursor="pointer" onClick={() => void install()}>
+                <Download size={16} />
+                {t('shell.installApp')}
+              </Menu.Item>
+            )}
+            <Menu.Item value="lock" borderRadius="lg" paddingY="2.5" cursor="pointer" onClick={onLock}>
+              <LockKeyhole size={16} />
+              {t('lock.now')}
+            </Menu.Item>
             <Menu.Separator />
-            <Menu.Item value="logout" color="fg.error" borderRadius="lg" onClick={onSignOut}>
+            <Menu.Item
+              value="logout"
+              color="fg.error"
+              borderRadius="lg"
+              paddingY="2.5"
+              cursor="pointer"
+              _highlighted={{ background: 'red.subtle' }}
+              onClick={onSignOut}
+            >
               <LogOut size={16} />
-              Log out
+              {t('shell.logOut')}
             </Menu.Item>
           </Menu.Content>
         </Menu.Positioner>

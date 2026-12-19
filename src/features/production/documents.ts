@@ -16,6 +16,7 @@ export const PrintJobFieldsFragment = graphql(`
       position
       printSize
     }
+    sheets
     designUrl
     notes
     dueDate

@@ -32,19 +32,19 @@ export const MyShiftDocument = graphql(`
 `);
 
 export const ShiftsDocument = graphql(`
-  query Shifts($filter: ShiftFilter, $first: Int!, $after: ID) {
-    shifts(filter: $filter, first: $first, after: $after) {
+  query Shifts($filter: ShiftFilter, $first: Int!, $offset: Int!) {
+    shifts(filter: $filter, first: $first, offset: $offset) {
       items {
         ...ShiftFields
       }
-      nextCursor
+      total
     }
   }
 `);
 
-export const OpenShiftDocument = graphql(`
-  mutation OpenShift($input: OpenShiftInput!) {
-    openShift(input: $input) {
+export const StartShiftDocument = graphql(`
+  mutation StartShift {
+    startShift {
       ...ShiftFields
     }
   }
