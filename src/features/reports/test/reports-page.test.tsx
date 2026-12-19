@@ -27,4 +27,13 @@ describe('ReportsPage', () => {
     // One day needs no day-by-day table.
     expect(screen.queryByTestId('report-days')).toBeNull();
   });
+
+  it('cannot pick a start after the end, nor an end before the start', async () => {
+    renderWithProviders(<ReportsPage />, [
+      { request: { query: ReportDocument, variables: { input: { from: today, to: today } } }, result: { data: { report } } },
+    ]);
+    await screen.findByTestId('stat-Money in');
+    expect(screen.getByLabelText('From').getAttribute('max')).toBe(today);
+    expect(screen.getByLabelText('To').getAttribute('min')).toBe(today);
+  });
 });

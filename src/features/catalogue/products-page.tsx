@@ -11,7 +11,7 @@ import { FilterSelect } from '@/components/filter-select';
 import { LabeledSwitch } from '@/components/labeled-switch';
 import { StatRow } from '@/components/stat-row';
 import { StatTile } from '@/components/stat-tile';
-import { marginPercent } from '@/features/dashboard/summary';
+import { priceMargin } from '@/features/dashboard/summary';
 import { PageHeader } from '@/components/page-header';
 import { SearchBox } from '@/components/search-box';
 import type { ProductType } from '@/gql/graphql';
@@ -191,7 +191,7 @@ function ProductFigures() {
   const all = data?.products;
   const onSale = all?.filter((product) => product.active);
   const average = (values: number[]) => (values.length === 0 ? 0 : Math.round(values.reduce((sum, value) => sum + value, 0) / values.length));
-  const margins = onSale?.flatMap((product) => (product.cost === null ? [] : [marginPercent(product.price, product.cost) ?? 0]));
+  const margins = onSale?.flatMap((product) => (product.cost === null ? [] : [priceMargin(product.price, product.cost) ?? 0]));
   return (
     <StatRow>
       <StatTile icon={Shirt} label={t('productTiles.onSale')} value={onSale && String(onSale.length)} hint={t('productTiles.onSaleHint')} />

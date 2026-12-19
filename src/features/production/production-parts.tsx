@@ -10,6 +10,7 @@ import { FormDialog } from '@/components/form-dialog';
 import { CountField, SelectField, TextField } from '@/components/form/fields';
 import { placementsLabel, sheetsLabel } from '@/features/print-orders/print-order';
 import { DesignAndNotes } from '@/features/print-orders/print-order-parts';
+import { LowStockDocument, StockDocument } from '@/features/stock/documents';
 import type { PrintJobFieldsFragment, PrintStage } from '@/gql/graphql';
 import { useFormErrors } from '@/lib/forms/use-form-errors';
 import { readGraphQLError } from '@/lib/graphql/errors';
@@ -225,7 +226,8 @@ const MISPRINT_FIELDS = ['size', 'quantity', 'reason'] as const;
 function MisprintDialog({ job, onClose }: { job: PrintJob; onClose: () => void }) {
   const [values, setValues] = useState({ size: job.sizes[0]?.size ?? '', quantity: '1', reason: '' });
   const errors = useFormErrors(MISPRINT_FIELDS);
-  const [logSpoilage, { loading }] = useMutation(LogSpoilageDocument);
+  // Replacement shirts come off the shelf: the stock list and the low-stock bell are fetched again.
+  const [logSpoilage, { loading }] = useMutation(LogSpoilageDocument, { refetchQueries: [StockDocument, LowStockDocument] });
   const t = useT();
   const set = (field: keyof typeof values) => (value: string) => setValues((current) => ({ ...current, [field]: value }));
 

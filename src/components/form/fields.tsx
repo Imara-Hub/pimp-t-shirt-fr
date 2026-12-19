@@ -135,10 +135,10 @@ export function MoneyField({ label, value, onChange, error, helper }: FieldProps
 }
 
 /** A day from a calendar picker; `value` is yyyy-mm-dd. */
-export function DateField({ label, value, onChange, error, min }: FieldProps & { min?: string }) {
+export function DateField({ label, value, onChange, error, min, max }: FieldProps & { min?: string; max?: string }) {
   return (
     <FieldShell label={label} error={error}>
-      <Input {...INPUT_PROPS} type="date" min={min} value={value} onChange={(event) => onChange(event.target.value)} />
+      <Input {...INPUT_PROPS} type="date" min={min} max={max} value={value} onChange={(event) => onChange(event.target.value)} />
     </FieldShell>
   );
 }

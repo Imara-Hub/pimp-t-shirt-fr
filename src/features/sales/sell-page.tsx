@@ -76,6 +76,7 @@ function Till() {
   const cash = cashDue(rows, total);
   const change = changeDue(received, rows, total);
   const items = cart.reduce((sum, line) => sum + line.quantity, 0);
+  const itemsLabel = items === 1 ? t('sell.oneItem') : t('sell.items', { count: items });
   const onShelf = stockData?.stock.reduce((sum, variant) => sum + Math.max(variant.available, 0), 0);
 
   async function complete() {
@@ -125,7 +126,7 @@ function Till() {
               </Text>
               {items > 0 && (
                 <Badge variant="subtle" borderRadius="full">
-                  {items === 1 ? t('sell.oneItem') : t('sell.items', { count: items })}
+                  {itemsLabel}
                 </Badge>
               )}
             </HStack>
@@ -191,9 +192,11 @@ function Till() {
             <Text fontWeight="black" fontSize="3xl" lineHeight="1.2">
               {formatMoney(total)}
             </Text>
-            <Text fontSize="sm" opacity={0.85} data-testid="to-pay-detail">
-              {[items === 1 ? t('sell.oneItem') : t('sell.items', { count: items }), customer?.name ?? t('dash.walkIn')].join(' · ')}
-            </Text>
+            {items > 0 && (
+              <Text fontSize="sm" opacity={0.85} data-testid="to-pay-detail">
+                {[itemsLabel, customer?.name ?? t('dash.walkIn')].join(' · ')}
+              </Text>
+            )}
           </Stack>
 
           <PaymentChoice rows={rows} onChange={setRows} />

@@ -12,7 +12,7 @@ export function greeting(now: Date): 'dash.morning' | 'dash.afternoon' | 'dash.e
 }
 
 /** Profit on one sale as a share of the price, rounded: 15,000 sold, 9,000 cost → 40. */
-export function marginPercent(price: number, cost: number): number | null {
+export function priceMargin(price: number, cost: number): number | null {
   if (price <= 0) return null;
   return Math.round(((price - cost) / price) * 100);
 }

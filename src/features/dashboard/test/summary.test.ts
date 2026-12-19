@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { busyHours, compactMoney, dayLabel, greeting, marginPercent } from '../summary';
+import { busyHours, compactMoney, dayLabel, greeting, priceMargin } from '../summary';
 
 // Tanzania is UTC+3 all year.
 describe('greeting', () => {
@@ -10,12 +10,12 @@ describe('greeting', () => {
   });
 });
 
-describe('marginPercent', () => {
+describe('priceMargin', () => {
   it('is the profit share of the price, rounded', () => {
-    expect(marginPercent(15_000, 9_000)).toBe(40);
-    expect(marginPercent(18_000, 8_000)).toBe(56);
-    expect(marginPercent(10_000, 12_000)).toBe(-20);
-    expect(marginPercent(0, 0)).toBeNull();
+    expect(priceMargin(15_000, 9_000)).toBe(40);
+    expect(priceMargin(18_000, 8_000)).toBe(56);
+    expect(priceMargin(10_000, 12_000)).toBe(-20);
+    expect(priceMargin(0, 0)).toBeNull();
   });
 });
 

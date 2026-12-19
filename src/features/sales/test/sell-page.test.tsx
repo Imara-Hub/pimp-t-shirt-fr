@@ -61,6 +61,8 @@ describe('SellPage', () => {
     expect(await screen.findByRole('button', { name: 'Add shirt' })).toBeDefined();
     expect(screen.queryByText('Open your shift')).toBeNull();
     expect(screen.getByTestId('on-shelf').textContent).toBe('On the shelf now: 2 shirts ready to sell.');
+    // Nothing in the sale yet: the To pay box shows no "0 items" line.
+    expect(screen.queryByTestId('to-pay-detail')).toBeNull();
   });
 
   it("the shirt list says each shirt's code, colours and how many are on the shelf, and can be searched", async () => {

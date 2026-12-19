@@ -42,14 +42,14 @@ import { formatMoney } from "@/lib/money";
 import { useDates, useT } from "@/lib/i18n/i18n";
 import { DTF_SHEET_PRICE, DTF_SHEET_SIZE } from "@/lib/validation/print-order";
 import { ReportDocument } from "@/features/reports/documents";
-import { addDays, marginPercent as profitPercent } from "@/features/reports/ranges";
+import { addDays, profitShare } from "@/features/reports/ranges";
 import { shopToday } from "@/lib/time";
 import { CashierToday } from "./cashier-today";
 import { DailyMoneyBars, PaymentDonut } from "./charts";
 import { DashboardTodayDocument } from "./documents";
 import { Balances, BusyHours, RecentSales, StockWatchlist, TodayHighlights, TopSellers, ViewAll } from "./today-panels";
 import { DaySummary } from "./day-summary";
-import { greeting, marginPercent } from "./summary";
+import { greeting, priceMargin } from "./summary";
 
 /** What each role needs at a glance: prices for everyone; the week's money in charts for the people who run the shop. Low stock is the bell in the top bar. */
 export function DashboardPage() {
@@ -135,8 +135,8 @@ export function DashboardPage() {
             label={t("dash.profit")}
             value={report && formatMoney(report.margin.profit)}
             hint={
-              report && profitPercent(report.margin.revenue, report.margin.profit) !== null
-                ? t("dash.profitShare", { percent: profitPercent(report.margin.revenue, report.margin.profit) ?? 0 })
+              report && profitShare(report.margin.revenue, report.margin.profit) !== null
+                ? t("dash.profitShare", { percent: profitShare(report.margin.revenue, report.margin.profit) ?? 0 })
                 : t("dash.profitHint")
             }
           />
@@ -285,7 +285,7 @@ function PriceList({
               const margin =
                 product.cost === null
                   ? null
-                  : marginPercent(product.price, product.cost);
+                  : priceMargin(product.price, product.cost);
               return (
                 <Table.Row key={product.id} data-testid="price-row">
                   <Table.Cell>

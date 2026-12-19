@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { translatorFor } from '@/lib/i18n/i18n';
-import { marginPercent, presetRanges, rangeMoments } from '../ranges';
+import { profitShare, presetRanges, rangeMoments } from '../ranges';
 
 describe('presetRanges', () => {
   it('works out today, yesterday, the last 7 days and this month, across month ends', () => {
@@ -22,9 +22,9 @@ describe('rangeMoments', () => {
   });
 });
 
-describe('marginPercent', () => {
+describe('profitShare', () => {
   it('is profit over revenue, or nothing without sales', () => {
-    expect(marginPercent(134_000, 77_500)).toBe(58);
-    expect(marginPercent(0, 0)).toBeNull();
+    expect(profitShare(134_000, 77_500)).toBe(58);
+    expect(profitShare(0, 0)).toBeNull();
   });
 });

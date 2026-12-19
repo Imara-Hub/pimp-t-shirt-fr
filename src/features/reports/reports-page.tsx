@@ -18,7 +18,7 @@ import { shopToday } from '@/lib/time';
 import { DifferenceBadge } from '@/features/shifts/difference-badge';
 import { differenceLabel } from '@/features/shifts/shift';
 import { ReportDocument } from './documents';
-import { marginPercent, presetRanges, type DateRange } from './ranges';
+import { profitShare, presetRanges, type DateRange } from './ranges';
 
 type Report = ReportQuery['report'];
 
@@ -34,10 +34,10 @@ export function ReportsPage() {
       <PageHeader title={t('nav.reports')} description={t('reports.description')} />
       <Flex gap="3" marginBottom="5" alignItems="flex-end" flexWrap="wrap">
         <Box width="44">
-          <DateField label={t('common.from')} value={range.from} onChange={(from) => from && setRange((current) => ({ ...current, from }))} />
+          <DateField label={t('common.from')} value={range.from} max={range.to} onChange={(from) => from && from <= range.to && setRange((current) => ({ ...current, from }))} />
         </Box>
         <Box width="44">
-          <DateField label={t('common.to')} value={range.to} onChange={(to) => to && setRange((current) => ({ ...current, to }))} />
+          <DateField label={t('common.to')} value={range.to} min={range.from} onChange={(to) => to && to >= range.from && setRange((current) => ({ ...current, to }))} />
         </Box>
         <HStack gap="2" flexWrap="wrap" paddingBottom="1">
           {presetRanges(t, today).map((preset) => {
@@ -139,7 +139,7 @@ function MethodsPanel({ byMethod, total }: { byMethod: Report['byMethod']; total
 }
 
 function MarginPanel({ margin }: { margin: Report['margin'] }) {
-  const percent = marginPercent(margin.revenue, margin.profit);
+  const percent = profitShare(margin.revenue, margin.profit);
   const t = useT();
   return (
     <Panel title={t('reports.margin')} description={t('reports.marginNote')} action={percent !== null && <Badge colorPalette="green">{percent}%</Badge>}>

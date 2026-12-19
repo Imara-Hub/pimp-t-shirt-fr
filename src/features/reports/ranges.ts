@@ -35,6 +35,6 @@ export function rangeMoments(range: DateRange): { from: string; to: string } {
 }
 
 /** Profit as a share of revenue, rounded; null when nothing was sold. */
-export function marginPercent(revenue: number, profit: number): number | null {
+export function profitShare(revenue: number, profit: number): number | null {
   return revenue === 0 ? null : Math.round((profit / revenue) * 100);
 }
