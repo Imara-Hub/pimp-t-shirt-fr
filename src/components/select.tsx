@@ -28,7 +28,8 @@ export interface Choice<V extends string> {
 /**
  * The one dropdown of the app: a rounded box that opens a list of choices, the chosen one ticked. Works with the
  * keyboard (arrows, Enter, typing the start of a choice). `label` is shown above the box, or only read out when
- * `hideLabel`. A long list (SEARCH_FROM or more) has a search box at its top. Inside a dialog the list is placed
+ * `hideLabel`. A long list (SEARCH_FROM or more), or one marked `searchable` because it grows, has a search box at
+ * its top. Inside a dialog the list is placed
  * against the screen, so the dialog's scrolling box does not cut it off.
  */
 export function AppSelect<V extends string>({
@@ -41,6 +42,7 @@ export function AppSelect<V extends string>({
   width,
   invalid = false,
   disabled = false,
+  searchable: alwaysSearchable = false,
 }: {
   label: string;
   hideLabel?: boolean;
@@ -51,10 +53,12 @@ export function AppSelect<V extends string>({
   width?: string | Record<string, string>;
   invalid?: boolean;
   disabled?: boolean;
+  /** Always show the search box, for lists that grow (e.g. the shirts on sale). */
+  searchable?: boolean;
 }) {
   const insideDialog = useContext(InsideDialog);
   const t = useT();
-  const searchable = options.length >= SEARCH_FROM;
+  const searchable = alwaysSearchable || options.length >= SEARCH_FROM;
   const [query, setQuery] = useState('');
   const words = query.trim().toLowerCase();
   const matching = (option: Choice<V>) => `${option.label} ${option.description ?? ''}`.toLowerCase().includes(words);

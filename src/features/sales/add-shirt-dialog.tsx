@@ -84,6 +84,7 @@ export function AddShirtDialog({ stock, cart, onAdd, onClose }: AddShirtDialogPr
             label={t('add.shirt')}
             value={productId}
             onChange={pickProduct}
+            searchable
             options={[
               { value: '', label: t('add.choose') },
               ...products.map((group) => ({

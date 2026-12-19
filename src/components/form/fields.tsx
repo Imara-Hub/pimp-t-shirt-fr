@@ -164,18 +164,21 @@ export function SelectField<V extends string>({
   onChange,
   error,
   options,
+  searchable = false,
 }: {
   label: string;
   value: V;
   onChange: (value: V) => void;
   error?: string | undefined;
   options: readonly Choice<V>[];
+  /** Always show the search box in the open list. */
+  searchable?: boolean;
 }) {
   const translated = useMessage();
   // The dropdown names itself with its own label, so the field adds only the error under it.
   return (
     <Field.Root invalid={Boolean(error)}>
-      <AppSelect label={label} value={value} options={options} onChange={onChange} size="lg" invalid={Boolean(error)} />
+      <AppSelect label={label} value={value} options={options} onChange={onChange} size="lg" invalid={Boolean(error)} searchable={searchable} />
       <Field.ErrorText>{error && translated(error)}</Field.ErrorText>
     </Field.Root>
   );
