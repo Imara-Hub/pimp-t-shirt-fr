@@ -21,6 +21,7 @@ const me = (role: MeQuery['me']['role']): MeQuery['me'] => ({
   phone: '+255754111002',
   role,
   mustChangePin: false,
+  hasRecoveryCode: false,
 });
 
 function loginMock(pin: string, result: MockLink.MockedResponse['result']): MockLink.MockedResponse {

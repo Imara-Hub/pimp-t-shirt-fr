@@ -19,15 +19,16 @@ export type PinLength = (typeof PIN_LENGTHS)[number];
 
 export const pinLengthSchema = z.union([z.literal(4), z.literal(6)]);
 
-/** Why `pin` is not a PIN of `length` digits, or null. */
-function pinProblem(pin: string, length: PinLength): string | null {
-  return /^\d+$/.test(pin) && pin.length === length ? null : `Enter all ${length} digits of the PIN`;
+/** Adds an issue on `field` unless `pin` is exactly `length` digits. */
+function requirePin(ctx: z.RefinementCtx, field: string, pin: string, length: PinLength): void {
+  if (!/^\d+$/.test(pin) || pin.length !== length) {
+    ctx.addIssue({ code: 'custom', path: [field], message: `Enter all ${length} digits of the PIN` });
+  }
 }
 
 /** The PIN must have exactly the number of digits the user picked. */
 export function pinMatchesLength(values: { pin: string; pinLength: PinLength }, ctx: z.RefinementCtx) {
-  const problem = pinProblem(values.pin, values.pinLength);
-  if (problem) ctx.addIssue({ code: 'custom', path: ['pin'], message: problem });
+  requirePin(ctx, 'pin', values.pin, values.pinLength);
 }
 
 export const loginSchema = z
@@ -47,11 +48,25 @@ export type SignupValues = z.input<typeof signupSchema>;
 export const changePinSchema = z
   .object({ currentPin: z.string(), currentLength: pinLengthSchema, newPin: z.string(), confirmPin: z.string() })
   .superRefine((values, ctx) => {
-    const current = pinProblem(values.currentPin, values.currentLength);
-    if (current) ctx.addIssue({ code: 'custom', path: ['currentPin'], message: current });
-    const next = pinProblem(values.newPin, 6);
-    if (next) ctx.addIssue({ code: 'custom', path: ['newPin'], message: next });
+    requirePin(ctx, 'currentPin', values.currentPin, values.currentLength);
+    requirePin(ctx, 'newPin', values.newPin, 6);
   })
   .refine((values) => values.newPin === values.confirmPin, { path: ['confirmPin'], message: 'PINs do not match' });
 
 export type ChangePinValues = z.input<typeof changePinSchema>;
+
+/** An Owner's PIN, to prove it is them. */
+export const sixDigitPinSchema = z.object({ pin: z.string() }).superRefine((values, ctx) => requirePin(ctx, 'pin', values.pin, 6));
+
+/** "Forgot PIN?": the Owner's phone, their recovery code, and a new 6-digit PIN twice. */
+export const recoverSchema = z
+  .object({
+    phone: phoneSchema,
+    recoveryCode: z.string().trim().min(1, 'Enter your recovery code'),
+    newPin: z.string(),
+    confirmPin: z.string(),
+  })
+  .superRefine((values, ctx) => requirePin(ctx, 'newPin', values.newPin, 6))
+  .refine((values) => values.newPin === values.confirmPin, { path: ['confirmPin'], message: 'PINs do not match' });
+
+export type RecoverValues = z.input<typeof recoverSchema>;

@@ -20,6 +20,7 @@ export const MeDocument = graphql(`
       phone
       role
       mustChangePin
+      hasRecoveryCode
     }
   }
 `);
@@ -28,6 +29,7 @@ export const SignUpOwnerDocument = graphql(`
   mutation SignUpOwner($input: SignUpOwnerInput!) {
     signUpOwner(input: $input) {
       expiresAt
+      recoveryCode
       user {
         id
       }
@@ -52,5 +54,24 @@ export const SetupStatusDocument = graphql(`
     setupStatus {
       needsSetup
     }
+  }
+`);
+
+/** An Owner who forgot their PIN: logged in with a new one, and given a new recovery code. */
+export const RecoverOwnerPinDocument = graphql(`
+  mutation RecoverOwnerPin($input: RecoverOwnerPinInput!) {
+    recoverOwnerPin(input: $input) {
+      expiresAt
+      recoveryCode
+      user {
+        id
+      }
+    }
+  }
+`);
+
+export const NewRecoveryCodeDocument = graphql(`
+  mutation NewRecoveryCode($pin: String!) {
+    newRecoveryCode(pin: $pin)
   }
 `);

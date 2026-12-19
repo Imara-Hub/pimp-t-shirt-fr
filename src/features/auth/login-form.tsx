@@ -1,7 +1,8 @@
 'use client';
 
 import { useMutation } from '@apollo/client/react';
-import { Stack } from '@chakra-ui/react';
+import { Link, Stack } from '@chakra-ui/react';
+import NextLink from 'next/link';
 import { useState, type FormEvent } from 'react';
 import type { Session } from '@/lib/auth/session';
 import { loginSchema, type LoginValues, type PinLength } from '@/lib/validation/auth';
@@ -51,7 +52,14 @@ export function LoginForm({ onSuccess }: { onSuccess: (session: Session) => void
       eyebrow={t('login.eyebrow')}
       title={t('login.title')}
       subtitle={t('login.subtitle')}
-      footer={t('login.footer')}
+      footer={
+        <>
+          {t('login.footer')}{' '}
+          <Link asChild color="brand.fg" fontWeight="semibold">
+            <NextLink href="/recover">{t('login.forgotOwner')}</NextLink>
+          </Link>
+        </>
+      }
     >
       <form onSubmit={handleSubmit} noValidate>
         <Stack gap="4">
