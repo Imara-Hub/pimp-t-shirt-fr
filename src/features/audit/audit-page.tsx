@@ -17,6 +17,7 @@ import { actorLabel, displayValue, fieldLabel } from './labels';
 
 const ENTITY_TYPES = [
   'USER',
+  'INVITE',
   'PRODUCT',
   'PRINT_PRICE',
   'PRICING',

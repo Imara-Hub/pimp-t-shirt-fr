@@ -19,9 +19,10 @@ import {
   AddStaffDialog,
   DeactivateStaffDialog,
   EditStaffDialog,
-  ResetPinDialog,
+  PinResetLinkDialog,
   type StaffMember,
 } from './staff-dialogs';
+import { PendingInvites } from './pending-invites';
 import { monthSalesLabel, StaffSalesDialog } from './staff-sales-dialog';
 import { notifySaved } from '@/components/toaster';
 
@@ -65,6 +66,9 @@ export function StaffPage() {
 
       <ErrorAlert message={actionError ?? (error ? readGraphQLError(error).message : null)} marginBottom="4" />
 
+      <Stack gap="6">
+      <PendingInvites onError={setActionError} />
+
       <DataTable
         title={t('table.staff')}
         description={t('table.staffNote')}
@@ -91,10 +95,11 @@ export function StaffPage() {
             ))
           : !error && <LoadingRows />}
       </DataTable>
+      </Stack>
 
       {adding && <AddStaffDialog onClose={() => setAdding(false)} />}
       {dialog?.kind === 'edit' && <EditStaffDialog member={dialog.member} onClose={close} />}
-      {dialog?.kind === 'pin' && <ResetPinDialog member={dialog.member} onClose={close} />}
+      {dialog?.kind === 'pin' && <PinResetLinkDialog member={dialog.member} onClose={close} />}
       {dialog?.kind === 'deactivate' && <DeactivateStaffDialog member={dialog.member} onClose={close} />}
       {dialog?.kind === 'sales' && <StaffSalesDialog member={dialog.member} onClose={close} />}
     </>
