@@ -4,12 +4,12 @@
  */
 const EXACT: Record<string, string> = {
   // Server
-  'Invalid phone number or PIN. After 5 wrong PINs in a row the account is locked: 15 minutes, then 1 hour, then 24 hours.':
-    'Namba ya simu au PIN si sahihi. Baada ya PIN 5 zisizo sahihi mfululizo akaunti inafungwa: dakika 15, kisha saa 1, kisha saa 24.',
+  'Wrong PIN. After 5 wrong PINs in a row the account is locked: 15 minutes, then 1 hour, then 24 hours.':
+    'PIN si sahihi. Baada ya PIN 5 zisizo sahihi mfululizo akaunti inafungwa: dakika 15, kisha saa 1, kisha saa 24.',
+  'An Owner needs a phone number: their recovery code goes with it.':
+    'Mmiliki anahitaji namba ya simu: msimbo wake wa kurejesha unaenda nayo.',
   'Too many attempts, try again in a minute.': 'Majaribio mengi mno, jaribu tena baada ya dakika moja.',
   'Owners and Managers need a 6-digit PIN': 'Wamiliki na Mameneja wanahitaji PIN ya tarakimu 6',
-  'Owners and Managers need a 6-digit PIN: choose one to carry on.':
-    'Wamiliki na Mameneja wanahitaji PIN ya tarakimu 6: chagua moja ili kuendelea.',
   'That is not your current PIN.': 'Hiyo si PIN yako ya sasa.',
   'That phone number and recovery code do not match an Owner.': 'Namba hiyo ya simu na msimbo wa kurejesha havilingani na Mmiliki yeyote.',
   'Enter your recovery code': 'Weka msimbo wako wa kurejesha',
@@ -86,6 +86,10 @@ const EXACT: Record<string, string> = {
 };
 
 const PATTERNS: readonly [RegExp, (...parts: string[]) => string][] = [
+  [
+    /^(.+) is already on the team: add something to tell them apart, like a surname\.$/,
+    (name) => `${name} tayari yupo kwenye timu: ongeza kitu cha kuwatofautisha, kama jina la ukoo.`,
+  ],
   [/^(.+) is deactivated: reactivate them first\.$/, (name) => `${name} amesimamishwa: mrudishe kwanza.`],
   [/^Enter all (\d+) digits of the PIN$/, (n) => `Weka tarakimu zote ${n} za PIN`],
   [/^At most ([\d,]+) at a time$/, (n) => `Isizidi ${n} kwa mara moja`],

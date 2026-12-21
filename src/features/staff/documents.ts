@@ -93,6 +93,14 @@ export const AcceptInviteDocument = graphql(`
   }
 `);
 
+export const CreateStaffDocument = graphql(`
+  mutation CreateStaff($input: CreateUserInput!) {
+    createUser(input: $input) {
+      ...StaffFields
+    }
+  }
+`);
+
 export const UpdateStaffDocument = graphql(`
   mutation UpdateStaff($id: ID!, $input: UpdateUserInput!) {
     updateUser(id: $id, input: $input) {

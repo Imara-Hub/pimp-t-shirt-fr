@@ -2,6 +2,7 @@ import { activity } from './messages/activity';
 import { catalogue } from './messages/catalogue';
 import { columns } from './messages/columns';
 import { dashboard } from './messages/dashboard';
+import { install } from './messages/install';
 import { labels } from './messages/labels';
 import { printOrders } from './messages/print-orders';
 import { production } from './messages/production';
@@ -35,6 +36,8 @@ export const baseEn = {
   'nav.stockHistory': 'Stock history',
   'nav.staff': 'Staff',
   'nav.activity': 'Activity',
+  'nav.settings': 'Settings',
+  'settings.description': 'Your own account on this POS.',
 
   'role.OWNER': 'Owner',
   'role.MANAGER': 'Manager',
@@ -82,7 +85,10 @@ export const baseEn = {
 
   'login.eyebrow': 'Staff login',
   'login.title': 'Welcome back',
-  'login.subtitle': 'Log in with your phone number and PIN.',
+  'login.subtitle': 'Tap your name to log in.',
+  'login.hello': 'Hello, {name}',
+  'login.pinSubtitle': 'Type your PIN to log in.',
+  'login.notYou': 'Not you? Pick another name',
   'login.footer': 'Forgot your PIN? Staff ask the Owner.',
   'login.forgotOwner': 'Owner: use your recovery code',
   'login.pin': 'Enter PIN',
@@ -98,13 +104,18 @@ export const baseEn = {
   'signup.loading': 'Creating account…',
   'signup.pinSix': 'Choose a 6-digit PIN',
   'lock.title': 'Screen locked',
-  'lock.hint': '{name}, enter your PIN to carry on. The screen locks after {minutes} minutes without use.',
+  'lock.hint': 'Enter your PIN to carry on. The screen locks after {minutes} minutes without use.',
   'lock.unlock': 'Unlock',
   'lock.unlocking': 'Unlocking…',
   'lock.switchUser': 'Switch user',
   'lock.now': 'Lock screen',
-  'pin.title': 'Choose a 6-digit PIN',
-  'pin.hint': 'Owners and Managers now use a 6-digit PIN: it is much harder to guess. Enter your PIN, then choose the new one.',
+  'pin.title': 'Change your PIN',
+  'pin.hint': 'Enter the PIN you use now, then choose a new one of 4 or 6 digits. You stay logged in here; other devices log out.',
+  'pin.hintSix': 'Enter the PIN you use now, then choose a new 6-digit one: Owners and Managers use 6 digits, much harder to guess. You stay logged in here; other devices log out.',
+  'pin.newAny': 'New PIN',
+  'pin.reminderTitle': 'Choose a 6-digit PIN',
+  'pin.reminderHint': 'Owners and Managers use a 6-digit PIN: it is much harder to guess. Change yours in Settings.',
+  'pin.reminderAction': 'Change PIN',
   'pin.current': 'Your PIN now',
   'pin.new': 'New 6-digit PIN',
   'pin.confirm': 'Confirm new PIN',
@@ -220,6 +231,7 @@ export const en = {
   ...sales.en,
   ...printOrders.en,
   ...staff.en,
+  ...install.en,
   ...columns.en,
 };
 

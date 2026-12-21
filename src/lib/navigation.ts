@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Printer,
   Receipt,
+  Settings,
   Shirt,
   ShoppingCart,
   Tags,
@@ -42,6 +43,7 @@ const NAV_ITEMS: NavItem[] = [
   { path: '/stock-history', label: 'nav.stockHistory', icon: ClipboardList },
   { path: '/staff', label: 'nav.staff', icon: Users },
   { path: '/audit', label: 'nav.activity', icon: History },
+  { path: '/settings', label: 'nav.settings', icon: Settings },
 ];
 
 /** The menu for one role: only the pages it may open. */

@@ -14,17 +14,17 @@ describe('navItemsFor', () => {
   it('gives the Owner every page', () => {
     expect(labels('OWNER')).toEqual([
       'Dashboard', 'Reports', 'Sales', 'Print orders', 'Shifts', 'Customers', 'Production',
-      'Products', 'Print prices & fees', 'Stock levels', 'Stock history', 'Staff', 'Activity',
+      'Products', 'Print prices & fees', 'Stock levels', 'Stock history', 'Staff', 'Activity', 'Settings',
     ]);
   });
 
   it('leaves out the pages a role may not open', () => {
     expect(labels('MANAGER')).toEqual([
       'Dashboard', 'Reports', 'Sales', 'Print orders', 'Shifts', 'Customers', 'Production',
-      'Products', 'Print prices & fees', 'Stock levels', 'Stock history',
+      'Products', 'Print prices & fees', 'Stock levels', 'Stock history', 'Settings',
     ]);
-    expect(labels('CASHIER')).toEqual(['Dashboard', 'Sell', 'Sales', 'Print orders', 'Customers', 'Stock levels']);
-    expect(labels('PRINT_OPERATOR')).toEqual(['Dashboard', 'Production', 'Stock levels']);
+    expect(labels('CASHIER')).toEqual(['Dashboard', 'Sell', 'Sales', 'Print orders', 'Customers', 'Stock levels', 'Settings']);
+    expect(labels('PRINT_OPERATOR')).toEqual(['Dashboard', 'Production', 'Stock levels', 'Settings']);
   });
 });
 

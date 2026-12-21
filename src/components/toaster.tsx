@@ -1,9 +1,21 @@
 'use client';
 
 import { createToaster, Portal, Spinner, Stack, Toast, Toaster as ChakraToaster } from '@chakra-ui/react';
+import { plusSafe } from '@/lib/safe-area';
 
 /** Short notes in the corner after something is saved ("Product saved"); they go away on their own. */
-export const toaster = createToaster({ placement: 'bottom-end', pauseOnPageIdle: true, max: 3 });
+export const toaster = createToaster({
+  placement: 'bottom-end',
+  pauseOnPageIdle: true,
+  max: 3,
+  // Clear of the home bar and a notch at the side.
+  offsets: {
+    top: plusSafe('1rem', 'top'),
+    right: plusSafe('1rem', 'right'),
+    bottom: plusSafe('1rem', 'bottom'),
+    left: plusSafe('1rem', 'left'),
+  },
+});
 
 /** Shows a short green note that an action worked. */
 export function notifySaved(title: string, description?: string): void {

@@ -19,7 +19,7 @@ import {
   AddStaffDialog,
   DeactivateStaffDialog,
   EditStaffDialog,
-  PinResetLinkDialog,
+  NewPinDialog,
   type StaffMember,
 } from './staff-dialogs';
 import { PendingInvites } from './pending-invites';
@@ -99,7 +99,7 @@ export function StaffPage() {
 
       {adding && <AddStaffDialog onClose={() => setAdding(false)} />}
       {dialog?.kind === 'edit' && <EditStaffDialog member={dialog.member} onClose={close} />}
-      {dialog?.kind === 'pin' && <PinResetLinkDialog member={dialog.member} onClose={close} />}
+      {dialog?.kind === 'pin' && <NewPinDialog member={dialog.member} onClose={close} />}
       {dialog?.kind === 'deactivate' && <DeactivateStaffDialog member={dialog.member} onClose={close} />}
       {dialog?.kind === 'sales' && <StaffSalesDialog member={dialog.member} onClose={close} />}
     </>
@@ -140,9 +140,11 @@ function StaffRow({ member, isMe, onSales, onEdit, onResetPin, onDeactivate, onR
                 </Badge>
               )}
             </HStack>
-            <Text fontSize="sm" color="fg.muted" whiteSpace="nowrap">
-              {formatPhone(member.phone)}
-            </Text>
+            {member.phone && (
+              <Text fontSize="sm" color="fg.muted" whiteSpace="nowrap">
+                {formatPhone(member.phone)}
+              </Text>
+            )}
           </Stack>
         </HStack>
       </Table.Cell>

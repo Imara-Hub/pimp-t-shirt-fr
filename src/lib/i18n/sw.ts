@@ -3,6 +3,7 @@ import { activity } from './messages/activity';
 import { catalogue } from './messages/catalogue';
 import { columns } from './messages/columns';
 import { dashboard } from './messages/dashboard';
+import { install } from './messages/install';
 import { labels } from './messages/labels';
 import { printOrders } from './messages/print-orders';
 import { production } from './messages/production';
@@ -33,6 +34,8 @@ const baseSw: Record<keyof typeof baseEn, string> = {
   'nav.stockHistory': 'Historia ya stoo',
   'nav.staff': 'Wafanyakazi',
   'nav.activity': 'Shughuli',
+  'nav.settings': 'Mipangilio',
+  'settings.description': 'Akaunti yako mwenyewe kwenye POS hii.',
 
   'role.OWNER': 'Mmiliki',
   'role.MANAGER': 'Meneja',
@@ -80,7 +83,10 @@ const baseSw: Record<keyof typeof baseEn, string> = {
 
   'login.eyebrow': 'Kuingia kwa wafanyakazi',
   'login.title': 'Karibu tena',
-  'login.subtitle': 'Ingia kwa namba yako ya simu na PIN.',
+  'login.subtitle': 'Gusa jina lako ili kuingia.',
+  'login.hello': 'Habari, {name}',
+  'login.pinSubtitle': 'Weka PIN yako ili kuingia.',
+  'login.notYou': 'Si wewe? Chagua jina lingine',
   'login.footer': 'Umesahau PIN? Wafanyakazi wamuombe Mmiliki.',
   'login.forgotOwner': 'Mmiliki: tumia msimbo wako wa kurejesha',
   'login.pin': 'Weka PIN',
@@ -96,13 +102,18 @@ const baseSw: Record<keyof typeof baseEn, string> = {
   'signup.loading': 'Inafungua akaunti…',
   'signup.pinSix': 'Chagua PIN ya tarakimu 6',
   'lock.title': 'Skrini imefungwa',
-  'lock.hint': '{name}, weka PIN yako ili kuendelea. Skrini hujifunga baada ya dakika {minutes} bila kutumika.',
+  'lock.hint': 'Weka PIN yako ili kuendelea. Skrini hujifunga baada ya dakika {minutes} bila kutumika.',
   'lock.unlock': 'Fungua',
   'lock.unlocking': 'Inafungua…',
   'lock.switchUser': 'Badilisha mtumiaji',
   'lock.now': 'Funga skrini',
-  'pin.title': 'Chagua PIN ya tarakimu 6',
-  'pin.hint': 'Wamiliki na Mameneja sasa wanatumia PIN ya tarakimu 6: ni ngumu zaidi kukisia. Weka PIN yako, kisha chagua mpya.',
+  'pin.title': 'Badilisha PIN yako',
+  'pin.hint': 'Weka PIN unayotumia sasa, kisha chagua mpya ya tarakimu 4 au 6. Unabaki ndani hapa; vifaa vingine vinatoka.',
+  'pin.hintSix': 'Weka PIN unayotumia sasa, kisha chagua mpya ya tarakimu 6: Wamiliki na Mameneja wanatumia tarakimu 6, ngumu zaidi kukisia. Unabaki ndani hapa; vifaa vingine vinatoka.',
+  'pin.newAny': 'PIN mpya',
+  'pin.reminderTitle': 'Chagua PIN ya tarakimu 6',
+  'pin.reminderHint': 'Wamiliki na Mameneja wanatumia PIN ya tarakimu 6: ni ngumu zaidi kukisia. Ibadilishe kwenye Mipangilio.',
+  'pin.reminderAction': 'Badilisha PIN',
   'pin.current': 'PIN yako ya sasa',
   'pin.new': 'PIN mpya ya tarakimu 6',
   'pin.confirm': 'Thibitisha PIN mpya',
@@ -217,5 +228,6 @@ export const sw: Record<MessageKey, string> = {
   ...sales.sw,
   ...printOrders.sw,
   ...staff.sw,
+  ...install.sw,
   ...columns.sw,
 };

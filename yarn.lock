@@ -5021,6 +5021,7 @@ __metadata:
   dependencies:
     "@apollo/client": "npm:^4.3.11"
     "@chakra-ui/react": "npm:^3.38.0"
+    "@emotion/cache": "npm:^11.14.0"
     "@emotion/react": "npm:^11.14.0"
     "@graphql-codegen/cli": "npm:^8.0.0"
     "@graphql-codegen/client-preset": "npm:^7.0.1"

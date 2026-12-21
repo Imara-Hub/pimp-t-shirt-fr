@@ -16,10 +16,9 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react';
-import { ChevronDown, Download, KeyRound, LockKeyhole, LogOut, Menu as MenuIcon } from 'lucide-react';
-import { usePathname } from 'next/navigation';
+import { ChevronDown, Download, KeyRound, LockKeyhole, LogOut, Menu as MenuIcon, Settings, ShieldCheck } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { ChangePinScreen } from '@/features/auth/change-pin-screen';
 import { MeDocument } from '@/features/auth/documents';
 import { LockScreen } from '@/features/auth/lock-screen';
 import { NewRecoveryCodeDialog } from '@/features/auth/new-recovery-code-dialog';
@@ -29,18 +28,22 @@ import type { MeQuery } from '@/gql/graphql';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useIdleLock } from '@/lib/auth/idle-lock';
 import { LOCALES, useLanguage, useT } from '@/lib/i18n/i18n';
-import { useInstallApp } from '@/lib/use-install-prompt';
+import { InstallGuideDialog } from '@/features/install/install-guide-dialog';
+import { useInstallAction } from '@/features/install/use-install-action';
 import { findPage } from '@/lib/navigation';
+import { plusSafe, safe, sidePadding } from '@/lib/safe-area';
 import { formatPhone } from '@/lib/phone';
 import { SHOP_TIME_ZONE } from '@/lib/time';
 import { ColorModeButton } from './color-mode-button';
 import { LanguageSwitch } from './language-switch';
 import { Logo } from './logo';
+import { Reminder } from './reminder';
 import { LowStockBell } from './low-stock-bell';
 import { NavLinks } from './nav-links';
 import { Tip } from './tip';
 
-const SIDEBAR_WIDTH = '64';
+/** 16rem, plus the notch's room when a phone or tablet is turned with it on the left. */
+const SIDEBAR_WIDTH = plusSafe('16rem', 'left');
 
 type Me = MeQuery['me'];
 
@@ -54,10 +57,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { data } = useQuery(MeDocument);
   const [menuOpen, setMenuOpen] = useState(false);
   const [makingCode, setMakingCode] = useState(false);
+  const install = useInstallAction();
   const me = data?.me;
   const isOwner = me?.role === 'OWNER';
   const t = useT();
   const screen = useIdleLock(me !== undefined);
+  const pathname = usePathname();
+  const router = useRouter();
   useStartShift(me?.role);
 
   return (
@@ -69,6 +75,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         insetY="0"
         left="0"
         width={SIDEBAR_WIDTH}
+        paddingTop={safe('top')}
+        paddingBottom={safe('bottom')}
+        paddingLeft={safe('left')}
         background="bg"
         borderRightWidth="1px"
         borderColor="border.muted"
@@ -82,11 +91,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           position="sticky"
           top="0"
           zIndex="sticky"
+          paddingTop={safe('top')}
           background="bg"
           borderBottomWidth="1px"
           borderColor="border.muted"
         >
-          <Flex height="16" alignItems="center" justifyContent="space-between" gap="3" paddingX={{ base: '3', md: '8' }}>
+          <Flex
+            height="16"
+            alignItems="center"
+            justifyContent="space-between"
+            gap="3"
+            {...sidePadding('0.75rem', '2rem')}
+          >
             <HStack gap="2" minWidth="0">
               <Tip label={t('shell.openMenu')}>
                 <IconButton variant="ghost" display={{ base: 'flex', lg: 'none' }} aria-label={t('shell.openMenu')} onClick={() => setMenuOpen(true)}>
@@ -109,6 +125,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <UserMenu
                   me={me}
                   onLock={screen.lock}
+                  onSettings={() => router.push('/settings')}
+                  onInstall={install.install}
                   onRecoveryCode={isOwner ? () => setMakingCode(true) : undefined}
                   onSignOut={signOut}
                 />
@@ -116,15 +134,24 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </Flex>
         </Box>
-        <Container as="main" maxWidth="7xl" paddingX={{ base: '4', md: '8' }} paddingY={{ base: '6', md: '8' }}>
-          {me?.mustChangePin ? (
-            <ChangePinScreen onSignOut={signOut} />
-          ) : (
-            <>
-              {isOwner && !me.hasRecoveryCode && <RecoveryCodeReminder onMake={() => setMakingCode(true)} />}
-              {children}
-            </>
+        <Container
+          as="main"
+          maxWidth="7xl"
+          {...sidePadding('1rem', '2rem')}
+          paddingTop={{ base: '6', md: '8' }}
+          paddingBottom={{ base: plusSafe('1.5rem', 'bottom'), md: plusSafe('2rem', 'bottom') }}
+        >
+          {me?.mustChangePin && pathname !== '/settings' && (
+            <Reminder
+              icon={<ShieldCheck />}
+              title={t('pin.reminderTitle')}
+              hint={t('pin.reminderHint')}
+              actionLabel={t('pin.reminderAction')}
+              onAction={() => router.push('/settings')}
+            />
           )}
+          {isOwner && !me.hasRecoveryCode && <RecoveryCodeReminder onMake={() => setMakingCode(true)} />}
+          {children}
         </Container>
       </Box>
 
@@ -132,7 +159,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Portal>
           <Drawer.Backdrop />
           <Drawer.Positioner>
-            <Drawer.Content maxWidth="72">
+            <Drawer.Content maxWidth="72" paddingTop={safe('top')} paddingBottom={safe('bottom')} paddingLeft={safe('left')}>
               <SidebarContent me={me} onSignOut={signOut} onNavigate={() => setMenuOpen(false)} />
               <Drawer.CloseTrigger asChild>
                 <CloseButton size="sm" />
@@ -143,6 +170,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </Drawer.Root>
 
       {makingCode && <NewRecoveryCodeDialog onClose={() => setMakingCode(false)} />}
+      {install.guide && <InstallGuideDialog how={install.guide} onClose={install.closeGuide} />}
       {me && screen.locked && <LockScreen me={me} onUnlocked={screen.unlock} onSwitchUser={signOut} />}
     </Box>
   );
@@ -236,17 +264,21 @@ function PageTitle() {
 function UserMenu({
   me,
   onLock,
+  onSettings,
+  onInstall,
   onRecoveryCode,
   onSignOut,
 }: {
   me: Me;
   onLock: () => void;
+  onSettings: () => void;
+  /** Not shown once the app runs installed. */
+  onInstall: (() => void) | undefined;
   /** Owners only. */
   onRecoveryCode: (() => void) | undefined;
   onSignOut: () => void;
 }) {
   const t = useT();
-  const install = useInstallApp();
   return (
     <Menu.Root positioning={{ placement: 'bottom-end' }}>
       <Menu.Trigger asChild>
@@ -291,9 +323,11 @@ function UserMenu({
                 <Text fontWeight="semibold" truncate>
                   {me.name}
                 </Text>
-                <Text fontSize="sm" color="fg.muted">
-                  {formatPhone(me.phone)}
-                </Text>
+                {me.phone && (
+                  <Text fontSize="sm" color="fg.muted">
+                    {formatPhone(me.phone)}
+                  </Text>
+                )}
                 <Badge size="sm" variant="subtle" colorPalette="brand" alignSelf="flex-start">
                   {t(`role.${me.role}`)}
                 </Badge>
@@ -302,12 +336,16 @@ function UserMenu({
             <Box display={{ base: 'block', sm: 'none' }} paddingX="2" paddingBottom="2">
               <LanguageSwitch />
             </Box>
-            {install && (
-              <Menu.Item value="install" borderRadius="lg" paddingY="2.5" cursor="pointer" onClick={() => void install()}>
+            {onInstall && (
+              <Menu.Item value="install" borderRadius="lg" paddingY="2.5" cursor="pointer" onClick={onInstall}>
                 <Download size={16} />
                 {t('shell.installApp')}
               </Menu.Item>
             )}
+            <Menu.Item value="settings" borderRadius="lg" paddingY="2.5" cursor="pointer" onClick={onSettings}>
+              <Settings size={16} />
+              {t('nav.settings')}
+            </Menu.Item>
             <Menu.Item value="lock" borderRadius="lg" paddingY="2.5" cursor="pointer" onClick={onLock}>
               <LockKeyhole size={16} />
               {t('lock.now')}

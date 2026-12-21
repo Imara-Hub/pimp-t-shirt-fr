@@ -31,11 +31,8 @@ export function pinMatchesLength(values: { pin: string; pinLength: PinLength }, 
   requirePin(ctx, 'pin', values.pin, values.pinLength);
 }
 
-export const loginSchema = z
-  .object({ phone: phoneSchema, pin: z.string(), pinLength: pinLengthSchema })
-  .superRefine(pinMatchesLength);
-
-export type LoginValues = z.input<typeof loginSchema>;
+/** A PIN with as many digits as picked: to log in, unlock, or give someone a new one. */
+export const pinEntrySchema = z.object({ pin: z.string(), pinLength: pinLengthSchema }).superRefine(pinMatchesLength);
 
 export const signupSchema = z
   .object({ name: nameSchema('Enter your name'), phone: phoneSchema, pin: z.string(), confirmPin: z.string(), pinLength: pinLengthSchema })
@@ -44,12 +41,18 @@ export const signupSchema = z
 
 export type SignupValues = z.input<typeof signupSchema>;
 
-/** Choosing a new 6-digit PIN: the current one (4 or 6 digits, as it is now), the new one twice. */
+/** Choosing a new PIN: the current one (4 or 6 digits, as it is now), the new one (as many digits as picked) twice. */
 export const changePinSchema = z
-  .object({ currentPin: z.string(), currentLength: pinLengthSchema, newPin: z.string(), confirmPin: z.string() })
+  .object({
+    currentPin: z.string(),
+    currentLength: pinLengthSchema,
+    newPin: z.string(),
+    newLength: pinLengthSchema,
+    confirmPin: z.string(),
+  })
   .superRefine((values, ctx) => {
     requirePin(ctx, 'currentPin', values.currentPin, values.currentLength);
-    requirePin(ctx, 'newPin', values.newPin, 6);
+    requirePin(ctx, 'newPin', values.newPin, values.newLength);
   })
   .refine((values) => values.newPin === values.confirmPin, { path: ['confirmPin'], message: 'PINs do not match' });
 

@@ -16,7 +16,7 @@ import { useT } from '@/lib/i18n/i18n';
 import { acceptInviteSchema, type AcceptInviteValues } from '@/lib/validation/staff';
 import { AuthCard, SubmitButton } from './form-parts';
 
-/** A link from the Owner: joining (phone and PIN) or choosing a new PIN, then straight in. */
+/** A link from the Owner: joining (PIN, and a phone if they like; Owners must) or choosing a new PIN, then straight in. */
 export function JoinForm({ token, onSuccess }: { token: string; onSuccess: (session: Session) => void }) {
   const { data, error } = useQuery(JoinInviteDocument, { variables: { token } });
   // Once used, the link is gone: the fresh login must not then show it as "no longer works" while the app opens.
@@ -86,7 +86,14 @@ function AcceptForm({
       <form onSubmit={handleSubmit} noValidate>
         <Stack gap="4">
           <ErrorAlert message={errors.formError} />
-          {joining && <PhoneField value={values.phone ?? ''} onChange={(phone) => set({ phone })} error={errors.fieldErrors.phone} />}
+          {joining && (
+            <PhoneField
+              label={invite.role === 'OWNER' ? undefined : t('join.phoneOptional')}
+              value={values.phone ?? ''}
+              onChange={(phone) => set({ phone })}
+              error={errors.fieldErrors.phone}
+            />
+          )}
           <SimpleGrid columns={{ base: 1, sm: 2 }} gap="4">
             <PinField
               label={t('join.pin')}

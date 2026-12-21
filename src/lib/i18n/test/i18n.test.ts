@@ -11,6 +11,7 @@ import { reports } from '../messages/reports';
 import { sales } from '../messages/sales';
 import { shifts } from '../messages/shifts';
 import { staff } from '../messages/staff';
+import { install } from '../messages/install';
 import { columns } from '../messages/columns';
 import { stock } from '../messages/stock';
 import { sw } from '../sw';
@@ -23,7 +24,7 @@ describe('translate', () => {
   });
 
   it('defines every key once across the area files, so none silently replaces another', () => {
-    const areas = [labels, production, activity, stock, catalogue, dashboard, reports, shifts, sales, printOrders, staff, columns];
+    const areas = [labels, production, activity, stock, catalogue, dashboard, reports, shifts, sales, printOrders, staff, columns, install];
     const defined = Object.keys(baseEn).length + areas.reduce((sum, area) => sum + Object.keys(area.en).length, 0);
     expect(defined).toBe(Object.keys(en).length);
   });

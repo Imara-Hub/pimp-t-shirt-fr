@@ -49,15 +49,30 @@ describe('JoinForm', () => {
     await waitFor(() => expect(onSuccess).toHaveBeenCalledWith({ userId: 'u-2', expiresAt: EXPIRES_AT }));
   });
 
-  it('checks the phone and that both PINs match before sending', async () => {
+  it('checks that both PINs match before sending', async () => {
     renderWithProviders(<JoinForm token="tok-1" onSuccess={vi.fn()} />, [inviteMock('JOIN', 'CASHIER')]);
     await screen.findByText('Welcome, Asha Juma');
     const u = userEvent.setup();
     await typePins(u, '2468', '1357');
     await u.click(screen.getByRole('button', { name: /Join/ }));
 
-    expect(await screen.findByText('Phone number is required')).toBeDefined();
-    expect(screen.getByText('PINs do not match')).toBeDefined();
+    expect(await screen.findByText('PINs do not match')).toBeDefined();
+    expect(screen.queryByText('Phone number is required')).toBeNull();
+  });
+
+  it('lets staff join with no phone number', async () => {
+    const onSuccess = vi.fn();
+    renderWithProviders(<JoinForm token="tok-1" onSuccess={onSuccess} />, [
+      inviteMock('JOIN', 'CASHIER'),
+      acceptMock({ phone: null, pin: '2468' }, accepted),
+    ]);
+    await screen.findByText('Welcome, Asha Juma');
+    expect(screen.getByLabelText('Phone number (optional)')).toBeDefined();
+    const u = userEvent.setup();
+    await typePins(u, '2468');
+    await u.click(screen.getByRole('button', { name: /Join/ }));
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
   });
 
   it('asks a Manager for 6 digits only, and a reset link for no phone', async () => {

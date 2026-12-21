@@ -12,6 +12,16 @@ export const LoginDocument = graphql(`
   }
 `);
 
+/** Public: the names to tap on the login page. */
+export const LoginNamesDocument = graphql(`
+  query LoginNames {
+    loginNames {
+      id
+      name
+    }
+  }
+`);
+
 export const MeDocument = graphql(`
   query Me {
     me {

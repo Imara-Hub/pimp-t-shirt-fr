@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useT } from '@/lib/i18n/i18n';
 import { LanguageSwitch } from './language-switch';
 import { Logo } from './logo';
+import { plusSafe, safePadding } from '@/lib/safe-area';
 
 /**
  * Login and sign-up screens: on large screens a deep blue panel with the logo, the shop's name and what the app is
@@ -50,8 +51,15 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           </Text>
         </Stack>
       </Flex>
-      <Flex position="relative" direction="column" alignItems="center" justifyContent="center" paddingX="6" paddingY="10" background="bg">
-        <Box position="absolute" top="4" right="4">
+      <Flex
+        position="relative"
+        direction="column"
+        alignItems="center"
+        justifyContent="center"
+        {...safePadding('2.5rem', '1.5rem')}
+        background="bg"
+      >
+        <Box position="absolute" top={plusSafe('1rem', 'top')} right={plusSafe('1rem', 'right')}>
           <LanguageSwitch />
         </Box>
         <Box display={{ base: 'block', lg: 'none' }} marginBottom="6">

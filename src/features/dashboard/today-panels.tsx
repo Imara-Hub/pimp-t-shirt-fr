@@ -27,7 +27,7 @@ const LISTED = 5;
 /** A link at the top right of a panel to the page with the whole list. */
 export function ViewAll({ href, children }: { href: AppPath; children: string }) {
   return (
-    <NextLink href={href}>
+    <NextLink href={href} data-tap-target>
       <HStack gap="1" fontSize="sm" fontWeight="semibold" color="brand.fg" whiteSpace="nowrap" _hover={{ textDecoration: 'underline' }}>
         <Text>{children}</Text>
         <ArrowRight size={14} />

@@ -8,19 +8,22 @@ import { NetworkStatus } from '@/components/network-status';
 import { Toaster } from '@/components/toaster';
 import { createApolloClient } from '@/lib/apollo/client';
 import { system } from '@/theme/system';
+import { EmotionRegistry } from './emotion-registry';
 import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
 import { clearSession } from '@/lib/auth/session';
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <ChakraProvider value={system}>
-      <AuthProvider>
-        <GraphQLProvider>{children}</GraphQLProvider>
-      </AuthProvider>
-      <NetworkStatus />
-      <Toaster />
-      <AppUpdater />
-    </ChakraProvider>
+    <EmotionRegistry>
+      <ChakraProvider value={system}>
+        <AuthProvider>
+          <GraphQLProvider>{children}</GraphQLProvider>
+        </AuthProvider>
+        <NetworkStatus />
+        <Toaster />
+        <AppUpdater />
+      </ChakraProvider>
+    </EmotionRegistry>
   );
 }
 

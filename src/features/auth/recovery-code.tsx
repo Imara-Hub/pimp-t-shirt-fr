@@ -1,10 +1,11 @@
 'use client';
 
-import { Alert, Box, Button, HStack, Stack, Text } from '@chakra-ui/react';
+import { Box, Button, HStack, Stack, Text } from '@chakra-ui/react';
 import { KeyRound } from 'lucide-react';
 import { useState } from 'react';
 import { CopyButton } from '@/components/copy-button';
 import { LabeledSwitch } from '@/components/labeled-switch';
+import { Reminder } from '@/components/reminder';
 import { useT } from '@/lib/i18n/i18n';
 
 /**
@@ -47,17 +48,12 @@ export function RecoveryCodeNotice({ code, doneLabel, onDone }: { code: string; 
 export function RecoveryCodeReminder({ onMake }: { onMake: () => void }) {
   const t = useT();
   return (
-    <Alert.Root status="warning" marginBottom="6" borderRadius="xl" alignItems="center">
-      <Alert.Indicator>
-        <KeyRound />
-      </Alert.Indicator>
-      <Alert.Content>
-        <Alert.Title>{t('recovery.reminderTitle')}</Alert.Title>
-        <Alert.Description>{t('recovery.reminderHint')}</Alert.Description>
-      </Alert.Content>
-      <Button size="sm" variant="outline" flexShrink={0} onClick={onMake}>
-        {t('recovery.make')}
-      </Button>
-    </Alert.Root>
+    <Reminder
+      icon={<KeyRound />}
+      title={t('recovery.reminderTitle')}
+      hint={t('recovery.reminderHint')}
+      actionLabel={t('recovery.make')}
+      onAction={onMake}
+    />
   );
 }

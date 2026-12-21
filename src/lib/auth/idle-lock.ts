@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 /** After this long with nobody touching the app, the screen locks until the person enters their PIN again. */
-export const LOCK_AFTER_MS = 5 * 60_000;
+export const LOCK_AFTER_MS = 10 * 60_000;
 
 /** How often the app checks whether it has been left alone too long. */
 const CHECK_EVERY_MS = 5_000;

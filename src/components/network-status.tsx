@@ -4,6 +4,7 @@ import { HStack, Text } from '@chakra-ui/react';
 import { WifiOff } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import { useT } from '@/lib/i18n/i18n';
+import { plusSafe } from '@/lib/safe-area';
 
 function subscribe(listener: () => void) {
   window.addEventListener('online', listener);
@@ -24,7 +25,7 @@ export function NetworkStatus() {
       role="status"
       data-testid="offline-banner"
       position="fixed"
-      top="3"
+      top={plusSafe('0.75rem', 'top')}
       left="50%"
       transform="translateX(-50%)"
       zIndex="toast"

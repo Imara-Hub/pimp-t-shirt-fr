@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loginSchema, phoneSchema, signupSchema } from '../auth';
+import { phoneSchema, pinEntrySchema, signupSchema } from '../auth';
 
 describe('phoneSchema (same rules as the backend)', () => {
   it.each(['0712345678', '712345678', '255712345678', '+255 712-345 678', '+255 0712 345 678'])(
@@ -18,8 +18,8 @@ describe('phoneSchema (same rules as the backend)', () => {
   });
 });
 
-describe('loginSchema', () => {
-  const login = (pin: string, pinLength: 4 | 6) => loginSchema.safeParse({ phone: '0712345678', pin, pinLength });
+describe('pinEntrySchema', () => {
+  const login = (pin: string, pinLength: 4 | 6) => pinEntrySchema.safeParse({ pin, pinLength });
 
   it('needs exactly the chosen number of digits', () => {
     expect(login('1234', 4).success).toBe(true);
@@ -33,7 +33,7 @@ describe('loginSchema', () => {
   });
 
   it('only allows 4 or 6 digit PINs', () => {
-    expect(loginSchema.safeParse({ phone: '0712345678', pin: '12345', pinLength: 5 }).success).toBe(false);
+    expect(pinEntrySchema.safeParse({ pin: '12345', pinLength: 5 }).success).toBe(false);
   });
 });
 
