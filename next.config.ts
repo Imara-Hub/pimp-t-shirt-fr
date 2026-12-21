@@ -4,10 +4,11 @@ import type { NextConfig } from 'next';
  * Where the backend runs. The browser calls /graphql on this app, and Next forwards it there.
  * Read when the app is built: set API_URL for `yarn build`, not only for `yarn start`.
  */
-const apiUrl = process.env.API_URL ?? 'http://localhost:4000';
+// `||`, not `??`: an empty value (e.g. `API_URL=` copied from .env.example) means "not set".
+const apiUrl = process.env.API_URL || 'http://localhost:4000';
 
 /** Names this build, so the service worker of a new build replaces the old one (see AppUpdater). */
-const buildId = process.env.BUILD_ID ?? new Date().toISOString();
+const buildId = process.env.BUILD_ID || new Date().toISOString();
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,

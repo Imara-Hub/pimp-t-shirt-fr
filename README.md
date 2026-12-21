@@ -12,7 +12,9 @@ yarn vitest run   # tests
 yarn typecheck
 ```
 
-Set `API_URL` to the backend's address when building for production (`API_URL=https://… yarn build`).
+Nothing needs setting to run locally. `.env.example` lists the settings the app reads; copy it to `.env.local` and fill
+in only what you need (empty means the default). Set `API_URL` to the backend's address when building for production
+(`API_URL=https://… yarn build`), or in Vercel's Environment Variables.
 
 ## Installing the app on each device
 
