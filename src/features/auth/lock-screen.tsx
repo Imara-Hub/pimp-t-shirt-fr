@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/auth/auth-context';
 import { LOCK_AFTER_MS } from '@/lib/auth/idle-lock';
 import { readGraphQLError } from '@/lib/graphql/errors';
 import { LOCALES, useLanguage, useT } from '@/lib/i18n/i18n';
+import { plusSafe, safePadding } from '@/lib/safe-area';
 import { SHOP_TIME_ZONE } from '@/lib/time';
 import { pinEntrySchema, type PinLength } from '@/lib/validation/auth';
 import { LoginDocument } from './documents';
@@ -112,11 +113,11 @@ export function LockScreen({ me, onUnlocked, onSwitchUser }: { me: Me; onUnlocke
           <Dialog.Content
             css={SCENE}
             boxShadow="none"
-            padding={{ base: '4', sm: '6' }}
+            {...safePadding('1.5rem', '1rem')}
             overflowY="auto"
             data-testid="lock-screen"
           >
-            <Box position="absolute" top={{ base: '4', sm: '6' }} left={{ base: '4', sm: '6' }}>
+            <Box position="absolute" top={plusSafe('1rem', 'top')} left={plusSafe('1rem', 'left')}>
               <Logo size="10" />
             </Box>
             {/* Auto margins centre it, and still let a short screen scroll to the top instead of cutting it off. */}

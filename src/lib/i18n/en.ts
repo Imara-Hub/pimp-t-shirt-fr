@@ -2,6 +2,7 @@ import { activity } from './messages/activity';
 import { catalogue } from './messages/catalogue';
 import { columns } from './messages/columns';
 import { dashboard } from './messages/dashboard';
+import { install } from './messages/install';
 import { labels } from './messages/labels';
 import { printOrders } from './messages/print-orders';
 import { production } from './messages/production';
@@ -230,6 +231,7 @@ export const en = {
   ...sales.en,
   ...printOrders.en,
   ...staff.en,
+  ...install.en,
   ...columns.en,
 };
 

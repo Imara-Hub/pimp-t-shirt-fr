@@ -30,7 +30,7 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-/** Opens the browser's install dialog; null when the browser has not offered to install (or it is installed). */
+/** Opens the browser's install dialog; null when the browser has not offered one (Safari never does). */
 export function useInstallApp(): (() => Promise<void>) | null {
   const current = useSyncExternalStore(subscribe, () => offer, () => null);
   if (!current) return null;
@@ -41,4 +41,23 @@ export function useInstallApp(): (() => Promise<void>) | null {
     offer = null;
     changed();
   };
+}
+
+/** Running as an installed app (its own window), not in a browser tab. */
+const INSTALLED_QUERY = '(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui), (display-mode: window-controls-overlay)';
+
+function subscribeDisplayMode(listener: () => void) {
+  const query = window.matchMedia(INSTALLED_QUERY);
+  query.addEventListener('change', listener);
+  return () => query.removeEventListener('change', listener);
+}
+
+function isInstalled(): boolean {
+  // iPhone and iPad Home Screen apps also say so here.
+  const iosHomeScreen = (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return iosHomeScreen || window.matchMedia(INSTALLED_QUERY).matches;
+}
+
+export function useInstalled(): boolean {
+  return useSyncExternalStore(subscribeDisplayMode, isInstalled, () => false);
 }

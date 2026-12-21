@@ -12,7 +12,8 @@ import { LockScreen } from '../lock-screen';
 // next/image needs the build's image sizes, which tests do not have.
 vi.mock('@/components/logo', () => ({ Logo: () => null }));
 
-const EXPIRES_AT = '2026-12-20T09:00:00.000Z';
+/** Always in the future: a login that has already expired is not kept. */
+const EXPIRES_AT = new Date(Date.now() + 8 * 60 * 60_000).toISOString();
 const WRONG = 'Wrong PIN. After 5 wrong PINs in a row the account is locked: 15 minutes, then 1 hour, then 24 hours.';
 
 const me = (role: MeQuery['me']['role']): MeQuery['me'] => ({

@@ -2,6 +2,7 @@
 
 import { CloseButton, Dialog, Portal, Stack, Text } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
+import { safe, safePadding } from '@/lib/safe-area';
 import { InsideDialog } from './select';
 
 /** The frame every dialog shares: centred, rounded, scrolls when tall, with a close button. Always open while shown. */
@@ -17,8 +18,12 @@ export function DialogShell({ onClose, children }: { onClose: () => void; childr
     >
       <Portal>
         <Dialog.Backdrop />
-        <Dialog.Positioner padding="4">
-          <Dialog.Content borderRadius="2xl" maxHeight="calc(100dvh - 2rem)" overflowY="auto">
+        <Dialog.Positioner {...safePadding('1rem', '1rem')}>
+          <Dialog.Content
+            borderRadius="2xl"
+            maxHeight={`calc(100dvh - 2rem - ${safe('top')} - ${safe('bottom')})`}
+            overflowY="auto"
+          >
             <InsideDialog.Provider value>{children}</InsideDialog.Provider>
             <Dialog.CloseTrigger asChild>
               <CloseButton size="sm" />

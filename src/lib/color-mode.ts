@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { COLOR_MODE_KEY } from './color-mode-key';
+import { THEME_COLOR } from './theme-color';
 
 export type ColorMode = 'light' | 'dark';
 
@@ -25,6 +26,8 @@ export function setColorMode(mode: ColorMode): void {
   root.classList.toggle('dark', mode === 'dark');
   root.style.colorScheme = mode;
   document.cookie = `${COLOR_MODE_KEY}=${mode}; path=/; max-age=${KEEP_SECONDS}; samesite=lax`;
+  // The status bar and an installed app's title bar follow at once.
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[mode]);
   listeners.forEach((listener) => listener());
 }
 

@@ -3,7 +3,29 @@ import { createSystem, defaultConfig, defineConfig } from '@chakra-ui/react';
 /** Brand colours: blue for buttons, focus rings and the logo, on white, or on near-black in dark mode. */
 const config = defineConfig({
   globalCss: {
-    html: { colorPalette: 'brand' },
+    // Phones keep the text size the app sets when turned sideways.
+    html: { colorPalette: 'brand', textSizeAdjust: '100%' },
+    // Installed, a swipe at the till must not bounce the page or pull it to reload (losing a sale being built).
+    'html, body': { '@media (display-mode: standalone)': { overscrollBehaviorY: 'none' } },
+    // iPhones zoom into any box typed in under 16px; touch screens get 16px (the PIN boxes are already larger).
+    // !important because Chakra's component styles sit in a later layer than these.
+    'input:not([data-scope="pin-input"]), select, textarea': { '@media (pointer: coarse)': { fontSize: '16px !important' } },
+    // A fingertip needs 44×44 (WCAG 2.5.5); a mouse keeps the compact sizes. !important for the same reason as above.
+    [[
+      'button',
+      // Links drawn as buttons, such as New order.
+      'a.chakra-button',
+      '[role="button"]',
+      '[role="radio"]',
+      '[role="combobox"]',
+      '[role="menuitem"]',
+      ...['text', 'search', 'tel', 'number', 'email', 'password', 'date'].map((type) => `input[type="${type}"]`),
+      'input:not([type])',
+    ].join(', ')]: { '@media (pointer: coarse)': { minHeight: '44px !important', minWidth: '44px !important' } },
+    // Links tapped on their own (menu, call a number, "View all"): as tall as a button, still looking like links.
+    'nav a, a[href^="tel:"], a[data-tap-target]': {
+      '@media (pointer: coarse)': { display: 'inline-flex', alignItems: 'center', minHeight: '44px' },
+    },
   },
   theme: {
     tokens: {

@@ -9,7 +9,8 @@ import { meMock } from '@/test/mocks';
 import { ChangePinCard } from '../change-pin-card';
 import { ChangeMyPinDocument } from '../documents';
 
-const EXPIRES_AT = '2026-12-20T09:00:00.000Z';
+/** Always in the future: a login that has already expired is not kept. */
+const EXPIRES_AT = new Date(Date.now() + 8 * 60 * 60_000).toISOString();
 
 function changeMock(currentPin: string, result: MockLink.MockedResponse['result'], newPin = '135790'): MockLink.MockedResponse {
   return { request: { query: ChangeMyPinDocument, variables: { input: { currentPin, newPin } } }, result };
