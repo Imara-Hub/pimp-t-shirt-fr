@@ -7,7 +7,7 @@ describe('groupStock', () => {
     const blackM = variant();
     const blackL = variant({ id: 'v-2', size: 'L', sku: 'RN1-BLACK-L' });
     const whiteS = variant({ id: 'v-3', colour: 'White', size: 'S', sku: 'RN1-WHITE-S' });
-    const polo = variant({ id: 'v-4', sku: 'PL1-BLACK-M', product: { id: 'p-2', name: 'Polo', code: 'PL1' } });
+    const polo = variant({ id: 'v-4', sku: 'PL1-BLACK-M', product: { id: 'p-2', name: 'Polo', code: 'PL1', price: 20_000 } });
 
     const groups = groupStock([blackM, blackL, whiteS, polo]);
 

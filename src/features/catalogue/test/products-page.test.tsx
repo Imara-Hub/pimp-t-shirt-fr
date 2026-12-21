@@ -2,6 +2,7 @@ import type { MockLink } from '@apollo/client/testing';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { choose } from '@/test/choose';
 import { renderWithProviders } from '@/test/render';
 import { CreateProductDocument, ProductsDocument, UpdateProductDocument } from '../documents';
 import { ProductsPage } from '../products-page';
@@ -25,19 +26,21 @@ function productsMock(variables = ACTIVE, products: unknown[] = [SHIRT]): MockLi
 }
 
 describe('ProductsPage', () => {
-  it('lists products with code, type, price and cost', async () => {
+  it('lists products in a table: code, type, price, cost, profit and low-stock level', async () => {
     renderWithProviders(<ProductsPage />, [productsMock()]);
     const row = await screen.findByTestId('product-row');
-    expect(within(row).getByText('RN1')).toBeDefined();
-    expect(within(row).getByText('TZS 15,000')).toBeDefined();
-    expect(within(row).getByText('Cost TZS 8,000')).toBeDefined();
-    expect(within(row).getByText(/Round neck · Low stock at 10/)).toBeDefined();
+    const cells = within(row).getAllByRole('cell').map((cell) => cell.textContent);
+    expect(cells.slice(0, 8)).toEqual(['Classic round neck', 'RN1', 'Round neck', 'TZS 15,000', 'TZS 8,000', 'TZS 7,000', '10', 'Active']);
+    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
+      'Name', 'Code', 'Type', 'Price', 'Cost', 'Profit', 'Low at', 'Status', '',
+    ]);
   });
 
-  it('hides the cost line when the server hides the cost', async () => {
+  it('leaves cost and profit empty when the server hides the cost', async () => {
     renderWithProviders(<ProductsPage />, [productsMock(ACTIVE, [{ ...SHIRT, cost: null }])]);
     const row = await screen.findByTestId('product-row');
-    expect(within(row).queryByText(/^Cost/)).toBeNull();
+    const cells = within(row).getAllByRole('cell').map((cell) => cell.textContent);
+    expect(cells.slice(3, 6)).toEqual(['TZS 15,000', '', '']);
   });
 
   it('adds a product, reading "15,000" as 15000', async () => {
@@ -56,7 +59,7 @@ describe('ProductsPage', () => {
     await u.click(await screen.findByRole('button', { name: 'Add product' }));
     const dialog = await screen.findByRole('dialog');
     await u.type(within(dialog).getByLabelText('Name'), 'Polo');
-    await u.selectOptions(within(dialog).getByLabelText('Type'), 'POLO');
+    await choose(u, 'Type', 'Polo', dialog);
     const price = within(dialog).getByLabelText('Selling price');
     await u.type(price, '25000');
     expect((price as HTMLInputElement).value).toBe('25,000');

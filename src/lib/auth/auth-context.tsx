@@ -1,13 +1,15 @@
 'use client';
 
 import { createContext, use, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import { clearSession, getSession, msUntilExpiry, saveSession, subscribe, type Session } from './session';
+import { startActive } from './idle-lock';
+import { clearSession, endSession, getSession, msUntilExpiry, saveSession, subscribe, type Session } from './session';
 
 interface AuthValue {
   session: Session | null;
   /** False until the stored session has been read (it only exists in the browser). */
   ready: boolean;
   signIn: (session: Session) => void;
+  /** Logs out on the server (every device) and here. */
   signOut: () => void;
 }
 
@@ -17,6 +19,12 @@ const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 const AuthContext = createContext<AuthValue | null>(null);
 
 const noSession = () => null;
+const logOut = () => void endSession();
+/** A login starts a fresh stretch of use, so the screen does not lock at once after a long break. */
+const logIn = (session: Session) => {
+  startActive();
+  saveSession(session);
+};
 const noSubscription = () => () => {};
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -37,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [session]);
 
-  const value = useMemo(() => ({ session, ready, signIn: saveSession, signOut: clearSession }), [session, ready]);
+  const value = useMemo(() => ({ session, ready, signIn: logIn, signOut: logOut }), [session, ready]);
   return <AuthContext value={value}>{children}</AuthContext>;
 }
 

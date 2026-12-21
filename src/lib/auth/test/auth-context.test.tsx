@@ -5,12 +5,12 @@ import { saveSession } from '../session';
 
 function ShowSession() {
   const { session, ready } = useAuth();
-  return <p>{ready ? (session?.token ?? 'signed out') : 'loading'}</p>;
+  return <p>{ready ? (session?.userId ?? 'signed out') : 'loading'}</p>;
 }
 
 describe('AuthProvider', () => {
   it('reads the stored session', () => {
-    saveSession({ token: 'abc', expiresAt: new Date(Date.now() + 60_000).toISOString() });
+    saveSession({ userId: 'abc', expiresAt: new Date(Date.now() + 60_000).toISOString() });
     render(<AuthProvider><ShowSession /></AuthProvider>);
     expect(screen.getByText('abc')).toBeDefined();
   });
@@ -18,7 +18,7 @@ describe('AuthProvider', () => {
   it('signs out when the token expires', () => {
     vi.useFakeTimers();
     try {
-      saveSession({ token: 'abc', expiresAt: new Date(Date.now() + 60_000).toISOString() });
+      saveSession({ userId: 'abc', expiresAt: new Date(Date.now() + 60_000).toISOString() });
       render(<AuthProvider><ShowSession /></AuthProvider>);
       act(() => vi.advanceTimersByTime(60_000));
       expect(screen.getByText('signed out')).toBeDefined();
@@ -30,7 +30,7 @@ describe('AuthProvider', () => {
   it('does not sign out early when the expiry is beyond the timer limit', () => {
     vi.useFakeTimers();
     try {
-      saveSession({ token: 'abc', expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() });
+      saveSession({ userId: 'abc', expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() });
       render(<AuthProvider><ShowSession /></AuthProvider>);
       act(() => vi.advanceTimersByTime(2 ** 31));
       expect(screen.getByText('abc')).toBeDefined();
@@ -40,7 +40,7 @@ describe('AuthProvider', () => {
   });
 
   it('signs out at once if the stored session has already expired', () => {
-    saveSession({ token: 'abc', expiresAt: new Date(Date.now() - 1_000).toISOString() });
+    saveSession({ userId: 'abc', expiresAt: new Date(Date.now() - 1_000).toISOString() });
     vi.useFakeTimers();
     try {
       render(<AuthProvider><ShowSession /></AuthProvider>);
@@ -53,7 +53,7 @@ describe('AuthProvider', () => {
   });
 
   it('follows a logout in another tab', () => {
-    saveSession({ token: 'abc', expiresAt: new Date(Date.now() + 60_000).toISOString() });
+    saveSession({ userId: 'abc', expiresAt: new Date(Date.now() + 60_000).toISOString() });
     render(<AuthProvider><ShowSession /></AuthProvider>);
     act(() => {
       window.localStorage.clear();

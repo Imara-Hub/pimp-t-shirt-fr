@@ -18,7 +18,7 @@ function renderGate(when: 'signed-in' | 'signed-out') {
   );
 }
 
-const signIn = () => saveSession({ token: 'abc', expiresAt: new Date(Date.now() + 60_000).toISOString() });
+const signIn = () => saveSession({ userId: 'abc', expiresAt: new Date(Date.now() + 60_000).toISOString() });
 
 describe('AuthGate', () => {
   beforeEach(() => replace.mockClear());

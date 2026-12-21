@@ -9,36 +9,27 @@ import {
   IconButton,
   Input,
   InputGroup,
-  NativeSelect,
   PinInput,
   Text,
   type InputProps,
 } from '@chakra-ui/react';
-import { Eye, EyeOff, UserRound } from 'lucide-react';
+import { useMessage, useT } from '@/lib/i18n/i18n';
+import { Eye, EyeOff, LockKeyhole, Phone, UserRound, type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { formatAmount, moneyDigits } from '@/lib/money';
+import { groupPhone, phoneDigits } from '@/lib/phone';
 import { PIN_LENGTHS, type PinLength } from '@/lib/validation/auth';
-
-/** One look for every box: white, a clear border, rounded corners, and a soft blue ring while typing. */
-const BOX_STYLE = {
-  background: 'bg',
-  borderWidth: '1.5px',
-  borderColor: 'border',
-  borderRadius: 'xl',
-  _hover: { borderColor: 'border.emphasized' },
-  _focusVisible: {
-    borderColor: 'brand.solid',
-    outline: 'none',
-    boxShadow: '0 0 0 3px var(--chakra-colors-brand-muted)',
-  },
-} as const;
+import { AppSelect, type Choice } from '../select';
+import { BOX_STYLE } from './box-style';
+import { Tip } from '@/components/tip';
 
 const INPUT_PROPS = { size: 'xl', variant: 'outline', ...BOX_STYLE } satisfies InputProps;
 
-/** A fixed start such as +255 or TZS, inside the box and set off by a thin line. */
-function Prefix({ children }: { children: string }) {
+/** A fixed start such as +255 or TZS, after an optional icon, inside the box and set off by a thin line. */
+function Prefix({ children, icon: Icon }: { children: string; icon?: LucideIcon }) {
   return (
     <HStack gap="3" height="6" fontWeight="semibold" color="fg.muted">
+      {Icon && <Icon size={18} aria-hidden />}
       <Text>{children}</Text>
       <Box width="1px" height="full" background="border" />
     </HStack>
@@ -53,12 +44,13 @@ interface FieldProps {
 }
 
 function FieldShell({ label, error, helper, children }: { label: string; error?: string | undefined; helper?: string; children: ReactNode }) {
+  const translated = useMessage();
   return (
     <Field.Root invalid={Boolean(error)}>
       <Field.Label fontWeight="semibold">{label}</Field.Label>
       {children}
       {helper && !error && <Field.HelperText>{helper}</Field.HelperText>}
-      <Field.ErrorText>{error}</Field.ErrorText>
+      <Field.ErrorText>{error && translated(error)}</Field.ErrorText>
     </Field.Root>
   );
 }
@@ -96,25 +88,28 @@ export function TextField({ label, value, onChange, error, placeholder, name }: 
 
 /** Tanzanian phone number, typed after a fixed +255. */
 export function PhoneField({
+  label,
   value,
   onChange,
   error,
   autoComplete = 'username',
-}: Omit<FieldProps, 'label'> & { autoComplete?: 'username' | 'off' }) {
+}: Omit<FieldProps, 'label'> & { label?: string; autoComplete?: 'username' | 'off' }) {
+  const t = useT();
   return (
-    <FieldShell label="Phone number" error={error}>
-      <InputGroup startElement={<Prefix>+255</Prefix>} startElementProps={{ paddingStart: '4' }}>
+    <FieldShell label={label ?? t('field.phone')} error={error}>
+      <InputGroup startElement={<Prefix icon={Phone}>+255</Prefix>} startElementProps={{ paddingStart: '4' }}>
         <Input
           {...INPUT_PROPS}
-          // `ps`, not paddingStart: it replaces the padding InputGroup sets, making room for the prefix.
-          ps="20"
+          // `ps`, not paddingStart: it replaces the padding InputGroup sets, making room for the icon and prefix.
+          ps="28"
           name="phone"
           type="tel"
           inputMode="tel"
           autoComplete={autoComplete}
           placeholder="712 345 678"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
+          // Shown grouped as typed; `value` holds the digits only, so pasting 0712… or +255… works too.
+          value={groupPhone(phoneDigits(value))}
+          onChange={(event) => onChange(phoneDigits(event.target.value))}
         />
       </InputGroup>
     </FieldShell>
@@ -140,6 +135,15 @@ export function MoneyField({ label, value, onChange, error, helper }: FieldProps
   );
 }
 
+/** A day from a calendar picker; `value` is yyyy-mm-dd. */
+export function DateField({ label, value, onChange, error, min, max }: FieldProps & { min?: string; max?: string }) {
+  return (
+    <FieldShell label={label} error={error}>
+      <Input {...INPUT_PROPS} type="date" min={min} max={max} value={value} onChange={(event) => onChange(event.target.value)} />
+    </FieldShell>
+  );
+}
+
 /** A whole number such as a stock level; `value` holds the digits only. */
 export function CountField({ label, value, onChange, error, helper }: FieldProps & { helper?: string }) {
   return (
@@ -161,33 +165,23 @@ export function SelectField<V extends string>({
   onChange,
   error,
   options,
+  searchable = false,
 }: {
   label: string;
   value: V;
   onChange: (value: V) => void;
   error?: string | undefined;
-  options: readonly { value: V; label: string }[];
+  options: readonly Choice<V>[];
+  /** Always show the search box in the open list. */
+  searchable?: boolean;
 }) {
+  const translated = useMessage();
+  // The dropdown names itself with its own label, so the field adds only the error under it.
   return (
-    <FieldShell label={label} error={error}>
-      <NativeSelect.Root size="xl" variant="outline">
-        <NativeSelect.Field
-          {...BOX_STYLE}
-          value={value}
-          onChange={(event) => {
-            const picked = options.find((option) => option.value === event.target.value);
-            if (picked) onChange(picked.value);
-          }}
-        >
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </NativeSelect.Field>
-        <NativeSelect.Indicator />
-      </NativeSelect.Root>
-    </FieldShell>
+    <Field.Root invalid={Boolean(error)}>
+      <AppSelect label={label} value={value} options={options} onChange={onChange} size="lg" invalid={Boolean(error)} searchable={searchable} />
+      <Field.ErrorText>{error && translated(error)}</Field.ErrorText>
+    </Field.Root>
   );
 }
 
@@ -201,7 +195,8 @@ export function SegmentedControl<V extends string | number>({
   /** Names the group for screen readers. */
   label: string;
   value: V;
-  options: readonly { value: V; label: string }[];
+  /** `title` is shown on hover, e.g. the full name behind a short label. */
+  options: readonly { value: V; label: string; title?: string }[];
   onChange: (value: V) => void;
 }) {
   return (
@@ -221,6 +216,7 @@ export function SegmentedControl<V extends string | number>({
             boxShadow={selected ? 'xs' : 'none'}
             color={selected ? 'brand.fg' : 'fg.muted'}
             fontWeight={selected ? 'bold' : 'medium'}
+            title={option.title}
             onClick={() => onChange(option.value)}
           >
             {option.label}
@@ -231,11 +227,11 @@ export function SegmentedControl<V extends string | number>({
   );
 }
 
-const PIN_LENGTH_OPTIONS = PIN_LENGTHS.map((length) => ({ value: length, label: `${length} digits` }));
-
 /** The 4 / 6 digits switch that sits beside a PIN label. */
 export function PinLengthToggle({ value, onChange }: { value: PinLength; onChange: (length: PinLength) => void }) {
-  return <SegmentedControl label="PIN length" value={value} options={PIN_LENGTH_OPTIONS} onChange={onChange} />;
+  const t = useT();
+  const options = PIN_LENGTHS.map((length) => ({ value: length, label: t('field.digits', { count: length }) }));
+  return <SegmentedControl label={t('field.pinLength')} value={value} options={options} onChange={onChange} />;
 }
 
 /** One white box per PIN digit, masked like a password, with its own eye button to show it. */
@@ -248,23 +244,28 @@ export function PinField({
   action,
 }: FieldProps & { length: PinLength; /** Shown beside the label, before the eye button. */ action?: ReactNode }) {
   const [shown, setShown] = useState(false);
+  const t = useT();
+  const translated = useMessage();
   return (
     <Field.Root invalid={Boolean(error)} gap="2">
       <Flex width="full" alignItems="center" gap="2">
         <Field.Label fontWeight="semibold" marginEnd="auto">
+          <LockKeyhole size={15} aria-hidden />
           {label}
         </Field.Label>
         {action}
-        <IconButton
-          variant="ghost"
-          size="xs"
-          borderRadius="full"
-          color="fg.muted"
-          onClick={() => setShown((current) => !current)}
-          aria-label={shown ? `Hide ${label}` : `Show ${label}`}
-        >
-          {shown ? <EyeOff /> : <Eye />}
-        </IconButton>
+        <Tip label={t(shown ? 'field.hide' : 'field.show', { label })}>
+          <IconButton
+            variant="ghost"
+            size="xs"
+            borderRadius="full"
+            color="fg.muted"
+            onClick={() => setShown((current) => !current)}
+            aria-label={t(shown ? 'field.hide' : 'field.show', { label })}
+          >
+            {shown ? <EyeOff /> : <Eye />}
+          </IconButton>
+        </Tip>
       </Flex>
       <PinInput.Root
         key={length}
@@ -282,7 +283,7 @@ export function PinField({
             <PinInput.Input
               key={index}
               index={index}
-              aria-label={`${label} digit ${index + 1}`}
+              aria-label={t('field.digit', { label, index: index + 1 })}
               // Start from zero width and share the row: an empty input otherwise asks for ~20 characters.
               flex="1"
               width="0"
@@ -295,7 +296,7 @@ export function PinField({
           ))}
         </PinInput.Control>
       </PinInput.Root>
-      <Field.ErrorText>{error}</Field.ErrorText>
+      <Field.ErrorText>{error && translated(error)}</Field.ErrorText>
     </Field.Root>
   );
 }

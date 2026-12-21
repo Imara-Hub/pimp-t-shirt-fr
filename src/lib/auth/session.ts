@@ -1,11 +1,16 @@
-/** What the app keeps after login. The token is sent as `Authorization: Bearer <token>`. */
+/**
+ * What the app remembers about a login: who and until when. The login itself is an HttpOnly cookie the browser sends
+ * with every request; no script, this app's included, can read it, so nothing secret is stored here.
+ */
 export interface Session {
-  token: string;
+  userId: string;
   /** ISO date-time from the backend; the session ends then. */
   expiresAt: string;
 }
 
-const STORAGE_KEY = 'pmt.session';
+const STORAGE_KEY = 'pmt.signedIn';
+/** Where older versions kept the login token itself; removed on first read. */
+const OLD_STORAGE_KEY = 'pmt.session';
 const listeners = new Set<() => void>();
 let cachedRaw: string | null = null;
 /** Used when the browser blocks storage (site data blocked): the session then lasts until the tab closes. */
@@ -16,8 +21,8 @@ function isSession(value: unknown): value is Session {
   return (
     typeof value === 'object' &&
     value !== null &&
-    'token' in value &&
-    typeof value.token === 'string' &&
+    'userId' in value &&
+    typeof value.userId === 'string' &&
     'expiresAt' in value &&
     typeof value.expiresAt === 'string'
   );
@@ -35,6 +40,7 @@ function parse(raw: string | null): Session | null {
 
 function readRaw(): string | null {
   try {
+    window.localStorage.removeItem(OLD_STORAGE_KEY);
     return window.localStorage.getItem(STORAGE_KEY);
   } catch {
     return memoryRaw;
@@ -95,4 +101,21 @@ export function saveSession(session: Session): void {
 export function clearSession(): void {
   writeRaw(null);
   notify();
+}
+
+/**
+ * Logs out: the server ends the login on every device and clears its cookie, and the app forgets it. The app forgets
+ * it even when the server cannot be reached; the cookie then simply runs out with the login.
+ */
+export async function endSession(send: typeof fetch = fetch): Promise<void> {
+  try {
+    await send('/graphql', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ query: 'mutation Logout { logout }' }),
+    });
+  } catch {
+    // Offline: forgotten here all the same.
+  }
+  clearSession();
 }
