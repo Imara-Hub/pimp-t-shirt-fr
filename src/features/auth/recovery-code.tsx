@@ -1,8 +1,9 @@
 'use client';
 
 import { Box, Button, HStack, Stack, Text } from '@chakra-ui/react';
-import { Check, Copy, KeyRound } from 'lucide-react';
+import { KeyRound } from 'lucide-react';
 import { useState } from 'react';
+import { CopyButton } from '@/components/copy-button';
 import { LabeledSwitch } from '@/components/labeled-switch';
 import { Reminder } from '@/components/reminder';
 import { useT } from '@/lib/i18n/i18n';
@@ -13,17 +14,7 @@ import { useT } from '@/lib/i18n/i18n';
  */
 export function RecoveryCodeNotice({ code, doneLabel, onDone }: { code: string; doneLabel: string; onDone: () => void }) {
   const [kept, setKept] = useState(false);
-  const [copied, setCopied] = useState(false);
   const t = useT();
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-    } catch {
-      // No clipboard (e.g. plain http): the code is on screen to write down.
-    }
-  }
 
   return (
     <Stack gap="5" data-testid="recovery-code">
@@ -40,10 +31,7 @@ export function RecoveryCodeNotice({ code, doneLabel, onDone }: { code: string; 
         <Box as="output" fontFamily="mono" fontSize={{ base: 'xl', sm: '2xl' }} fontWeight="bold" letterSpacing="0.08em">
           {code}
         </Box>
-        <Button variant="ghost" size="sm" onClick={copy} aria-label={t('recovery.copy')}>
-          {copied ? <Check /> : <Copy />}
-          {copied ? t('recovery.copied') : t('recovery.copy')}
-        </Button>
+        <CopyButton text={code} label={t('recovery.copy')} copiedLabel={t('recovery.copied')} />
       </HStack>
       <Text fontSize="sm" color="fg.muted">
         {t('recovery.once')}

@@ -63,6 +63,13 @@ type Documents = {
     "\n  mutation CloseShift($id: ID!, $input: CloseShiftInput!) {\n    closeShift(id: $id, input: $input) {\n      ...ShiftFields\n    }\n  }\n": typeof types.CloseShiftDocument,
     "\n  fragment StaffFields on User {\n    id\n    name\n    phone\n    role\n    active\n    salesThisMonth {\n      count\n      total\n    }\n  }\n": typeof types.StaffFieldsFragmentDoc,
     "\n  query Staff {\n    users {\n      ...StaffFields\n    }\n  }\n": typeof types.StaffDocument,
+    "\n  fragment InviteFields on Invite {\n    id\n    kind\n    name\n    role\n    expiresAt\n  }\n": typeof types.InviteFieldsFragmentDoc,
+    "\n  query Invites {\n    invites {\n      ...InviteFields\n    }\n  }\n": typeof types.InvitesDocument,
+    "\n  mutation InviteStaff($input: InviteStaffInput!) {\n    inviteStaff(input: $input) {\n      token\n      invite {\n        ...InviteFields\n      }\n    }\n  }\n": typeof types.InviteStaffDocument,
+    "\n  mutation PinResetLink($userId: ID!) {\n    pinResetLink(userId: $userId) {\n      token\n      invite {\n        ...InviteFields\n      }\n    }\n  }\n": typeof types.PinResetLinkDocument,
+    "\n  mutation CancelInvite($id: ID!) {\n    cancelInvite(id: $id) {\n      id\n    }\n  }\n": typeof types.CancelInviteDocument,
+    "\n  query JoinInvite($token: String!) {\n    invite(token: $token) {\n      kind\n      name\n      role\n    }\n  }\n": typeof types.JoinInviteDocument,
+    "\n  mutation AcceptInvite($input: AcceptInviteInput!) {\n    acceptInvite(input: $input) {\n      expiresAt\n      user {\n        id\n      }\n    }\n  }\n": typeof types.AcceptInviteDocument,
     "\n  mutation CreateStaff($input: CreateUserInput!) {\n    createUser(input: $input) {\n      ...StaffFields\n    }\n  }\n": typeof types.CreateStaffDocument,
     "\n  mutation UpdateStaff($id: ID!, $input: UpdateUserInput!) {\n    updateUser(id: $id, input: $input) {\n      ...StaffFields\n    }\n  }\n": typeof types.UpdateStaffDocument,
     "\n  mutation DeactivateStaff($id: ID!) {\n    deactivateUser(id: $id) {\n      id\n      active\n    }\n  }\n": typeof types.DeactivateStaffDocument,
@@ -123,6 +130,13 @@ const documents: Documents = {
     "\n  mutation CloseShift($id: ID!, $input: CloseShiftInput!) {\n    closeShift(id: $id, input: $input) {\n      ...ShiftFields\n    }\n  }\n": types.CloseShiftDocument,
     "\n  fragment StaffFields on User {\n    id\n    name\n    phone\n    role\n    active\n    salesThisMonth {\n      count\n      total\n    }\n  }\n": types.StaffFieldsFragmentDoc,
     "\n  query Staff {\n    users {\n      ...StaffFields\n    }\n  }\n": types.StaffDocument,
+    "\n  fragment InviteFields on Invite {\n    id\n    kind\n    name\n    role\n    expiresAt\n  }\n": types.InviteFieldsFragmentDoc,
+    "\n  query Invites {\n    invites {\n      ...InviteFields\n    }\n  }\n": types.InvitesDocument,
+    "\n  mutation InviteStaff($input: InviteStaffInput!) {\n    inviteStaff(input: $input) {\n      token\n      invite {\n        ...InviteFields\n      }\n    }\n  }\n": types.InviteStaffDocument,
+    "\n  mutation PinResetLink($userId: ID!) {\n    pinResetLink(userId: $userId) {\n      token\n      invite {\n        ...InviteFields\n      }\n    }\n  }\n": types.PinResetLinkDocument,
+    "\n  mutation CancelInvite($id: ID!) {\n    cancelInvite(id: $id) {\n      id\n    }\n  }\n": types.CancelInviteDocument,
+    "\n  query JoinInvite($token: String!) {\n    invite(token: $token) {\n      kind\n      name\n      role\n    }\n  }\n": types.JoinInviteDocument,
+    "\n  mutation AcceptInvite($input: AcceptInviteInput!) {\n    acceptInvite(input: $input) {\n      expiresAt\n      user {\n        id\n      }\n    }\n  }\n": types.AcceptInviteDocument,
     "\n  mutation CreateStaff($input: CreateUserInput!) {\n    createUser(input: $input) {\n      ...StaffFields\n    }\n  }\n": types.CreateStaffDocument,
     "\n  mutation UpdateStaff($id: ID!, $input: UpdateUserInput!) {\n    updateUser(id: $id, input: $input) {\n      ...StaffFields\n    }\n  }\n": types.UpdateStaffDocument,
     "\n  mutation DeactivateStaff($id: ID!) {\n    deactivateUser(id: $id) {\n      id\n      active\n    }\n  }\n": types.DeactivateStaffDocument,
@@ -344,6 +358,34 @@ export function graphql(source: "\n  fragment StaffFields on User {\n    id\n   
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query Staff {\n    users {\n      ...StaffFields\n    }\n  }\n"): (typeof documents)["\n  query Staff {\n    users {\n      ...StaffFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment InviteFields on Invite {\n    id\n    kind\n    name\n    role\n    expiresAt\n  }\n"): (typeof documents)["\n  fragment InviteFields on Invite {\n    id\n    kind\n    name\n    role\n    expiresAt\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Invites {\n    invites {\n      ...InviteFields\n    }\n  }\n"): (typeof documents)["\n  query Invites {\n    invites {\n      ...InviteFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation InviteStaff($input: InviteStaffInput!) {\n    inviteStaff(input: $input) {\n      token\n      invite {\n        ...InviteFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation InviteStaff($input: InviteStaffInput!) {\n    inviteStaff(input: $input) {\n      token\n      invite {\n        ...InviteFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation PinResetLink($userId: ID!) {\n    pinResetLink(userId: $userId) {\n      token\n      invite {\n        ...InviteFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation PinResetLink($userId: ID!) {\n    pinResetLink(userId: $userId) {\n      token\n      invite {\n        ...InviteFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CancelInvite($id: ID!) {\n    cancelInvite(id: $id) {\n      id\n    }\n  }\n"): (typeof documents)["\n  mutation CancelInvite($id: ID!) {\n    cancelInvite(id: $id) {\n      id\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query JoinInvite($token: String!) {\n    invite(token: $token) {\n      kind\n      name\n      role\n    }\n  }\n"): (typeof documents)["\n  query JoinInvite($token: String!) {\n    invite(token: $token) {\n      kind\n      name\n      role\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AcceptInvite($input: AcceptInviteInput!) {\n    acceptInvite(input: $input) {\n      expiresAt\n      user {\n        id\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation AcceptInvite($input: AcceptInviteInput!) {\n    acceptInvite(input: $input) {\n      expiresAt\n      user {\n        id\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

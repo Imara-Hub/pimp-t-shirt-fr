@@ -13,7 +13,7 @@ interface AuthCardProps {
   wide?: boolean;
   /** A quiet note under the form. */
   footer?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 /** The heading, the form and an optional note, straight on the white half of the screen. */
@@ -47,7 +47,7 @@ export function SubmitButton({
 }: {
   loading: boolean;
   loadingText: string;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <Button type="submit" size="xl" width="full" marginTop="2" fontWeight="semibold" loading={loading} loadingText={loadingText}>

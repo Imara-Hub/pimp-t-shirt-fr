@@ -32,10 +32,19 @@ const ownerNeedsPhone = {
  */
 export const staffDetailsSchema = z.object(staffDetails).refine(ownerHasPhone, ownerNeedsPhone);
 
-export type StaffDetailsValues = z.input<typeof staffDetailsSchema>;
+/** A join link: the Owner names the person and their role; they choose their own PIN. */
+export const inviteStaffSchema = z.object({ name: staffDetails.name, role: staffDetails.role });
 
 /** A new team member: their details and the PIN the Owner gives them. */
 export const newStaffSchema = z
   .object({ ...staffDetails, pin: z.string(), pinLength: pinLengthSchema })
   .superRefine(pinMatchesLength)
   .refine(ownerHasPhone, ownerNeedsPhone);
+
+/** Using a link: a phone (optional, joining only) and the PIN twice. Owners and Managers get 6 digits only. */
+export const acceptInviteSchema = z
+  .object({ phone: optionalPhoneSchema.optional(), pin: z.string(), confirmPin: z.string(), pinLength: pinLengthSchema })
+  .superRefine(pinMatchesLength)
+  .refine((values) => values.pin === values.confirmPin, { path: ['confirmPin'], message: 'PINs do not match' });
+
+export type AcceptInviteValues = z.input<typeof acceptInviteSchema>;
