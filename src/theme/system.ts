@@ -4,7 +4,8 @@ import { createSystem, defaultConfig, defineConfig } from '@chakra-ui/react';
 const config = defineConfig({
   globalCss: {
     // Phones keep the text size the app sets when turned sideways.
-    html: { colorPalette: 'brand', textSizeAdjust: '100%' },
+    // Keyboard focus scrolls clear of the sticky top bar (4rem, plus the notch's room above it).
+    html: { colorPalette: 'brand', textSizeAdjust: '100%', scrollPaddingTop: 'calc(4rem + env(safe-area-inset-top, 0px))' },
     // Installed, a swipe at the till must not bounce the page or pull it to reload (losing a sale being built).
     'html, body': { '@media (display-mode: standalone)': { overscrollBehaviorY: 'none' } },
     // iPhones zoom into any box typed in under 16px; touch screens get 16px (the PIN boxes are already larger).
