@@ -277,6 +277,7 @@ export type PrintStage =
   | 'WAITING';
 
 export type ProductType =
+  | 'OVERSIZED'
   | 'POLO'
   | 'ROUND_NECK'
   | 'V_NECK';
@@ -385,6 +386,14 @@ export type StockMovementFilter = {
 export type StockReason =
   /** Corrected after a count, up or down. */
   | 'ADJUST'
+  /** Held for an online order; still on the shelf. */
+  | 'ONLINE_HOLD'
+  /** An online order's hold was freed (expired, cancelled, or turned into a sale). */
+  | 'ONLINE_RELEASE'
+  /** Shirts from a returned online order put back on the shelf. */
+  | 'ONLINE_RETURN'
+  /** An online order shipped or was picked up. */
+  | 'ONLINE_SALE'
   /** A delivery arrived. */
   | 'RECEIVE'
   /** A hold was freed. */

@@ -2,7 +2,7 @@ import { defineMessages } from './define';
 
 export const stock = defineMessages(
   {
-    'stock.description': 'Shirts available to sell, by colour and size. Held shirts are kept for print orders.',
+    'stock.description': 'Shirts available to sell, by colour and size. Held shirts are kept for print orders and online orders.',
     'stock.receive': 'Receive stock',
     'stock.receiveShort': 'Receive',
     'stock.receiveProduct': 'Receive {name}',
@@ -56,14 +56,14 @@ export const stock = defineMessages(
     'stockTiles.onShelf': 'On the shelf',
     'stockTiles.onShelfHint': 'Shirts counted in the shop',
     'stockTiles.held': 'Held for orders',
-    'stockTiles.heldHint': 'Kept back for print orders',
+    'stockTiles.heldHint': 'Kept back for print orders and online orders',
     'stockTiles.low': 'Running low',
     'stockTiles.lowHint': 'Sizes at their low level',
     'stockTiles.out': 'Sold out',
     'stockTiles.outHint': 'Sizes with none left to sell',
   },
   {
-    'stock.description': 'Fulana zilizopo za kuuza, kwa rangi na saizi. Zilizoshikiliwa zimewekwa kwa oda za uchapishaji.',
+    'stock.description': 'Fulana zilizopo za kuuza, kwa rangi na saizi. Zilizoshikiliwa zimewekwa kwa oda za uchapishaji na oda za mtandaoni.',
     'stock.receive': 'Pokea mzigo',
     'stock.receiveShort': 'Pokea',
     'stock.receiveProduct': 'Pokea {name}',
@@ -117,7 +117,7 @@ export const stock = defineMessages(
     'stockTiles.onShelf': 'Rafuni',
     'stockTiles.onShelfHint': 'Fulana zilizopo dukani',
     'stockTiles.held': 'Zimeshikiliwa',
-    'stockTiles.heldHint': 'Zimetunzwa kwa oda za uchapishaji',
+    'stockTiles.heldHint': 'Zimetunzwa kwa oda za uchapishaji na za mtandaoni',
     'stockTiles.low': 'Zinakaribia kuisha',
     'stockTiles.lowHint': 'Saizi zilizofika kiwango cha chini',
     'stockTiles.out': 'Zimeisha',

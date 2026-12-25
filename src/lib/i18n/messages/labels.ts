@@ -61,10 +61,15 @@ export const labels = defineMessages(
     'reason.RESERVE': 'Held for an order',
     'reason.RELEASE': 'Hold freed',
     'reason.RETURN': 'Returned',
+    'reason.ONLINE_HOLD': 'Held for an online order',
+    'reason.ONLINE_RELEASE': 'Online hold freed',
+    'reason.ONLINE_SALE': 'Sold online',
+    'reason.ONLINE_RETURN': 'Returned online',
 
     'productType.ROUND_NECK': 'Round neck',
     'productType.POLO': 'Polo',
     'productType.V_NECK': 'V-neck',
+    'productType.OVERSIZED': 'Oversized',
 
     'position.FRONT': 'Front',
     'position.BACK': 'Back',
@@ -218,10 +223,15 @@ export const labels = defineMessages(
     'reason.RESERVE': 'Imeshikiliwa kwa oda',
     'reason.RELEASE': 'Imeachiliwa',
     'reason.RETURN': 'Imerudishwa',
+    'reason.ONLINE_HOLD': 'Imeshikiliwa kwa oda ya mtandaoni',
+    'reason.ONLINE_RELEASE': 'Oda ya mtandaoni imeachiliwa',
+    'reason.ONLINE_SALE': 'Imeuzwa mtandaoni',
+    'reason.ONLINE_RETURN': 'Imerudishwa kutoka mtandaoni',
 
     'productType.ROUND_NECK': 'Shingo ya duara',
     'productType.POLO': 'Polo',
     'productType.V_NECK': 'Shingo ya V',
+    'productType.OVERSIZED': 'Fulana pana (oversized)',
 
     'position.FRONT': 'Mbele',
     'position.BACK': 'Nyuma',

@@ -3,7 +3,7 @@ import { nameSchema } from './name';
 import { wholeNumber } from './number';
 import type { ProductType, Size } from '@/gql/graphql';
 
-export const PRODUCT_TYPES = ['ROUND_NECK', 'POLO', 'V_NECK'] as const satisfies readonly ProductType[];
+export const PRODUCT_TYPES = ['ROUND_NECK', 'POLO', 'V_NECK', 'OVERSIZED'] as const satisfies readonly ProductType[];
 
 /** Shirt sizes, smallest first. */
 export const SIZES = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'] as const satisfies readonly Size[];
