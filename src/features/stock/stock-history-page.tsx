@@ -18,7 +18,19 @@ import { productOptions } from '@/lib/validation/catalogue';
 import { StockMovementsDocument } from './documents';
 import { variantLabel } from './stock';
 
-const REASONS = ['RECEIVE', 'SALE', 'ADJUST', 'SPOILAGE', 'RESERVE', 'RELEASE', 'RETURN'] as const satisfies readonly StockReason[];
+const REASONS = [
+  'RECEIVE',
+  'SALE',
+  'ADJUST',
+  'SPOILAGE',
+  'RESERVE',
+  'RELEASE',
+  'RETURN',
+  'ONLINE_HOLD',
+  'ONLINE_RELEASE',
+  'ONLINE_SALE',
+  'ONLINE_RETURN',
+] as const satisfies readonly StockReason[];
 
 type Movement = StockMovementsQuery['stockMovements']['items'][number];
 
@@ -82,7 +94,7 @@ export function StockHistoryPage() {
 }
 
 /** Holds move the reserved count; everything else moves what is on the shelf. */
-const MOVES_RESERVED: ReadonlySet<StockReason> = new Set(['RESERVE', 'RELEASE']);
+const MOVES_RESERVED: ReadonlySet<StockReason> = new Set(['RESERVE', 'RELEASE', 'ONLINE_HOLD', 'ONLINE_RELEASE']);
 
 function MovementRow({ movement }: { movement: Movement }) {
   const up = movement.quantity > 0;

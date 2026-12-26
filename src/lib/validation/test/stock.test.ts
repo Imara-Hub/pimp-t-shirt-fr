@@ -1,26 +1,49 @@
 import { describe, expect, it } from 'vitest';
-import { adjustSchema, emptyQuantities, receiveSchema } from '../stock';
+import { adjustSchema, checkDelivery, emptyQuantities, type DeliveryRow } from '../stock';
 
-const delivery = (quantities: Partial<ReturnType<typeof emptyQuantities>>, extra = {}) =>
-  receiveSchema.safeParse({ productId: 'p-1', colour: ' Navy blue ', quantities: { ...emptyQuantities(), ...quantities }, note: '', ...extra });
+const row = (colour: string, quantities: Partial<ReturnType<typeof emptyQuantities>>, hex = '#C62828'): DeliveryRow => ({
+  colour,
+  hex,
+  quantities: { ...emptyQuantities(), ...quantities },
+});
+const KNOWN = new Set(['BLACK']);
 
-describe('receiveSchema', () => {
-  it('sends only the sizes that arrived, smallest first, and no empty note', () => {
-    expect(delivery({ XL: '5', M: '20', L: '0' }).data).toEqual({
-      productId: 'p-1',
-      colour: 'Navy blue',
-      quantities: [
-        { size: 'M', quantity: 20 },
-        { size: 'XL', quantity: 5 },
+describe('checkDelivery', () => {
+  it('sends every colour with a count, its sizes smallest first; blank rows are skipped', () => {
+    const result = checkDelivery(
+      [row('Black', { XL: '5', M: '20', L: '0' }), row('White', {}), row(' Red ', { S: '3' })],
+      '  ',
+      KNOWN,
+    );
+    expect(result).toEqual({
+      ok: true,
+      colours: [
+        // A colour the product has: no swatch sent. A new one: its swatch.
+        { colour: 'Black', hex: null, quantities: [{ size: 'M', quantity: 20 }, { size: 'XL', quantity: 5 }] },
+        { colour: 'Red', hex: '#C62828', quantities: [{ size: 'S', quantity: 3 }] },
       ],
       note: null,
+      shirts: 28,
     });
   });
 
-  it('asks for at least one size, a colour, and at most 10,000 per size', () => {
-    expect(delivery({}).error?.issues[0]?.message).toBe('Enter how many arrived for at least one size');
-    expect(delivery({ M: '1' }, { colour: '  ' }).error?.issues[0]?.message).toBe('Enter the colour');
-    expect(delivery({ M: '10001' }).error?.issues[0]?.message).toBe('At most 10,000 at a time');
+  it('asks for at least one size, a colour for a row with counts, each colour once, and at most 10,000', () => {
+    expect(checkDelivery([row('Black', {})], '', KNOWN)).toMatchObject({
+      ok: false,
+      form: 'Enter how many arrived for at least one size',
+    });
+    expect(checkDelivery([row('  ', { M: '1' })], '', KNOWN)).toMatchObject({
+      ok: false,
+      rows: { 0: { colour: 'Enter the colour' } },
+    });
+    expect(checkDelivery([row('Navy blue', { M: '1' }), row('NAVY-BLUE', { L: '1' })], '', KNOWN)).toMatchObject({
+      ok: false,
+      rows: { 1: { colour: 'List each colour only once' } },
+    });
+    expect(checkDelivery([row('Black', { M: '10001' })], '', KNOWN)).toMatchObject({
+      ok: false,
+      rows: { 0: { quantities: 'At most 10,000 at a time' } },
+    });
   });
 });
 

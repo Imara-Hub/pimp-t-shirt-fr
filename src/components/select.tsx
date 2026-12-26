@@ -1,6 +1,6 @@
 'use client';
 
-import { Box, createListCollection, Input, Portal, Select, Stack, Text, VisuallyHidden } from '@chakra-ui/react';
+import { Box, createListCollection, HStack, Input, Portal, Select, Stack, Text, VisuallyHidden } from '@chakra-ui/react';
 import { Search } from 'lucide-react';
 import { createContext, useContext, useMemo, useState, type KeyboardEvent } from 'react';
 import { useT } from '@/lib/i18n/i18n';
@@ -23,6 +23,24 @@ export interface Choice<V extends string> {
   label: string;
   /** A second, smaller line under the label in the open list (the closed box shows the label only); searched too. */
   description?: string;
+  /** A colour (#RRGGBB) shown as a dot before the label, in the list and in the closed box. */
+  swatch?: string | null;
+}
+
+function Swatch({ hex }: { hex: string | null }) {
+  return (
+    <Box
+      aria-hidden
+      flexShrink={0}
+      width="3.5"
+      height="3.5"
+      borderRadius="full"
+      borderWidth="1px"
+      borderStyle={hex ? 'solid' : 'dashed'}
+      borderColor="border.emphasized"
+      background={hex ?? 'transparent'}
+    />
+  );
 }
 
 /**
@@ -43,6 +61,7 @@ export function AppSelect<V extends string>({
   invalid = false,
   disabled = false,
   searchable: alwaysSearchable = false,
+  placeholder,
 }: {
   label: string;
   hideLabel?: boolean;
@@ -55,6 +74,8 @@ export function AppSelect<V extends string>({
   disabled?: boolean;
   /** Always show the search box, for lists that grow (e.g. the shirts on sale). */
   searchable?: boolean;
+  /** Shown in the closed box while `value` is none of the choices. */
+  placeholder?: string;
 }) {
   const insideDialog = useContext(InsideDialog);
   const t = useT();
@@ -67,6 +88,7 @@ export function AppSelect<V extends string>({
     const shown = words ? options.filter((option) => option.value === value || matching(option)) : options;
     return createListCollection({ items: shown.map((option) => ({ ...option })) });
   }, [options, words, value]);
+  const chosen = options.find((option) => option.value === value);
   const nothingMatches = words !== '' && !options.some(matching);
   // Letters go to the search box, not to the list's jump-to-a-choice typing.
   const keepTyping = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -89,7 +111,8 @@ export function AppSelect<V extends string>({
       width={width}
       invalid={invalid}
       disabled={disabled}
-      positioning={{ sameWidth: true, gutter: 6, strategy: insideDialog ? 'fixed' : 'absolute' }}
+      // At least as wide as the box, and never so narrow that a choice wraps onto two lines.
+      positioning={{ sameWidth: false, gutter: 6, strategy: insideDialog ? 'fixed' : 'absolute' }}
       onOpenChange={(details) => {
         if (!details.open) setQuery('');
       }}
@@ -97,8 +120,22 @@ export function AppSelect<V extends string>({
       <Select.HiddenSelect />
       {hideLabel ? <VisuallyHidden>{heading}</VisuallyHidden> : heading}
       <Select.Control>
-        <Select.Trigger {...BOX_STYLE} cursor="pointer" minHeight={size === 'lg' ? '12' : undefined} _open={OPEN_STYLE}>
-          <Select.ValueText fontWeight="medium" />
+        {/* The arrow sits over the box's end: keep the text clear of it, cut short with "…" when long. */}
+        <Select.Trigger
+          {...BOX_STYLE}
+          cursor="pointer"
+          minHeight={size === 'lg' ? '12' : undefined}
+          paddingEnd="10"
+          _open={OPEN_STYLE}
+        >
+          {chosen?.swatch !== undefined ? (
+            <HStack gap="2" minWidth="0" flex="1">
+              <Swatch hex={chosen.swatch} />
+              <Select.ValueText fontWeight="medium" placeholder={placeholder} maxWidth="full" minWidth="0" truncate />
+            </HStack>
+          ) : (
+            <Select.ValueText fontWeight="medium" placeholder={placeholder} maxWidth="full" minWidth="0" truncate />
+          )}
         </Select.Trigger>
         <Select.IndicatorGroup>
           <Select.Indicator color="fg.muted" />
@@ -106,7 +143,10 @@ export function AppSelect<V extends string>({
       </Select.Control>
       <Portal disabled={insideDialog}>
         <Select.Positioner>
-          <Select.Content borderRadius="lg" padding="1.5" boxShadow="lg" borderWidth="1px" borderColor="border.muted" maxHeight="72">
+          <Select.Content
+            minWidth="max(var(--reference-width), 15rem)"
+            maxWidth="calc(100vw - 2rem)"
+            borderRadius="lg" padding="1.5" boxShadow="lg" borderWidth="1px" borderColor="border.muted" maxHeight="72">
             {searchable && (
               <Box position="relative" marginBottom="1.5" flexShrink={0}>
                 <Box position="absolute" insetStart="2.5" top="50%" transform="translateY(-50%)" color="fg.muted" pointerEvents="none">
@@ -134,7 +174,12 @@ export function AppSelect<V extends string>({
                 _highlighted={{ background: 'brand.subtle' }}
                 _checked={{ fontWeight: 'semibold', color: 'brand.fg' }}
               >
-                {item.description ? (
+                {item.swatch !== undefined ? (
+                  <HStack gap="2" minWidth="0">
+                    <Swatch hex={item.swatch} />
+                    <Select.ItemText>{item.label}</Select.ItemText>
+                  </HStack>
+                ) : item.description ? (
                   <Stack gap="0" minWidth="0">
                     <Select.ItemText>{item.label}</Select.ItemText>
                     <Text fontSize="xs" color="fg.muted" fontWeight="normal">

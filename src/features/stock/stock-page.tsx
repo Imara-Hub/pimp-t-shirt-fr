@@ -2,7 +2,7 @@
 
 import { useQuery } from '@apollo/client/react';
 import { Box, Button, Card, Flex, HStack, Skeleton, Stack, Table, Text } from '@chakra-ui/react';
-import { PackagePlus, PackageX, Printer, TriangleAlert, Warehouse } from 'lucide-react';
+import { FileSpreadsheet, PackagePlus, PackageX, Printer, TriangleAlert, Warehouse } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyNotice } from '@/components/empty-notice';
 import { ErrorAlert } from '@/components/error-alert';
@@ -20,9 +20,12 @@ import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { SIZES } from '@/lib/validation/catalogue';
 import { StockDocument } from './documents';
 import { AdjustStockDialog, ReceiveStockDialog } from './stock-dialogs';
+import { ImportStockDialog } from './import-stock-dialog';
+import { ColourDot } from '@/features/catalogue/colours-field';
+import { colourHex } from '@/lib/colours';
 import { groupStock, stockLevel, type ProductStock, type Variant } from './stock';
 
-type OpenDialog = { kind: 'receive'; productId?: string } | { kind: 'adjust'; variantId: string } | null;
+type OpenDialog = { kind: 'import' } | { kind: 'receive'; productId?: string } | { kind: 'adjust'; variantId: string } | null;
 
 const LEVEL_STYLE = {
   out: { background: 'red.subtle', color: 'red.fg' },
@@ -56,10 +59,16 @@ export function StockPage() {
         description={t('stock.description')}
         action={
           canChange && (
-            <Button onClick={() => setDialog({ kind: 'receive' })} fontWeight="bold">
-              <PackagePlus />
-              {t('stock.receive')}
-            </Button>
+            <HStack gap="2" flexWrap="wrap">
+              <Button variant="outline" onClick={() => setDialog({ kind: 'import' })}>
+                <FileSpreadsheet />
+                {t('import.button')}
+              </Button>
+              <Button onClick={() => setDialog({ kind: 'receive' })} fontWeight="bold">
+                <PackagePlus />
+                {t('stock.receive')}
+              </Button>
+            </HStack>
           )
         }
       />
@@ -92,72 +101,92 @@ export function StockPage() {
           />
         </Card.Root>
       ) : (
-        <Stack gap="5">
-          {groups.map((group) => (
-            <ProductGrid
-              key={group.product.id}
-              group={group}
-              onReceive={canChange ? () => setDialog({ kind: 'receive', productId: group.product.id }) : undefined}
-              onAdjust={canChange ? (variant) => setDialog({ kind: 'adjust', variantId: variant.id }) : undefined}
-            />
-          ))}
-        </Stack>
+        <StockTable
+          groups={groups}
+          onReceive={canChange ? (productId) => setDialog({ kind: 'receive', productId }) : undefined}
+          onAdjust={canChange ? (variant) => setDialog({ kind: 'adjust', variantId: variant.id }) : undefined}
+        />
       )}
 
       {dialog?.kind === 'receive' && (
         <ReceiveStockDialog {...(dialog.productId ? { productId: dialog.productId } : {})} onClose={() => setDialog(null)} />
       )}
+      {dialog?.kind === 'import' && <ImportStockDialog onClose={() => setDialog(null)} />}
       {adjusting && <AdjustStockDialog variant={adjusting} onClose={() => setDialog(null)} />}
     </>
   );
 }
 
-interface ProductGridProps {
-  group: ProductStock;
+interface StockTableProps {
+  groups: readonly ProductStock[];
   /** Missing for roles that cannot change stock. */
-  onReceive: (() => void) | undefined;
+  onReceive: ((productId: string) => void) | undefined;
   onAdjust: ((variant: Variant) => void) | undefined;
 }
 
-/** One product: a row per colour, a column per size. */
-function ProductGrid({ group, onReceive, onAdjust }: ProductGridProps) {
+/**
+ * Every t-shirt in one table: a row per colour, a column per size, the colour's total at the end. Each t-shirt's
+ * name (and its Receive button) is shown once beside its colours, with a stronger line between t-shirts.
+ */
+function StockTable({ groups, onReceive, onAdjust }: StockTableProps) {
   const t = useT();
+  const sizeColumn = { textAlign: 'center', minWidth: { base: '10', md: '14' }, paddingX: '1' } as const;
   return (
-    <Card.Root borderRadius="xl" borderColor="border.muted" boxShadow="xs" data-testid="stock-product">
-      <Card.Header flexDirection="row" alignItems="center" justifyContent="space-between" gap="3" paddingBottom="2">
-        <HStack gap="2" minWidth="0">
-          <Text fontWeight="bold" truncate>
-            {group.product.name}
-          </Text>
-          <Text fontSize="sm" color="fg.muted">
-            {group.product.code}
-          </Text>
-        </HStack>
-        {onReceive && (
-          <Button size="xs" variant="outline" onClick={onReceive} aria-label={t('stock.receiveProduct', { name: group.product.name })}>
-            <PackagePlus />
-            {t('stock.receiveShort')}
-          </Button>
-        )}
-      </Card.Header>
-      <Card.Body paddingTop="0" paddingX={{ base: '2', md: '4' }}>
-        <Table.ScrollArea>
-          <Table.Root size="sm" variant="line">
-            <Table.Header>
-              <Table.Row>
-                <Table.ColumnHeader paddingLeft="2">{t('stock.colour')}</Table.ColumnHeader>
-                {SIZES.map((size) => (
-                  <Table.ColumnHeader key={size} textAlign="center" minWidth={{ base: '9', md: '12' }} paddingX="1">
-                    {size}
-                  </Table.ColumnHeader>
-                ))}
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {group.colours.map((row) => (
+    <Card.Root borderRadius="xl" borderColor="border.muted" boxShadow="xs" overflow="hidden">
+      <Table.ScrollArea>
+        <Table.Root size="sm" variant="line">
+          <Table.Header>
+            <Table.Row background="bg.muted">
+              <Table.ColumnHeader paddingLeft="4" minWidth={{ base: '28', md: '40' }}>
+                {t('stock.tshirt')}
+              </Table.ColumnHeader>
+              <Table.ColumnHeader minWidth={{ base: '24', md: '28' }}>{t('stock.colour')}</Table.ColumnHeader>
+              {SIZES.map((size) => (
+                <Table.ColumnHeader key={size} {...sizeColumn}>
+                  {size}
+                </Table.ColumnHeader>
+              ))}
+              <Table.ColumnHeader {...sizeColumn} paddingRight="4">
+                {t('stock.total')}
+              </Table.ColumnHeader>
+            </Table.Row>
+          </Table.Header>
+          {groups.map((group) => (
+            // One body per t-shirt, so its rows stay together and a thicker line sets it apart.
+            <Table.Body key={group.product.id} data-testid="stock-product" borderTopWidth="2px" borderColor="border">
+              {group.colours.map((row, index) => (
                 <Table.Row key={row.colour}>
-                  <Table.Cell fontWeight="medium" paddingLeft="2">
-                    {row.colour}
+                  {index === 0 && (
+                    <Table.Cell rowSpan={group.colours.length} verticalAlign="top" paddingLeft="4" paddingY="3">
+                      <Stack gap="1" alignItems="start">
+                        <Text fontWeight="bold" lineHeight="short">
+                          {group.product.name}
+                        </Text>
+                        <Text fontSize="xs" color="fg.muted">
+                          {group.product.code}
+                        </Text>
+                        {onReceive && (
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            marginTop="1"
+                            onClick={() => onReceive(group.product.id)}
+                            aria-label={t('stock.receiveProduct', { name: group.product.name })}
+                          >
+                            <PackagePlus />
+                            {t('stock.receiveShort')}
+                          </Button>
+                        )}
+                      </Stack>
+                    </Table.Cell>
+                  )}
+                  <Table.Cell>
+                    <HStack gap="2">
+                      <ColourDot hex={colourHex(row.colour)} size="3" />
+                      <Text fontWeight="medium" whiteSpace="nowrap">
+                        {row.colour}
+                      </Text>
+                    </HStack>
                   </Table.Cell>
                   {SIZES.map((size) => {
                     const variant = row.sizes[size];
@@ -167,12 +196,15 @@ function ProductGrid({ group, onReceive, onAdjust }: ProductGridProps) {
                       </Table.Cell>
                     );
                   })}
+                  <Table.Cell textAlign="center" paddingRight="4" fontWeight="bold" color="fg.muted">
+                    {formatAmount(Object.values(row.sizes).reduce((sum, variant) => sum + (variant?.available ?? 0), 0))}
+                  </Table.Cell>
                 </Table.Row>
               ))}
             </Table.Body>
-          </Table.Root>
-        </Table.ScrollArea>
-      </Card.Body>
+          ))}
+        </Table.Root>
+      </Table.ScrollArea>
     </Card.Root>
   );
 }

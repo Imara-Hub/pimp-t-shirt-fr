@@ -6,9 +6,19 @@ import { safe, safePadding } from '@/lib/safe-area';
 import { InsideDialog } from './select';
 
 /** The frame every dialog shares: centred, rounded, scrolls when tall, with a close button. Always open while shown. */
-export function DialogShell({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+export function DialogShell({
+  onClose,
+  children,
+  size = 'md',
+}: {
+  onClose: () => void;
+  children: ReactNode;
+  /** `lg` for a form with a table, e.g. a delivery of several colours. */
+  size?: 'md' | 'lg' | 'xl';
+}) {
   return (
     <Dialog.Root
+      size={size}
       open
       onOpenChange={(details) => {
         if (!details.open) onClose();

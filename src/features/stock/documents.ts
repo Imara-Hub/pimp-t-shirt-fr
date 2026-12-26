@@ -57,9 +57,9 @@ export const StockMovementsDocument = graphql(`
   }
 `);
 
-export const ReceiveStockDocument = graphql(`
-  mutation ReceiveStock($input: ReceiveStockInput!) {
-    receiveStock(input: $input) {
+export const ReceiveDeliveryDocument = graphql(`
+  mutation ReceiveDelivery($input: ReceiveDeliveryInput!) {
+    receiveDelivery(input: $input) {
       ...VariantFields
     }
   }
@@ -68,6 +68,14 @@ export const ReceiveStockDocument = graphql(`
 export const AdjustStockDocument = graphql(`
   mutation AdjustStock($input: AdjustStockInput!) {
     adjustStock(input: $input) {
+      ...VariantFields
+    }
+  }
+`);
+
+export const ReceiveDeliveriesDocument = graphql(`
+  mutation ReceiveDeliveries($input: ReceiveDeliveriesInput!) {
+    receiveDeliveries(input: $input) {
       ...VariantFields
     }
   }

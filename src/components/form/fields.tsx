@@ -15,7 +15,7 @@ import {
 } from '@chakra-ui/react';
 import { useMessage, useT } from '@/lib/i18n/i18n';
 import { Eye, EyeOff, LockKeyhole, Phone, UserRound, type LucideIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { formatAmount, moneyDigits } from '@/lib/money';
 import { groupPhone, phoneDigits } from '@/lib/phone';
 import { PIN_LENGTHS, type PinLength } from '@/lib/validation/auth';
@@ -145,11 +145,35 @@ export function DateField({ label, value, onChange, error, min, max }: FieldProp
 }
 
 /** A whole number such as a stock level; `value` holds the digits only. */
-export function CountField({ label, value, onChange, error, helper }: FieldProps & { helper?: string }) {
+/** Marks a count box that Enter (the phone keyboard's "Next") leaves for the next one: see `focusNextOnEnter`. */
+export const NEXT_ON_ENTER = 'data-next-on-enter';
+
+/**
+ * Enter in a box marked NEXT_ON_ENTER moves to the next marked box inside `container`, or after the last one
+ * to `last` (e.g. the note); it never submits the form. Put it on the container's onKeyDown.
+ */
+export function focusNextOnEnter(event: KeyboardEvent<HTMLElement>, last?: () => HTMLElement | null): void {
+  const target = event.target as HTMLElement;
+  if (event.key !== 'Enter' || !target.hasAttribute(NEXT_ON_ENTER)) return;
+  event.preventDefault();
+  const boxes = [...event.currentTarget.querySelectorAll<HTMLInputElement>(`input[${NEXT_ON_ENTER}]`)];
+  const next = boxes[boxes.indexOf(target as HTMLInputElement) + 1] ?? last?.() ?? null;
+  next?.focus();
+}
+
+export function CountField({
+  label,
+  value,
+  onChange,
+  error,
+  helper,
+  nextOnEnter = false,
+}: FieldProps & { helper?: string; nextOnEnter?: boolean }) {
   return (
     <FieldShell label={label} error={error} {...(helper ? { helper } : {})}>
       <Input
         {...INPUT_PROPS}
+        {...(nextOnEnter ? { [NEXT_ON_ENTER]: '', enterKeyHint: 'next' as const } : {})}
         inputMode="numeric"
         placeholder="0"
         value={value}
@@ -166,6 +190,7 @@ export function SelectField<V extends string>({
   error,
   options,
   searchable = false,
+  placeholder,
 }: {
   label: string;
   value: V;
@@ -174,12 +199,14 @@ export function SelectField<V extends string>({
   options: readonly Choice<V>[];
   /** Always show the search box in the open list. */
   searchable?: boolean;
+  /** Shown while `value` is none of the options. */
+  placeholder?: string;
 }) {
   const translated = useMessage();
   // The dropdown names itself with its own label, so the field adds only the error under it.
   return (
     <Field.Root invalid={Boolean(error)}>
-      <AppSelect label={label} value={value} options={options} onChange={onChange} size="lg" invalid={Boolean(error)} searchable={searchable} />
+      <AppSelect label={label} value={value} options={options} onChange={onChange} size="lg" invalid={Boolean(error)} searchable={searchable} placeholder={placeholder} />
       <Field.ErrorText>{error && translated(error)}</Field.ErrorText>
     </Field.Root>
   );

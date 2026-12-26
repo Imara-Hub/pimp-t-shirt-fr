@@ -24,12 +24,16 @@ type Documents = {
     "\n  query SetupStatus {\n    setupStatus {\n      needsSetup\n    }\n  }\n": typeof types.SetupStatusDocument,
     "\n  mutation RecoverOwnerPin($input: RecoverOwnerPinInput!) {\n    recoverOwnerPin(input: $input) {\n      expiresAt\n      recoveryCode\n      user {\n        id\n      }\n    }\n  }\n": typeof types.RecoverOwnerPinDocument,
     "\n  mutation NewRecoveryCode($pin: String!) {\n    newRecoveryCode(pin: $pin)\n  }\n": typeof types.NewRecoveryCodeDocument,
-    "\n  fragment ProductFields on Product {\n    id\n    name\n    type\n    code\n    price\n    cost\n    lowStockLevel\n    active\n  }\n": typeof types.ProductFieldsFragmentDoc,
+    "\n  fragment ProductFields on Product {\n    id\n    name\n    type\n    category {\n      id\n      name\n      active\n    }\n    colours {\n      name\n      key\n      hex\n    }\n    code\n    price\n    cost\n    lowStockLevel\n    active\n  }\n": typeof types.ProductFieldsFragmentDoc,
     "\n  query Products($search: String, $type: ProductType, $includeInactive: Boolean) {\n    products(search: $search, type: $type, includeInactive: $includeInactive) {\n      ...ProductFields\n    }\n  }\n": typeof types.ProductsDocument,
+    "\n  query Categories($includeInactive: Boolean) {\n    categories(includeInactive: $includeInactive) {\n      id\n      name\n      active\n    }\n  }\n": typeof types.CategoriesDocument,
+    "\n  mutation CreateCategory($input: CreateCategoryInput!) {\n    createCategory(input: $input) {\n      id\n      name\n      active\n    }\n  }\n": typeof types.CreateCategoryDocument,
+    "\n  mutation UpdateCategory($id: ID!, $input: UpdateCategoryInput!) {\n    updateCategory(id: $id, input: $input) {\n      id\n      name\n      active\n    }\n  }\n": typeof types.UpdateCategoryDocument,
     "\n  mutation CreateProduct($input: CreateProductInput!) {\n    createProduct(input: $input) {\n      ...ProductFields\n    }\n  }\n": typeof types.CreateProductDocument,
     "\n  mutation UpdateProduct($id: ID!, $input: UpdateProductInput!) {\n    updateProduct(id: $id, input: $input) {\n      ...ProductFields\n    }\n  }\n": typeof types.UpdateProductDocument,
     "\n  query Pricing {\n    pricingSettings {\n      designFee\n      rushFee\n    }\n  }\n": typeof types.PricingDocument,
     "\n  mutation UpdateFees($input: UpdatePricingSettingsInput!) {\n    updatePricingSettings(input: $input) {\n      designFee\n      rushFee\n    }\n  }\n": typeof types.UpdateFeesDocument,
+    "\n  mutation ImportProducts($input: ImportProductsInput!) {\n    importProducts(input: $input) {\n      created {\n        ...ProductFields\n      }\n      skipped\n    }\n  }\n": typeof types.ImportProductsDocument,
     "\n  fragment CustomerFields on Customer {\n    id\n    name\n    phone\n    note\n  }\n": typeof types.CustomerFieldsFragmentDoc,
     "\n  query Customers($search: String, $first: Int!, $offset: Int!) {\n    customers(search: $search, first: $first, offset: $offset) {\n      items {\n        ...CustomerFields\n      }\n      total\n    }\n  }\n": typeof types.CustomersDocument,
     "\n  mutation CreateCustomer($input: CreateCustomerInput!) {\n    createCustomer(input: $input) {\n      ...CustomerFields\n    }\n  }\n": typeof types.CreateCustomerDocument,
@@ -77,8 +81,9 @@ type Documents = {
     "\n  query Stock($productId: ID, $search: String) {\n    stock(productId: $productId, search: $search) {\n      ...VariantFields\n    }\n  }\n": typeof types.StockDocument,
     "\n  query LowStock {\n    lowStock {\n      ...VariantFields\n    }\n  }\n": typeof types.LowStockDocument,
     "\n  query StockMovements($filter: StockMovementFilter, $first: Int, $offset: Int!) {\n    stockMovements(filter: $filter, first: $first, offset: $offset) {\n      items {\n        id\n        reason\n        quantity\n        onHandAfter\n        reservedAfter\n        note\n        actorName\n        createdAt\n        variant {\n          ...VariantFields\n        }\n      }\n      total\n    }\n  }\n": typeof types.StockMovementsDocument,
-    "\n  mutation ReceiveStock($input: ReceiveStockInput!) {\n    receiveStock(input: $input) {\n      ...VariantFields\n    }\n  }\n": typeof types.ReceiveStockDocument,
+    "\n  mutation ReceiveDelivery($input: ReceiveDeliveryInput!) {\n    receiveDelivery(input: $input) {\n      ...VariantFields\n    }\n  }\n": typeof types.ReceiveDeliveryDocument,
     "\n  mutation AdjustStock($input: AdjustStockInput!) {\n    adjustStock(input: $input) {\n      ...VariantFields\n    }\n  }\n": typeof types.AdjustStockDocument,
+    "\n  mutation ReceiveDeliveries($input: ReceiveDeliveriesInput!) {\n    receiveDeliveries(input: $input) {\n      ...VariantFields\n    }\n  }\n": typeof types.ReceiveDeliveriesDocument,
 };
 const documents: Documents = {
     "\n  query AuditLog($filter: AuditLogFilter, $first: Int, $offset: Int!) {\n    auditLog(filter: $filter, first: $first, offset: $offset) {\n      items {\n        id\n        actorName\n        action\n        entityType\n        entityId\n        changes {\n          field\n          from\n          to\n        }\n        reason\n        createdAt\n      }\n      total\n    }\n  }\n": types.AuditLogDocument,
@@ -91,12 +96,16 @@ const documents: Documents = {
     "\n  query SetupStatus {\n    setupStatus {\n      needsSetup\n    }\n  }\n": types.SetupStatusDocument,
     "\n  mutation RecoverOwnerPin($input: RecoverOwnerPinInput!) {\n    recoverOwnerPin(input: $input) {\n      expiresAt\n      recoveryCode\n      user {\n        id\n      }\n    }\n  }\n": types.RecoverOwnerPinDocument,
     "\n  mutation NewRecoveryCode($pin: String!) {\n    newRecoveryCode(pin: $pin)\n  }\n": types.NewRecoveryCodeDocument,
-    "\n  fragment ProductFields on Product {\n    id\n    name\n    type\n    code\n    price\n    cost\n    lowStockLevel\n    active\n  }\n": types.ProductFieldsFragmentDoc,
+    "\n  fragment ProductFields on Product {\n    id\n    name\n    type\n    category {\n      id\n      name\n      active\n    }\n    colours {\n      name\n      key\n      hex\n    }\n    code\n    price\n    cost\n    lowStockLevel\n    active\n  }\n": types.ProductFieldsFragmentDoc,
     "\n  query Products($search: String, $type: ProductType, $includeInactive: Boolean) {\n    products(search: $search, type: $type, includeInactive: $includeInactive) {\n      ...ProductFields\n    }\n  }\n": types.ProductsDocument,
+    "\n  query Categories($includeInactive: Boolean) {\n    categories(includeInactive: $includeInactive) {\n      id\n      name\n      active\n    }\n  }\n": types.CategoriesDocument,
+    "\n  mutation CreateCategory($input: CreateCategoryInput!) {\n    createCategory(input: $input) {\n      id\n      name\n      active\n    }\n  }\n": types.CreateCategoryDocument,
+    "\n  mutation UpdateCategory($id: ID!, $input: UpdateCategoryInput!) {\n    updateCategory(id: $id, input: $input) {\n      id\n      name\n      active\n    }\n  }\n": types.UpdateCategoryDocument,
     "\n  mutation CreateProduct($input: CreateProductInput!) {\n    createProduct(input: $input) {\n      ...ProductFields\n    }\n  }\n": types.CreateProductDocument,
     "\n  mutation UpdateProduct($id: ID!, $input: UpdateProductInput!) {\n    updateProduct(id: $id, input: $input) {\n      ...ProductFields\n    }\n  }\n": types.UpdateProductDocument,
     "\n  query Pricing {\n    pricingSettings {\n      designFee\n      rushFee\n    }\n  }\n": types.PricingDocument,
     "\n  mutation UpdateFees($input: UpdatePricingSettingsInput!) {\n    updatePricingSettings(input: $input) {\n      designFee\n      rushFee\n    }\n  }\n": types.UpdateFeesDocument,
+    "\n  mutation ImportProducts($input: ImportProductsInput!) {\n    importProducts(input: $input) {\n      created {\n        ...ProductFields\n      }\n      skipped\n    }\n  }\n": types.ImportProductsDocument,
     "\n  fragment CustomerFields on Customer {\n    id\n    name\n    phone\n    note\n  }\n": types.CustomerFieldsFragmentDoc,
     "\n  query Customers($search: String, $first: Int!, $offset: Int!) {\n    customers(search: $search, first: $first, offset: $offset) {\n      items {\n        ...CustomerFields\n      }\n      total\n    }\n  }\n": types.CustomersDocument,
     "\n  mutation CreateCustomer($input: CreateCustomerInput!) {\n    createCustomer(input: $input) {\n      ...CustomerFields\n    }\n  }\n": types.CreateCustomerDocument,
@@ -144,8 +153,9 @@ const documents: Documents = {
     "\n  query Stock($productId: ID, $search: String) {\n    stock(productId: $productId, search: $search) {\n      ...VariantFields\n    }\n  }\n": types.StockDocument,
     "\n  query LowStock {\n    lowStock {\n      ...VariantFields\n    }\n  }\n": types.LowStockDocument,
     "\n  query StockMovements($filter: StockMovementFilter, $first: Int, $offset: Int!) {\n    stockMovements(filter: $filter, first: $first, offset: $offset) {\n      items {\n        id\n        reason\n        quantity\n        onHandAfter\n        reservedAfter\n        note\n        actorName\n        createdAt\n        variant {\n          ...VariantFields\n        }\n      }\n      total\n    }\n  }\n": types.StockMovementsDocument,
-    "\n  mutation ReceiveStock($input: ReceiveStockInput!) {\n    receiveStock(input: $input) {\n      ...VariantFields\n    }\n  }\n": types.ReceiveStockDocument,
+    "\n  mutation ReceiveDelivery($input: ReceiveDeliveryInput!) {\n    receiveDelivery(input: $input) {\n      ...VariantFields\n    }\n  }\n": types.ReceiveDeliveryDocument,
     "\n  mutation AdjustStock($input: AdjustStockInput!) {\n    adjustStock(input: $input) {\n      ...VariantFields\n    }\n  }\n": types.AdjustStockDocument,
+    "\n  mutation ReceiveDeliveries($input: ReceiveDeliveriesInput!) {\n    receiveDeliveries(input: $input) {\n      ...VariantFields\n    }\n  }\n": types.ReceiveDeliveriesDocument,
 };
 
 /**
@@ -205,11 +215,23 @@ export function graphql(source: "\n  mutation NewRecoveryCode($pin: String!) {\n
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment ProductFields on Product {\n    id\n    name\n    type\n    code\n    price\n    cost\n    lowStockLevel\n    active\n  }\n"): (typeof documents)["\n  fragment ProductFields on Product {\n    id\n    name\n    type\n    code\n    price\n    cost\n    lowStockLevel\n    active\n  }\n"];
+export function graphql(source: "\n  fragment ProductFields on Product {\n    id\n    name\n    type\n    category {\n      id\n      name\n      active\n    }\n    colours {\n      name\n      key\n      hex\n    }\n    code\n    price\n    cost\n    lowStockLevel\n    active\n  }\n"): (typeof documents)["\n  fragment ProductFields on Product {\n    id\n    name\n    type\n    category {\n      id\n      name\n      active\n    }\n    colours {\n      name\n      key\n      hex\n    }\n    code\n    price\n    cost\n    lowStockLevel\n    active\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query Products($search: String, $type: ProductType, $includeInactive: Boolean) {\n    products(search: $search, type: $type, includeInactive: $includeInactive) {\n      ...ProductFields\n    }\n  }\n"): (typeof documents)["\n  query Products($search: String, $type: ProductType, $includeInactive: Boolean) {\n    products(search: $search, type: $type, includeInactive: $includeInactive) {\n      ...ProductFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Categories($includeInactive: Boolean) {\n    categories(includeInactive: $includeInactive) {\n      id\n      name\n      active\n    }\n  }\n"): (typeof documents)["\n  query Categories($includeInactive: Boolean) {\n    categories(includeInactive: $includeInactive) {\n      id\n      name\n      active\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateCategory($input: CreateCategoryInput!) {\n    createCategory(input: $input) {\n      id\n      name\n      active\n    }\n  }\n"): (typeof documents)["\n  mutation CreateCategory($input: CreateCategoryInput!) {\n    createCategory(input: $input) {\n      id\n      name\n      active\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdateCategory($id: ID!, $input: UpdateCategoryInput!) {\n    updateCategory(id: $id, input: $input) {\n      id\n      name\n      active\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateCategory($id: ID!, $input: UpdateCategoryInput!) {\n    updateCategory(id: $id, input: $input) {\n      id\n      name\n      active\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -226,6 +248,10 @@ export function graphql(source: "\n  query Pricing {\n    pricingSettings {\n   
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation UpdateFees($input: UpdatePricingSettingsInput!) {\n    updatePricingSettings(input: $input) {\n      designFee\n      rushFee\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateFees($input: UpdatePricingSettingsInput!) {\n    updatePricingSettings(input: $input) {\n      designFee\n      rushFee\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ImportProducts($input: ImportProductsInput!) {\n    importProducts(input: $input) {\n      created {\n        ...ProductFields\n      }\n      skipped\n    }\n  }\n"): (typeof documents)["\n  mutation ImportProducts($input: ImportProductsInput!) {\n    importProducts(input: $input) {\n      created {\n        ...ProductFields\n      }\n      skipped\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -417,11 +443,15 @@ export function graphql(source: "\n  query StockMovements($filter: StockMovement
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation ReceiveStock($input: ReceiveStockInput!) {\n    receiveStock(input: $input) {\n      ...VariantFields\n    }\n  }\n"): (typeof documents)["\n  mutation ReceiveStock($input: ReceiveStockInput!) {\n    receiveStock(input: $input) {\n      ...VariantFields\n    }\n  }\n"];
+export function graphql(source: "\n  mutation ReceiveDelivery($input: ReceiveDeliveryInput!) {\n    receiveDelivery(input: $input) {\n      ...VariantFields\n    }\n  }\n"): (typeof documents)["\n  mutation ReceiveDelivery($input: ReceiveDeliveryInput!) {\n    receiveDelivery(input: $input) {\n      ...VariantFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation AdjustStock($input: AdjustStockInput!) {\n    adjustStock(input: $input) {\n      ...VariantFields\n    }\n  }\n"): (typeof documents)["\n  mutation AdjustStock($input: AdjustStockInput!) {\n    adjustStock(input: $input) {\n      ...VariantFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ReceiveDeliveries($input: ReceiveDeliveriesInput!) {\n    receiveDeliveries(input: $input) {\n      ...VariantFields\n    }\n  }\n"): (typeof documents)["\n  mutation ReceiveDeliveries($input: ReceiveDeliveriesInput!) {\n    receiveDeliveries(input: $input) {\n      ...VariantFields\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};
