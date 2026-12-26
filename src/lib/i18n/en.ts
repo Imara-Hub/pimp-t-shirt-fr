@@ -11,6 +11,7 @@ import { sales } from './messages/sales';
 import { shifts } from './messages/shifts';
 import { staff } from './messages/staff';
 import { stock } from './messages/stock';
+import { imports } from './messages/imports';
 
 /**
  * Every English text that can switch to Swahili. `{name}` marks a value filled in when shown.
@@ -224,6 +225,7 @@ export const en = {
   ...production.en,
   ...activity.en,
   ...stock.en,
+  ...imports.en,
   ...catalogue.en,
   ...dashboard.en,
   ...reports.en,

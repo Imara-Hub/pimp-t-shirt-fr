@@ -1,8 +1,9 @@
 'use client';
 
+import { colourHex } from '@/lib/colours';
 import { useMutation, useQuery } from '@apollo/client/react';
 import { Badge, Button, HStack, Table } from '@chakra-ui/react';
-import { Pencil, Plus, PowerOff, RotateCcw, Shirt, Tags, TrendingUp } from 'lucide-react';
+import { FileSpreadsheet, Pencil, Plus, PowerOff, RotateCcw, Shirt, Tags, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 import { DataTable, FullWidthRow, LoadingRows, NoWrapCell, RowButton } from '@/components/data-table';
 import { EmptyNotice } from '@/components/empty-notice';
@@ -21,10 +22,13 @@ import { formatMoney } from '@/lib/money';
 import { useT } from '@/lib/i18n/i18n';
 import { PRODUCT_TYPES } from '@/lib/validation/catalogue';
 import { ProductsDocument, UpdateProductDocument } from './documents';
+import { ImportProductsDialog } from './import-products-dialog';
+import { CategoriesDialog } from './categories-dialog';
+import { ColourDot } from './colours-field';
 import { DeactivateProductDialog, ProductDialog, type Product } from './product-dialogs';
 import { notifySaved } from '@/components/toaster';
 
-type OpenDialog = { kind: 'add' } | { kind: 'edit' | 'deactivate'; product: Product } | null;
+type OpenDialog = { kind: 'add' | 'categories' | 'import' } | { kind: 'edit' | 'deactivate'; product: Product } | null;
 
 export function ProductsPage() {
   const [search, setSearch] = useState('');
@@ -58,10 +62,20 @@ export function ProductsPage() {
         title={t('nav.products')}
         description={t('products.description')}
         action={
-          <Button onClick={() => setDialog({ kind: 'add' })} fontWeight="bold">
-            <Plus />
-            {t('products.add')}
-          </Button>
+          <HStack gap="2">
+            <Button variant="outline" onClick={() => setDialog({ kind: 'categories' })}>
+              <Tags />
+              {t('categories.title')}
+            </Button>
+            <Button variant="outline" onClick={() => setDialog({ kind: 'import' })}>
+              <FileSpreadsheet />
+              {t('import.button')}
+            </Button>
+            <Button onClick={() => setDialog({ kind: 'add' })} fontWeight="bold">
+              <Plus />
+              {t('products.add')}
+            </Button>
+          </HStack>
         }
       />
 
@@ -90,6 +104,7 @@ export function ProductsPage() {
           { label: t('common.name') },
           { label: t('col.code') },
           { label: t('col.type') },
+          { label: t('products.category') },
           { label: t('col.price'), numeric: true },
           { label: t('col.cost'), numeric: true },
           { label: t('reports.profit'), numeric: true },
@@ -124,6 +139,8 @@ export function ProductsPage() {
       </DataTable>
 
       {dialog?.kind === 'add' && <ProductDialog onClose={close} />}
+      {dialog?.kind === 'categories' && <CategoriesDialog onClose={close} />}
+      {dialog?.kind === 'import' && <ImportProductsDialog onClose={close} />}
       {dialog?.kind === 'edit' && <ProductDialog product={dialog.product} onClose={close} />}
       {dialog?.kind === 'deactivate' && <DeactivateProductDialog product={dialog.product} onClose={close} />}
     </>
@@ -141,11 +158,21 @@ function ProductRow({ product, onEdit, onDeactivate, onReactivate }: ProductRowP
   const t = useT();
   return (
     <Table.Row data-testid="product-row" opacity={product.active ? 1 : 0.6}>
-      <Table.Cell fontWeight="semibold">{product.name}</Table.Cell>
+      <Table.Cell fontWeight="semibold">
+        {product.name}
+        {product.colours.length > 0 && (
+          <HStack gap="1" marginTop="1" aria-label={product.colours.map((c) => c.name).join(', ')}>
+            {product.colours.map((colour) => (
+              <ColourDot key={colour.key} hex={colourHex(colour.name, colour.hex)} size="3" />
+            ))}
+          </HStack>
+        )}
+      </Table.Cell>
       <Table.Cell>
         <Badge variant="outline">{product.code}</Badge>
       </Table.Cell>
       <Table.Cell>{t(`productType.${product.type}`)}</Table.Cell>
+      <Table.Cell>{product.category.name}</Table.Cell>
       <NoWrapCell textAlign="end" fontWeight="bold">
         {formatMoney(product.price)}
       </NoWrapCell>

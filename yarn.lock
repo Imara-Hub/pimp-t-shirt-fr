@@ -3997,6 +3997,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"fflate@npm:^0.8.4":
+  version: 0.8.4
+  resolution: "fflate@npm:0.8.4"
+  checksum: 10c0/3153e13bf21afc3456eead0e895d12d964bfd89e36e67e2be1fb4197835b0618ef4f606049b4b712cc88aaada1175806d9821d7853adfc9cc8e7bc5e6a24e815
+  languageName: node
+  linkType: hard
+
 "fill-range@npm:^7.1.1":
   version: 7.1.1
   resolution: "fill-range@npm:7.1.1"
@@ -4076,7 +4083,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"graceful-fs@npm:^4.2.6":
+"graceful-fs@npm:^4.2.2, graceful-fs@npm:^4.2.6":
   version: 4.2.12
   resolution: "graceful-fs@npm:4.2.12"
   checksum: 10c0/a4e2ccd9fe7ed384ed0d466363028978c1b1537f0719db826dfa6a850abd8fc418596f14d9a9609f830ba8137df3da1acc1132a6afd635d8633fbe53530c3e6d
@@ -4852,6 +4859,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"node-int64@npm:^0.4.0":
+  version: 0.4.0
+  resolution: "node-int64@npm:0.4.0"
+  checksum: 10c0/a6a4d8369e2f2720e9c645255ffde909c0fbd41c92ea92a5607fc17055955daac99c1ff589d421eee12a0d24e99f7bfc2aabfeb1a4c14742f6c099a51863f31a
+  languageName: node
+  linkType: hard
+
 "node-releases@npm:^2.0.64":
   version: 2.0.69
   resolution: "node-releases@npm:2.0.69"
@@ -5038,6 +5052,7 @@ __metadata:
     next: "npm:^16.5.1"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
+    read-excel-file: "npm:9.3.32"
     rxjs: "npm:^7.8.0"
     typescript: "npm:^5.9.3"
     vite: "npm:^8.4.3"
@@ -5138,6 +5153,18 @@ __metadata:
   version: 19.3.1
   resolution: "react@npm:19.3.1"
   checksum: 10c0/f0ed036d1223562c09c8347858ca712733ea6e27a30db709ee9c3f3f176d3e9e767afce735d59956addf3d030102e256bba82dea635fc1bdb0e01107e98fef10
+  languageName: node
+  linkType: hard
+
+"read-excel-file@npm:9.3.32":
+  version: 9.3.32
+  resolution: "read-excel-file@npm:9.3.32"
+  dependencies:
+    fflate: "npm:^0.8.4"
+    saxen: "npm:^12.1.0"
+    unzipper-esm: "npm:^0.13.3"
+    worker-f: "npm:^0.1.12"
+  checksum: 10c0/ff187792db566022a8ad516c47ada84e8c792d7bc9ac2683739370f2b1c656e836f87a9cc309dfee079a724b492ff17e37a27613be6071b58b15e54630c4b864
   languageName: node
   linkType: hard
 
@@ -5295,6 +5322,13 @@ __metadata:
   version: 2.1.2
   resolution: "safer-buffer@npm:2.1.2"
   checksum: 10c0/7e3c8b2e88a1841c9671094bbaeebd94448111dd90a81a1f606f3f67708a6ec57763b3b47f06da09fc6054193e0e6709e77325415dc8422b04497a8070fa02d4
+  languageName: node
+  linkType: hard
+
+"saxen@npm:^12.1.0":
+  version: 12.1.0
+  resolution: "saxen@npm:12.1.0"
+  checksum: 10c0/46ddecbe765e7fed8d874130397fe4315c3d26e863903576ec09ec1966f822909e17bebe6d14bb5780b3cdb15de935dec5b660c342f17105950da250bbe5f63a
   languageName: node
   linkType: hard
 
@@ -5723,6 +5757,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"unzipper-esm@npm:^0.13.3":
+  version: 0.13.3
+  resolution: "unzipper-esm@npm:0.13.3"
+  dependencies:
+    graceful-fs: "npm:^4.2.2"
+    node-int64: "npm:^0.4.0"
+  checksum: 10c0/9218208d9154f2d9053100ea083b02ce75f259744af817433d580c7a96db7b1ef353e25a88a2b832df566f696f612b8c780f7e6325e66132c512583ca61562fc
+  languageName: node
+  linkType: hard
+
 "update-browserslist-db@npm:^1.4.0":
   version: 1.4.0
   resolution: "update-browserslist-db@npm:1.4.0"
@@ -5937,6 +5981,13 @@ __metadata:
   bin:
     why-is-node-running: cli.js
   checksum: 10c0/e3f82673aac2c0a330fdbcf4b282ecdf7e9c773fa82fb4217db5b8b3d374cbb51e708d928f5b17999bc65bc1a5a90fad0f6bd794641bd15fdd525949ccee5e39
+  languageName: node
+  linkType: hard
+
+"worker-f@npm:^0.1.12":
+  version: 0.1.27
+  resolution: "worker-f@npm:0.1.27"
+  checksum: 10c0/55ba7aabdc535d92cf6eb64fc94178ad207d6f07120b9c552c764be9f8e15bf85f45e83e71228a5b75209360c6b5f0584f292cfe41cfcd98b8be403b4875d5a0
   languageName: node
   linkType: hard
 

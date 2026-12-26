@@ -3,6 +3,12 @@
  * Matched whole, first word for word, then by pattern; anything else is shown as it came.
  */
 const EXACT: Record<string, string> = {
+  // Spreadsheet imports
+  'Choose an Excel (.xlsx) or CSV file.': 'Chagua faili la Excel (.xlsx) au CSV.',
+  'This Excel file could not be read. Save it again in Excel and try once more.':
+    'Faili hili la Excel halikusomeka. Lihifadhi tena kwenye Excel kisha ujaribu tena.',
+  'The file has no rows under its headings.': 'Faili halina mistari chini ya vichwa vyake.',
+  'At most 999 rows in one file.': 'Mistari isiyozidi 999 kwenye faili moja.',
   // Server
   'Wrong PIN. After 5 wrong PINs in a row the account is locked: 15 minutes, then 1 hour, then 24 hours.':
     'PIN si sahihi. Baada ya PIN 5 zisizo sahihi mfululizo akaunti inafungwa: dakika 15, kisha saa 1, kisha saa 24.',
@@ -69,6 +75,11 @@ const EXACT: Record<string, string> = {
   'At most 100%': 'Isizidi 100%',
   'Count the cash in the drawer and enter it': 'Hesabu pesa iliyo kwenye droo na uiweke',
   'Enter the colour': 'Weka rangi',
+  'Choose a category': 'Chagua kundi',
+  'Name must be at most 40 characters': 'Jina lisizidi herufi 40',
+  'is not a known category': 'si kundi linalojulikana',
+  'is already used by another category': 'tayari linatumiwa na kundi lingine',
+  'Category not found.': 'Kundi halikupatikana.',
   'Enter the cost': 'Weka gharama',
   'Enter the selling price': 'Weka bei ya kuuza',
   'Enter the low-stock level': 'Weka kiwango cha stoo ndogo',
@@ -78,6 +89,8 @@ const EXACT: Record<string, string> = {
   'Pick a product': 'Chagua bidhaa',
   'Pick a shirt': 'Chagua fulana',
   'Pick a colour': 'Chagua rangi',
+  'Add at least one colour': 'Ongeza angalau rangi moja',
+  'List each colour only once': 'Andika kila rangi mara moja tu',
   'Pick the size': 'Chagua saizi',
   'Pick or add the customer': 'Chagua au ongeza mteja',
   'Pick the day it is due': 'Chagua siku ya kukabidhi',
@@ -94,6 +107,10 @@ const PATTERNS: readonly [RegExp, (...parts: string[]) => string][] = [
   [/^Enter all (\d+) digits of the PIN$/, (n) => `Weka tarakimu zote ${n} za PIN`],
   [/^At most ([\d,]+) at a time$/, (n) => `Isizidi ${n} kwa mara moja`],
   [/^At most (\d+) sheets$/, (n) => `Isizidi shiti ${n}`],
+  [/^At most (\d+) colours$/, (n) => `Isizidi rangi ${n}`],
+  [/^(.+) is switched off$/, (name) => `${name} limezimwa`],
+  [/^(.+) has stock records, so it cannot be removed\.$/, (names) => `${names} ina kumbukumbu za stoo, kwa hiyo haiwezi kuondolewa.`],
+  [/^This product already has (\d+) colours\. Pick one of them\.$/, (n) => `Bidhaa hii tayari ina rangi ${n}. Chagua moja kati yake.`],
   [/^That is already the count \(([\d,]+)\)$/, (n) => `Hiyo tayari ndiyo idadi (${n})`],
   [/^The order has only (\d+) (\S+)$/, (n, size) => `Oda ina ${size} ${n} tu`],
   [/^(\S+) is already paid in full\.$/, (number) => `${number} imeshalipwa yote.`],

@@ -5,7 +5,7 @@ import type { NextConfig } from 'next';
  * Read when the app is built: set API_URL for `yarn build`, not only for `yarn start`.
  */
 // `||`, not `??`: an empty value (e.g. `API_URL=` copied from .env.example) means "not set".
-const apiUrl = process.env.API_URL || 'http://localhost:4000';
+const apiUrl = process.env.API_URL || 'http://localhost:5000';
 
 /** Names this build, so the service worker of a new build replaces the old one (see AppUpdater). */
 const buildId = process.env.BUILD_ID || new Date().toISOString();

@@ -6,8 +6,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { ProductsDocument } from '@/features/catalogue/documents';
 import type { Role } from '@/gql/graphql';
 import { meMock } from '@/test/mocks';
+import { choose } from '@/test/choose';
 import { renderWithProviders } from '@/test/render';
-import { AdjustStockDocument, LowStockDocument, ReceiveStockDocument, StockDocument } from '../documents';
+import { AdjustStockDocument, LowStockDocument, ReceiveDeliveryDocument, StockDocument } from '../documents';
 import { StockPage } from '../stock-page';
 import { variant } from './fixtures';
 
@@ -22,6 +23,8 @@ const SHIRT = {
   id: 'p-1',
   name: 'Classic round neck',
   type: 'ROUND_NECK' as const,
+  category: { __typename: 'Category' as const, id: 'c-1', name: 'Plain', active: true },
+  colours: [{ __typename: 'ProductColour' as const, name: 'Black', key: 'BLACK', hex: '#111111' as string | null }],
   code: 'RN1',
   price: 15_000,
   cost: 8_000,
@@ -112,15 +115,17 @@ describe('StockPage', () => {
     expect(await within(dialog).findByText('Only 2 of RN1-BLACK-L available, so 4 cannot be taken.')).toBeDefined();
   });
 
-  it('receives a delivery of one colour, sending only the sizes that arrived', async () => {
-    const received = vi.fn(() => ({ data: { receiveStock: [{ ...BLACK_M, onHand: 30, available: 30 }] } }));
+  it('starts with a row per colour of the product and sends only the sizes that arrived', async () => {
+    const received = vi.fn(() => ({ data: { receiveDelivery: [{ ...BLACK_M, onHand: 30, available: 30 }] } }));
     renderPage('OWNER', [
       productsMock([SHIRT]),
       stockMock('p-1'),
       {
         request: {
-          query: ReceiveStockDocument,
-          variables: { input: { productId: 'p-1', colour: 'Black', quantities: [{ size: 'M', quantity: 20 }], note: null } },
+          query: ReceiveDeliveryDocument,
+          variables: {
+            input: { productId: 'p-1', colours: [{ colour: 'Black', hex: null, quantities: [{ size: 'M', quantity: 20 }] }], note: null },
+          },
         },
         result: received,
       },
@@ -128,24 +133,112 @@ describe('StockPage', () => {
     const u = user();
     await u.click(await screen.findByRole('button', { name: 'Receive stock' }));
     const dialog = await screen.findByRole('dialog');
-    // Colours already in stock fill the box with one click.
-    await u.click(await within(dialog).findByRole('button', { name: 'Black' }));
-    expect((within(dialog).getByLabelText('Colour') as HTMLInputElement).value).toBe('Black');
-    await u.type(within(dialog).getByLabelText('M'), '20');
-    await u.click(within(dialog).getByRole('button', { name: 'Add to stock' }));
+    // The product's colour is there already: just type the counts.
+    const black = await within(dialog).findByRole('group', { name: 'Black' });
+    await u.type(within(black).getByLabelText('M'), '20');
+    expect(within(dialog).queryByText(/new colour/i)).toBeNull();
+    await u.click(within(dialog).getByRole('button', { name: 'Add 20 to stock' }));
 
     await waitFor(() => expect(received).toHaveBeenCalled());
   });
 
-  it('asks for at least one size before sending a delivery', async () => {
+  it('receives several colours and sizes at once, adding a new colour with its swatch', async () => {
+    const received = vi.fn(() => ({ data: { receiveDelivery: [{ ...BLACK_M, onHand: 12, available: 12 }] } }));
+    renderPage('OWNER', [
+      productsMock([SHIRT]),
+      stockMock('p-1'),
+      {
+        request: {
+          query: ReceiveDeliveryDocument,
+          variables: {
+            input: {
+              productId: 'p-1',
+              colours: [
+                { colour: 'Black', hex: null, quantities: [{ size: 'M', quantity: 2 }, { size: 'XL', quantity: 4 }] },
+                { colour: 'Red', hex: '#C62828', quantities: [{ size: 'S', quantity: 1 }, { size: 'M', quantity: 3 }] },
+              ],
+              note: 'Invoice 9',
+            },
+          },
+        },
+        result: received,
+      },
+    ]);
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: 'Receive stock' }));
+    const dialog = await screen.findByRole('dialog');
+    const black = await within(dialog).findByRole('group', { name: 'Black' });
+    await u.type(within(black).getByLabelText('M'), '2');
+    await u.type(within(black).getByLabelText('XL'), '4');
+    // Another colour in the same delivery: a listed one the product does not have yet.
+    await u.click(within(dialog).getByRole('button', { name: 'Add colour' }));
+    await choose(u, 'Colour 2', /^Red/, dialog);
+    const red = within(dialog).getByRole('group', { name: 'Red' });
+    expect(within(red).getByText('A new colour for this product: it is added to it.')).toBeDefined();
+    await u.type(within(red).getByLabelText('S'), '1');
+    await u.type(within(red).getByLabelText('M'), '3');
+    await u.type(within(dialog).getByLabelText('Note (optional)'), 'Invoice 9');
+    await u.click(within(dialog).getByRole('button', { name: 'Add 10 to stock' }));
+
+    await waitFor(() => expect(received).toHaveBeenCalled());
+  });
+
+  it('asks for at least one size, and for the colour of a row with counts', async () => {
     renderPage('OWNER', [productsMock([SHIRT]), stockMock('p-1')]);
     const u = user();
     await u.click(await screen.findByRole('button', { name: 'Receive stock' }));
     const dialog = await screen.findByRole('dialog');
-    await u.type(within(dialog).getByLabelText('Colour'), 'Black');
+    await within(dialog).findByRole('group', { name: 'Black' });
     await u.click(within(dialog).getByRole('button', { name: 'Add to stock' }));
-
     expect(await within(dialog).findByText('Enter how many arrived for at least one size')).toBeDefined();
+
+    await u.click(within(dialog).getByRole('button', { name: 'Add colour' }));
+    const second = within(dialog).getByRole('group', { name: 'Colour 2' });
+    await u.type(within(second).getByLabelText('L'), '5');
+    await u.click(within(dialog).getByRole('button', { name: 'Add 5 to stock' }));
+    expect(await within(second).findByText('Enter the colour')).toBeDefined();
+  });
+
+  it('Enter goes to the next size, then the next colour, then the note; it does not send the delivery', async () => {
+    renderPage('OWNER', [productsMock([SHIRT]), stockMock('p-1')]);
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: 'Receive stock' }));
+    const dialog = await screen.findByRole('dialog');
+    const black = await within(dialog).findByRole('group', { name: 'Black' });
+    await u.click(within(dialog).getByRole('button', { name: 'Add colour' }));
+    const second = within(dialog).getByRole('group', { name: 'Colour 2' });
+
+    await u.click(within(black).getByLabelText('S'));
+    await u.keyboard('12{Enter}');
+    expect(document.activeElement).toBe(within(black).getByLabelText('M'));
+    await u.keyboard('3{Enter}');
+    expect(document.activeElement).toBe(within(black).getByLabelText('L'));
+    // From the last size of a colour to the first size of the next one.
+    await u.click(within(black).getByLabelText('XXXL'));
+    await u.keyboard('{Enter}');
+    expect(document.activeElement).toBe(within(second).getByLabelText('S'));
+    // After the last box: the note.
+    await u.click(within(second).getByLabelText('XXXL'));
+    await u.keyboard('{Enter}');
+    expect(document.activeElement).toBe(within(dialog).getByLabelText('Note (optional)'));
+
+    expect((within(black).getByLabelText('S') as HTMLInputElement).value).toBe('12');
+    expect((within(black).getByLabelText('S') as HTMLInputElement).getAttribute('enterkeyhint')).toBe('next');
+    // Nothing was sent: the dialog is still open, with no error.
+    expect(screen.getByRole('dialog')).toBe(dialog);
+    expect(within(dialog).queryByRole('alert')).toBeNull();
+  });
+
+  it('removes a colour row', async () => {
+    renderPage('OWNER', [productsMock([SHIRT]), stockMock('p-1')]);
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: 'Receive stock' }));
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByRole('group', { name: 'Black' });
+    await u.click(within(dialog).getByRole('button', { name: 'Add colour' }));
+    expect(within(dialog).getAllByTestId('delivery-row')).toHaveLength(2);
+    await u.click(within(dialog).getByRole('button', { name: 'Remove Colour 2' }));
+    expect(within(dialog).getAllByTestId('delivery-row')).toHaveLength(1);
   });
 
   it('explains that stock needs a product when there is none', async () => {

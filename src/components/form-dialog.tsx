@@ -16,6 +16,8 @@ interface FormDialogProps {
   onSubmit: () => void;
   /** Red submit button, for actions like deactivating. */
   danger?: boolean;
+  /** `lg` for a wide form (a table). */
+  size?: 'md' | 'lg' | 'xl';
   children?: ReactNode;
 }
 
@@ -29,6 +31,7 @@ export function FormDialog({
   formError,
   onSubmit,
   danger = false,
+  size = 'md',
   children,
 }: FormDialogProps) {
   const t = useT();
@@ -38,7 +41,7 @@ export function FormDialog({
   }
 
   return (
-    <DialogShell onClose={onClose}>
+    <DialogShell onClose={onClose} size={size}>
       <form onSubmit={handleSubmit} noValidate>
         <DialogHeading title={title} description={description} />
         <Dialog.Body>

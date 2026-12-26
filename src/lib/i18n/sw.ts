@@ -12,6 +12,7 @@ import { sales } from './messages/sales';
 import { shifts } from './messages/shifts';
 import { staff } from './messages/staff';
 import { stock } from './messages/stock';
+import { imports } from './messages/imports';
 
 /** Swahili for every text in en.ts. A missing key fails the build. */
 const baseSw: Record<keyof typeof baseEn, string> = {
@@ -221,6 +222,7 @@ export const sw: Record<MessageKey, string> = {
   ...production.sw,
   ...activity.sw,
   ...stock.sw,
+  ...imports.sw,
   ...catalogue.sw,
   ...dashboard.sw,
   ...reports.sw,
