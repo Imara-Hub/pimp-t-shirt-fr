@@ -10,8 +10,9 @@ export const metadata: Metadata = {
   description: 'Point of sale for Pimp My T-shirt',
   // Plain files in public/, not app/icon.png: that would be a route handler, whose generated types fail our strict checks.
   icons: { icon: '/icon.png', apple: '/apple-icon.png' },
-  // Lets Chrome and Edge offer to install the app ("Install app" in the account menu).
-  manifest: '/manifest.webmanifest',
+  // The manifest is linked in <head> below, with credentials: it sits behind the access link (src/proxy.ts).
+  // Never listed by search engines; the proxy also sends X-Robots-Tag on every page.
+  robots: { index: false, follow: false },
   applicationName: 'Pimp POS',
   // Added to an iPhone or iPad Home Screen: its own full-screen app, named under the icon.
   appleWebApp: { capable: true, title: 'Pimp POS', statusBarStyle: 'default' },
@@ -40,6 +41,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     // The switch changes the class on <html> in the browser; React is told it may differ from what was sent.
     <html lang="en" className={dark ? 'dark' : undefined} style={{ colorScheme: dark ? 'dark' : 'light' }} suppressHydrationWarning>
+      <head>
+        {/* Lets Chrome and Edge offer to install the app. With credentials, so the browser sends the access cookie. */}
+        <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" />
+      </head>
       <body>
         <Providers>{children}</Providers>
       </body>
