@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
   // A separate build folder (e.g. NEXT_DIST_DIR=.next-e2e) lets a test build run beside `yarn dev` without
   // rewriting the files the dev server is using.
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // The access link carries its key in the address: never print it in the server log.
+  logging: { incomingRequests: { ignore: [/[?&]key=/] } },
   async rewrites() {
     return [{ source: '/graphql', destination: `${apiUrl}/graphql` }];
   },

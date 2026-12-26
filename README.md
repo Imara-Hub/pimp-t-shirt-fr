@@ -16,6 +16,22 @@ Nothing needs setting to run locally. `.env.example` lists the settings the app 
 in only what you need (empty means the default). Set `API_URL` to the backend's address when building for production
 (`API_URL=https://… yarn build`), or in Vercel's Environment Variables.
 
+## Access link (`POS_ACCESS_KEY`)
+
+The app is hidden: every page answers "not found" until a device has opened the access link
+`https://<pos address>/?key=<POS_ACCESS_KEY>` once. That device is then remembered for 180 days (an httpOnly cookie
+holding an HMAC of the key, never the key), and the key is removed from the address. Search engines are told never to
+list the app (`robots.txt`, `noindex`). The login and roles in the backend remain the real protection.
+
+- Set `POS_ACCESS_KEY` in Vercel's Environment Variables (Production), 32 to 128 characters, then redeploy. Make one:
+  `node -e "console.log(require('crypto').randomBytes(36).toString('base64url'))"`. Keep it out of chats and git.
+- In production without a key (or with one shorter than 32 characters) the whole app stays "not found". Locally,
+  `yarn dev` without a key is open.
+- Changing the key locks every device out until it opens the new link.
+- A new staff member first opens the access link on their device, then their invite link.
+- On iPhone and iPad, open the access link in Safari **before** **Add to Home Screen**, so the installed app starts
+  unlocked. If it opens to "not found", remove it, open the access link in Safari again and add it again.
+
 ## Installing the app on each device
 
 Open the shop's address in the browser named below, log in, then choose **Install app** in the account menu (the
